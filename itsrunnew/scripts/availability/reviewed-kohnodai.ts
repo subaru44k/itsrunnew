@@ -15,6 +15,7 @@ export const kohnodaiNovemberNovember18Hash = 'sha256:ff0fde1746629d82d585ab8cca
 export const kohnodaiNovemberNovember19Hash = 'sha256:73afdc23edb970f2c46e99c6220e7405680475f70cd2aee50fed0474f7bf0ad1';
 export const kohnodaiNovemberNovember23Hash = 'sha256:bafcfc7f91f9afab4303572f2f9011ccd8f3a5f133be6d6f0e67e7ac50a5aeee';
 export const kohnodaiNovemberNovember25Hash = 'sha256:caff1d9af22c37423cc9bb57a8ee6bcd4ef48cfeda11c0db0750c11bdc97e897';
+export const kohnodaiNovemberNovember29Hash = 'sha256:57d8ac6efa27740653a74fdd382b5c96f094063f7efa0a6913cf797128430bdd';
 export const kohnodaiDecemberHash = 'sha256:6a7af2fc563f276a9c285276861e660ffefb9f696f09b6c7bc803b28d1930065';
 export const kohnodaiDecemberNovember17Hash = 'sha256:ea8c473a1b2f37a9f89cfda4a9370b90dce05d2b7100f9fb12413d79eab630e9';
 const events: Record<number, Array<[string, string]>> = {
@@ -29,9 +30,10 @@ const events: Record<number, Array<[string, string]>> = {
   27: [['09:00', '13:00']], 30: [['09:00', '17:00']], 31: [['09:00', '17:00']],
 };
 export function reviewedKohnodaiPdf(hash: string, date: string): PdfParseResult | null {
-  if (![kohnodaiOctoberHash, kohnodaiOctober26Hash, kohnodaiOctober30Hash, kohnodaiNovemberReviewedHash, kohnodaiNovemberOctober31Hash, kohnodaiNovemberNovember4Hash, kohnodaiNovemberNovember7Hash, kohnodaiNovemberNovember17Hash, kohnodaiNovemberNovember18Hash, kohnodaiNovemberNovember19Hash, kohnodaiNovemberNovember23Hash, kohnodaiNovemberNovember25Hash, kohnodaiDecemberHash, kohnodaiDecemberNovember17Hash].includes(hash)) return null;
+  if (![kohnodaiOctoberHash, kohnodaiOctober26Hash, kohnodaiOctober30Hash, kohnodaiNovemberReviewedHash, kohnodaiNovemberOctober31Hash, kohnodaiNovemberNovember4Hash, kohnodaiNovemberNovember7Hash, kohnodaiNovemberNovember17Hash, kohnodaiNovemberNovember18Hash, kohnodaiNovemberNovember19Hash, kohnodaiNovemberNovember23Hash, kohnodaiNovemberNovember25Hash, kohnodaiNovemberNovember29Hash, kohnodaiDecemberHash, kohnodaiDecemberNovember17Hash].includes(hash)) return null;
   const december = hash === kohnodaiDecemberHash || hash === kohnodaiDecemberNovember17Hash;
-  const reserveDayCancelled = hash === kohnodaiNovemberNovember25Hash;
+  const shortenedNovember28Booking = hash === kohnodaiNovemberNovember29Hash;
+  const reserveDayCancelled = hash === kohnodaiNovemberNovember25Hash || shortenedNovember28Booking;
   const shortenedWeekendBookings = hash === kohnodaiNovemberNovember23Hash || reserveDayCancelled;
   const novemberRegularHoursRestored = hash === kohnodaiNovemberNovember19Hash || shortenedWeekendBookings;
   const novemberTournamentCancelled = hash === kohnodaiNovemberNovember18Hash || novemberRegularHoursRestored;
@@ -91,6 +93,7 @@ export function reviewedKohnodaiPdf(hash: string, date: string): PdfParseResult 
     novemberEvents[22] = [['09:00', '13:00']];
     novemberEvents[29] = [['09:00', '16:00']];
   }
+  if (shortenedNovember28Booking) novemberEvents[28] = [['09:00', '14:00']];
   // November 17 original extends December 12's first reservation to 14:00.
   // The earlier original still has its 13:00–14:00 public opening.
   const bookings = hash === kohnodaiDecemberNovember17Hash && day === 12 ? [['09:00', '14:00'], ['14:00', '17:00']] : (hash === kohnodaiNovemberNovember7Hash || novemberLateRevision) && day === 6 ? [['09:00', '15:00']] : december ? decemberEvents[day] : november ? novemberCancellation ? [] : novemberEvents[day]

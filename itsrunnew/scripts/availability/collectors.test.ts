@@ -70,6 +70,22 @@ describe('availability collectors', () => {
     expect(parseEdogawaWeekly(html, { date: '2026-08-24', now: new Date('2026-08-25T03:00:00Z') })).toMatchObject({ status: 'unknown', unknownReason: 'source_stale' });
   });
 
+  it('reads Koshigaya November 30 opening with a space before the hours and official use conditions', () => {
+    const html = '<h2>2026年11月30日 本日の使用状況</h2><dt>陸上競技場</dt><dd>全日、個人利用できます　（9時～17時）<br>１．個人利用をする際は備え付けの「競技場個人利用者カード」の提出が必要となります<br>３．走り高跳びは、８人以上のグループでの利用条件となります<br>４．棒高跳びの利用は、団体利用に限ります</dd><dt>第2競技場</dt>';
+    expect(parseKoshigayaToday(html, { date: '2026-11-30', now })).toMatchObject({
+      status: 'partially_available',
+      periods: [{
+        from: '09:00',
+        to: '17:00',
+        conditions: [
+          '「競技場個人利用者カード」の提出が必要',
+          '走り高跳びは、８人以上のグループでの利用条件',
+          '棒高跳びの利用は、団体利用に限ります',
+        ],
+      }],
+    });
+  });
+
   it('uses only the explicitly dated Koshigaya current-status block', () => {
     const html = fixture('koshigaya-today.html');
     expect(parseKoshigayaToday(html, { date: '2026-08-24', now })).toMatchObject({

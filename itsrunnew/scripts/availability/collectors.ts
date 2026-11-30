@@ -357,11 +357,16 @@ export function parseKoshigayaToday(html: string, context: Omit<CollectorContext
   const start = text.indexOf('陸上競技場', text.indexOf('本日の使用状況'));
   const end = text.indexOf('第2競技場', start);
   const section = text.slice(start, end);
-  const available = /個人利用できます。?[（(]([^）)]+)[）)]/.exec(section);
+  const available = /個人利用できます。?\s*[（(]([^）)]+)[）)]/.exec(section);
   if (available) {
     const matches = [...available[1].matchAll(/(\d{1,2})時\s*[～〜~-]\s*(\d{1,2})時/g)];
     if (matches.length !== 1) throw new Error('Individual-use time range missing');
-    return makeRecord({ trackId: 'koshigaya-shirakobato-track', date: context.date, now: context.now, status: 'partially_available', periods: [publicPeriod(`${matches[0][1].padStart(2, '0')}:00`, `${matches[0][2].padStart(2, '0')}:00`)], url: sourceUrls.koshigaya, publicationFormat: 'structured_html', collector: 'koshigaya-today-status', fetchedAt: context.fetchedAt, sourceHash: context.sourceHash, confidence: 'high', warnings: ['公式の当日更新情報', '天候による当日変更の可能性あり'] });
+    const conditions = [
+      '「競技場個人利用者カード」の提出が必要',
+      '走り高跳びは、８人以上のグループでの利用条件',
+      '棒高跳びの利用は、団体利用に限ります',
+    ].filter(condition => section.includes(condition));
+    return makeRecord({ trackId: 'koshigaya-shirakobato-track', date: context.date, now: context.now, status: 'partially_available', periods: [publicPeriod(`${matches[0][1].padStart(2, '0')}:00`, `${matches[0][2].padStart(2, '0')}:00`, 'full_track', conditions)], url: sourceUrls.koshigaya, publicationFormat: 'structured_html', collector: 'koshigaya-today-status', fetchedAt: context.fetchedAt, sourceHash: context.sourceHash, confidence: 'high', warnings: ['公式の当日更新情報', '天候による当日変更の可能性あり'] });
   }
   if (/個人利用できません|利用休止|終日貸切/.test(section)) return makeRecord({ trackId: 'koshigaya-shirakobato-track', date: context.date, now: context.now, status: 'unavailable', periods: [unavailablePeriod(null, null, ['explicit_official_unavailable'])], url: sourceUrls.koshigaya, publicationFormat: 'structured_html', collector: 'koshigaya-today-status', fetchedAt: context.fetchedAt, sourceHash: context.sourceHash, confidence: 'high' });
   return unknownRecord({ trackId: 'koshigaya-shirakobato-track', date: context.date, now: context.now, unknownReason: 'insufficient_information', url: sourceUrls.koshigaya, publicationFormat: 'structured_html', collector: 'koshigaya-today-status', fetchedAt: context.fetchedAt, sourceHash: context.sourceHash, warnings: ['陸上競技場欄に明示的な個人利用可否なし'] });

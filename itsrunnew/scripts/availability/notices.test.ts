@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseChigasakiNotice, parseNishikyogokuNotice, parseYamashiroNotice } from './notices';
 
@@ -47,5 +48,31 @@ describe('facility notice parsers', () => {
     expect(() => parseNishikyogokuNotice(nishikyogoku.replace('2026年９月', '2026年10月'), '2026-09-08', 'https://example.test/search')).toThrow(/anchor/);
     expect(parseChigasakiNotice(chigasaki, '2027-09-04', 'https://example.test/search').status).toBe('unknown');
     expect(() => parseYamashiroNotice(yamashiro.replace('個人利用', '専用利用'), '2026-09-04', 'https://example.test/yamashiro')).toThrow(/anchor/);
+  });
+});
+
+describe('Yamashiro November 30 renovation notice', () => {
+  const html = readFileSync(new URL('./fixtures/yamashiro-20261130-meta.html', import.meta.url), 'utf8');
+  const source = 'https://www.kyoto-park.jp/';
+  const parse = (date: string) => parseYamashiroNotice(html, date, source);
+
+  it('retains the opening before the postponement and applies the closure across the year boundary', () => {
+    expect(parse('2026-11-02').status).toBe('unknown');
+    expect(parse('2026-11-30')).toMatchObject({
+      status: 'partially_available',
+      periods: [{ from: '09:00', to: '17:00' }],
+    });
+    for (const date of ['2026-12-01', '2026-12-31', '2027-01-01', '2027-02-28']) {
+      expect(parse(date)).toMatchObject({
+        status: 'unavailable',
+        periods: [{ from: null, to: null, status: 'unavailable' }],
+      });
+    }
+    expect(parse('2027-03-01').status).toBe('unknown');
+  });
+
+  it('keeps an unreviewed range or a contradictory opening unknown', () => {
+    expect(parseYamashiroNotice(html.replace('令和9年2月末', '令和9年1月末'), '2026-12-01', source).status).toBe('unknown');
+    expect(parseYamashiroNotice(html.replace('11月 30日 （月）', '12月 1日 （火）'), '2026-12-01', source).status).toBe('unknown');
   });
 });

@@ -21,6 +21,8 @@ const repairConditions = [
 const novemberNotice = `${root}info_mirasta_kojin_20261102/`;
 const revisedNovember = `${root}wp-content/uploads/info_hojyoriku_202611_20261102.png`;
 const december = `${root}wp-content/uploads/info_hojyoriku_202612_20261102.png`;
+const november30Notice = `${root}info_mirasta_kojin_20261130/`;
+const revisedDecember = `${root}wp-content/uploads/info_hojyoriku_202612_20261130.png`;
 const novemberReviewed = new Map([
   [novemberNotice, 'c9f64c31eaa696c03a7811a529a3c7e14505dd92ce3abeceb5698e0fb652bfcb'],
   [revisedNovember, '4ed87a8b277994c2522980a8cbd60ed5b53c13108cbca79ea7d8b0c648a4de48'],
@@ -36,45 +38,57 @@ export function reviewedIshinReading(packet: AiPacket) {
   const urls = new Set(packet.sources.map(s => s.url));
   const november11Notice = `${root}info_mirasta_kojin_20261111/`;
   const november11Image = `${root}wp-content/uploads/info_hojyoriku_202611_20261111.png`;
+  const november30 = urls.has(november30Notice);
   const november11 = urls.has(november11Notice);
-  const activeNotice = november11 ? november11Notice : novemberNotice;
-  const activeNovember = november11 ? november11Image : revisedNovember;
-  const revised = november11 || urls.has(novemberNotice);
+  const usesNovember11Image = november30 || november11;
+  const activeNotice = november30 ? november30Notice : november11 ? november11Notice : novemberNotice;
+  const activeNovember = usesNovember11Image ? november11Image : revisedNovember;
+  const activeDecember = november30 ? revisedDecember : december;
+  const revised = usesNovember11Image || urls.has(novemberNotice);
   const expected = revised ? novemberReviewed : reviewed;
   const currentNoticeHash = 'ff39cb297dd973d0d334d16aef28ebdafac7fd01b559eddf12f81df7aa3ab48a';
-  const matches = (s: AiPacket['sources'][number]) => (november11 && s.url === november11Image ? s.hash === 'ecacb225bef98759fd26401b21752909640a9df2a115768038557f140c351ad9' : expected.get(s.url) === s.hash) || (revised && s.url === activeNotice && s.hash === currentNoticeHash)
-    // November 16: only adjacent-article navigation changed; all four
-    // schedule/repair images and the actual notice conditions are unchanged.
-    || (november11 && s.url === activeNotice && s.hash === 'e3aa4c15fdd048bc11f8d12e21aa2871c94618442600c334af55d9f9bd4bc20d')
-    // November 23: the next article's New badge was removed.
-    || (november11 && s.url === activeNotice && s.hash === '6329134b96f81c3ce30ba08e1d91fd6f60de2903bf4d263f272659dd520ff929')
-    || (november11 && s.url === activeNotice && s.hash === '51c1f9af210e9abf6b3dc9afc8a3e365efbbc546600585009df44505fbb2edc1')
-    || (november11 && s.url === repair && s.hash === '171b03bfe712bc77795a7c76e5cdec06e97df150fbc22d442defeba0d88a97e1');
+  const matches = (s: AiPacket['sources'][number]) => {
+    if (november30 && s.url === november30Notice) return s.hash === '5b873a4b7c3f0c3b9b0148eb3d8a3f06344ec1803b0b768182ad994834502c38';
+    if (s.url === activeDecember && november30) return s.hash === '8af4d13e02924a2deca1840e0d2436455e85ccc4b00929bbe47ec46fa17d1d9a';
+    if (usesNovember11Image && s.url === november11Image) return s.hash === 'ecacb225bef98759fd26401b21752909640a9df2a115768038557f140c351ad9';
+    if (november30 && [novemberNotice, november11Notice, revisedNovember, december].includes(s.url)) return false;
+    return expected.get(s.url) === s.hash || (!november30 && revised && s.url === activeNotice && s.hash === currentNoticeHash)
+      // November 16: only adjacent-article navigation changed; all four
+      // schedule/repair images and the actual notice conditions are unchanged.
+      || (november11 && s.url === activeNotice && s.hash === 'e3aa4c15fdd048bc11f8d12e21aa2871c94618442600c334af55d9f9bd4bc20d')
+      // November 23: the next article's New badge was removed.
+      || (november11 && s.url === activeNotice && s.hash === '6329134b96f81c3ce30ba08e1d91fd6f60de2903bf4d263f272659dd520ff929')
+      || (november11 && s.url === activeNotice && s.hash === '51c1f9af210e9abf6b3dc9afc8a3e365efbbc546600585009df44505fbb2edc1')
+      || (usesNovember11Image && s.url === repair && s.hash === '171b03bfe712bc77795a7c76e5cdec06e97df150fbc22d442defeba0d88a97e1');
+  };
   if (urls.size !== packet.sources.length || packet.sources.some(s => !matches(s))) return null;
-  if ([revised ? activeNotice : notice, repair, repairText, repairMap].some(url => !urls.has(url))) return null;
+  if (!urls.has(revised ? activeNotice : notice)) return null;
+  const repairSources = [repair, repairText, repairMap];
+  const hasRepair = repairSources.every(url => urls.has(url));
+  if (!hasRepair && (!november30 || repairSources.some(url => urls.has(url)))) return null;
   // Source discovery legitimately omits October after the horizon moves into
   // November. Require every reviewed month requested, including its own image.
-  for (const [month, url] of revised ? [['2026-11', activeNovember], ['2026-12', december]] : [['2026-10', october], ['2026-11', november]]) {
+  for (const [month, url] of revised ? [['2026-11', activeNovember], ['2026-12', activeDecember]] : [['2026-10', october], ['2026-11', november]]) {
     if (packet.dates.some(date => date.startsWith(month)) && !urls.has(url)) return null;
   }
-  if (revised ? !urls.has(activeNovember) && !urls.has(december) : !urls.has(october) && !urls.has(november)) return null;
+  if (revised ? !urls.has(activeNovember) && !urls.has(activeDecember) : !urls.has(october) && !urls.has(november)) return null;
   const rows = new Map<string, AiRow>();
   for (const date of packet.dates) {
     const month = date.slice(0, 7);
     const day = Number(date.slice(8));
     const inMonth = (revised ? /^2026-12-(?:0[1-9]|[12]\d|3[01])$/ : /^2026-10-(?:0[1-9]|[12]\d|3[01])$/).test(date) || /^2026-11-(?:0[1-9]|[12]\d|30)$/.test(date);
     const closed = inMonth && (date === '2026-10-06' || date === '2026-11-09' || date === '2026-12-14');
-    const opening = inMonth && (month === '2026-10'
+    const repairing = month === '2026-11' && day >= 26 && day <= 28;
+    const opening = inMonth && (!repairing || hasRepair) && (month === '2026-10'
       ? [1, 5, 8, 13, 15, 19, 22, 26, 29]
       : month === '2026-12' ? [3, 7, 10, 17, 21, 24, 28] : [2, 6, 12, 16, 19, 24, 26, 30]).includes(day);
-    const revisedSixteen = november11 && date === '2026-11-16';
-    const repairing = month === '2026-11' && day >= 26 && day <= 28;
-    const source = packet.sources.find(s => s.url === (month === '2026-10' ? october : month === '2026-12' ? december : revised ? activeNovember : november));
+    const revisedSixteen = usesNovember11Image && date === '2026-11-16';
+    const source = packet.sources.find(s => s.url === (month === '2026-10' ? october : month === '2026-12' ? activeDecember : revised ? activeNovember : november));
     const conditions = inMonth ? [
       '急きょ芝生管理作業や専用利用が入る場合があります。個人利用希望者は利用前日に管理事務所へお問い合わせください。',
       ...(revisedSixteen ? ['8:30〜13:00は薬剤散布作業のため使用不可。13:00〜22:00は芝生部分を除き使用可（11/11追記）。'] : []),
       ...(opening ? ['芝生部分は利用不可。陸上トラックの利用枠です。'] : []),
-      ...(repairing ? repairConditions : []),
+      ...(repairing && hasRepair ? repairConditions : []),
     ] : [];
     rows.set(date, {
       id: `ishin-${date}`, date,

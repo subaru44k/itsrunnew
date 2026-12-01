@@ -39,6 +39,7 @@ export interface TrackAvailability {
     publicationFormat: string;
     publishedAt: string | null;
     documentId: string | null;
+    supplement?: { url: string; publishedAt: string; imageHash: string };
   };
   freshness: {
     fetchedAt: string | null;

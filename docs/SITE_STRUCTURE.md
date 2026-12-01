@@ -647,3 +647,7 @@ FacilitySchedule上部に今日の利用判断と詳細へのbuttonを表示し�
 練馬の12月1日更新表は12月1〜7日の全21枠と凡例を原本で照合しました。1〜3日の枠を維持し、4日は全3枠が半面開放、5・6日は団体貸切、7日は15〜17時が半面開放です。冬季17時終了と緑レーン条件を保持し、掲載外・未確認資料は要確認です。[確認記録](../itsrunnew/scripts/availability/fixtures/nerima-20261201-provenance.md)と `nerima-20261201.test.ts` を保存します。
 
 和田堀公園第一競技場の12月1日掲載版は全31日62枠を新旧原本で照合し、1・8・15・22日午後を貸切、午前9〜12時を一般開放とします。旧PDFと済美山の12月判定は従来どおりです。[原本と照合記録](../itsrunnew/scripts/availability/fixtures/wadabori-20261201-provenance.md)と `wadabori-202612.test.ts` を保持します。
+
+### 織田フィールドの予定表写真による補足
+
+`scripts/availability/reviewed-yoyogi-calendar.ts` は、日次の公式施設案内と休場告知が照合済みの場合に、対象月の写真から確認済みの一般開放枠を追加します。公式の休場と利用不可枠を優先し、資料の差し替え・取得失敗・対象月外は公式判定に戻ります。公開JSONの `source.supplement` は追加した日だけに出典URL・投稿日・画像ハッシュを保持し、検索カードと施設詳細に写真へのリンクを表示します。12月表の画像読取比較と確認経緯は[原本の確認記録](../itsrunnew/scripts/availability/fixtures/yoyogi-20261201-provenance.md)、照合・公式休場優先は `yoyogi-instagram.test.ts` に記録します。定時収集は記録済みの枠を使い、Instagramや画像読取APIに接続しません。

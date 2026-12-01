@@ -12,6 +12,8 @@ import TrackGuide from './views/TrackGuide.vue';
 import { ODA_TRACK_ID, trackById } from './model/tracks';
 import { isPublicProductionRuntime, PUBLIC_SITE_ORIGIN } from './services/deployment';
 import pageMetadata from './data/page-metadata.json';
+import jaMessages from './locales/ja.json';
+import enMessages from './locales/en.json';
 
 const SITE_ORIGIN = PUBLIC_SITE_ORIGIN;
 const SOCIAL_IMAGE = `${SITE_ORIGIN}/img/itsrun-og.jpg`;
@@ -97,21 +99,17 @@ router.beforeEach((to) => {
   if (to.params.courseId && !detailCourse) return locale === 'en' ? '/en/' : '/';
   const detailTrack = trackById(to.params.trackId);
   if (to.params.trackId && !detailTrack) return locale === 'en' ? '/en/' : '/';
-  const isOda = detailTrack?.id === ODA_TRACK_ID;
+  const odaMetadata = detailTrack?.id === ODA_TRACK_ID ? (locale === 'en' ? enMessages.oda : jaMessages.oda) : null;
   const guidance = facilityGuidance[detailTrack?.id as keyof typeof facilityGuidance]?.[locale];
   const title = detailCourse
     ? (locale === 'en' ? `${detailCourse.name.en} | Running course - ItsRun` : `${detailCourse.name.ja}の距離・路面・利用条件 - いつラン`)
     : detailTrack
-    ? (guidance && 'title' in guidance) ? guidance.title : isOda
-      ? (locale === 'en' ? 'Oda Field (Yoyogi Park Athletic Track) closure and nearby tracks - ItsRun' : '織田フィールド（代々木公園陸上競技場）の利用情報｜利用停止と周辺トラック - いつラン')
-      : (locale === 'en' ? `${detailTrack.name.en} individual-use schedule and confirmation - ItsRun` : `${detailTrack.name.ja}の個人利用スケジュール・確認方法 - いつラン`)
+    ? (guidance && 'title' in guidance) ? guidance.title : odaMetadata?.seo_title ?? (locale === 'en' ? `${detailTrack.name.en} individual-use schedule and confirmation - ItsRun` : `${detailTrack.name.ja}の個人利用スケジュール・確認方法 - いつラン`)
     : String(to.meta.title ?? 'いつラン');
   const description = detailCourse
     ? (locale === 'en' ? `Compare ${detailCourse.name.en}'s lap distance, surface and usual conditions. View the official map and nearby tracks.` : `${detailCourse.name.ja}の一周距離・路面・通常の利用条件を確認できます。公式コース図や近くの陸上トラックも探せます。`)
     : detailTrack
-    ? (guidance && 'description' in guidance) ? guidance.description : isOda
-      ? (locale === 'en' ? 'Oda Field resumes individual use in December 2026 and closes for inspections December 11–17. Check the selected date and compare nearby tracks before your workout.' : '織田フィールド（代々木公園陸上競技場）は2026年12月から一般利用を再開し、12月11〜17日は検査・改修のため休場します。指定日の状況と周辺の代替トラックを確認できます。')
-      : (locale === 'en' ? `Check ${detailTrack.name.en}'s confirmed individual-use dates, available periods and how to confirm unpublished schedules. Compare nearby tracks for your chosen date.` : `${detailTrack.name.ja}の個人利用について、確認済みの予定・利用可能時間と、予定が分からない場合の確認方法を案内します。指定日の利用状況や周辺施設も確認できます。`)
+    ? (guidance && 'description' in guidance) ? guidance.description : odaMetadata?.seo_description ?? (locale === 'en' ? `Check ${detailTrack.name.en}'s confirmed individual-use dates, available periods and how to confirm unpublished schedules. Compare nearby tracks for your chosen date.` : `${detailTrack.name.ja}の個人利用について、確認済みの予定・利用可能時間と、予定が分からない場合の確認方法を案内します。指定日の利用状況や周辺施設も確認できます。`)
     : String(to.meta.description ?? 'いつラン');
   const canonicalPath = detailCourse ? `${locale === 'en' ? '/en' : ''}/courses/${detailCourse.id}` : detailTrack ? `${locale === 'en' ? '/en' : ''}/tracks/${detailTrack.id}` : String(to.meta.canonicalPath ?? (locale === 'en' ? '/en/' : '/'));
   const canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`;

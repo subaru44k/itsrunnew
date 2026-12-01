@@ -29,7 +29,10 @@ describe('public launch readiness', () => {
     expect(index).toContain('summary_large_image');
     expect(index).not.toMatch(/UA-\d/);
     expect(index).toContain('陸上競技場・ランニングコース検索｜近くの練習場所を探す - いつラン');
-    expect(router).toContain('織田フィールド（代々木公園陸上競技場）の利用情報｜利用停止と周辺トラック - いつラン');
+    for (const source of [router, routeShells]) {
+      expect(source).toContain('odaMetadata?.seo_title');
+      expect(source).toContain('odaMetadata?.seo_description');
+    }
     expect(trackData).toContain('"id": "yoyogi-park-athletic-track"');
     expect(trackData).toContain('"ja": "織田フィールド（代々木公園陸上競技場）"');
   });

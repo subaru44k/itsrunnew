@@ -4,6 +4,7 @@ import { aiFacilities, buildAiPacket } from './ai-sources';
 import { aiReadingConfig, digest, readWithLuna } from './ai-runtime';
 import { officialFetch, htmlText, decodeEntities } from './ai-source-utils';
 import { parsePersonalIcs } from './personal-ics';
+import { reviewedHiroshimaReading } from './reviewed-hiroshima';
 import { reviewedHakataReading } from './reviewed-hakata';
 import { reviewedIshinReading } from './reviewed-ishin';
 import { reviewedOginoYearEnd } from './reviewed-ogino';
@@ -95,7 +96,8 @@ export async function collectAdditionalAvailability(
     const task = (async (): Promise<TrackAvailability[]> => {
       const oginoYearEnd = reviewedOginoYearEnd(packet, now);
       try {
-        const reviewed = readHiratsukaTable(packet) ?? reviewedHakataReading(packet) ?? reviewedIshinReading(packet) ?? reviewedChitaReading(packet) ?? reviewedSetagayaReading(packet);
+        const reviewed = readHiratsukaTable(packet) ?? reviewedHakataReading(packet) ?? reviewedIshinReading(packet) ??
+          reviewedChitaReading(packet) ?? reviewedSetagayaReading(packet) ?? reviewedHiroshimaReading(packet);
         const chitaClosure = config.key === 'chita' && !packet.sources.some(s => /\.pdf(?:\?|$)/i.test(s.url));
         if ((['hiratsuka', 'hakata', 'ishin'].includes(config.key) || chitaClosure) && !reviewed)
           return unavailable(
@@ -114,6 +116,9 @@ export async function collectAdditionalAvailability(
             fetchImpl: options.apiFetchImpl,
             cacheDirectory: options.cacheDirectory,
           }));
+        const recordBase = config.key === 'hiroshima' && reviewed
+          ? { ...base, collector: 'reviewed-official-hiroshima', parserVersion: 'reviewed-hiroshima-20261201' }
+          : base;
         const publishedAt = 'publishedAt' in result && typeof result.publishedAt === 'string' ? result.publishedAt : null;
         const sourceHash = `sha256:${digest(JSON.stringify(packet.sources.map((s) => ({ url: s.url, hash: s.hash }))))}`;
         console.log(
@@ -130,7 +135,7 @@ export async function collectAdditionalAvailability(
           if (!row || row.status === 'unknown') {
             facilityRecords.push(
               unknownRecord({
-                ...base,
+                ...recordBase,
                 date,
                 unknownReason: row
                   ? reviewed &&
@@ -150,7 +155,7 @@ export async function collectAdditionalAvailability(
           }
           facilityRecords.push(
             makeRecord({
-              ...base,
+              ...recordBase,
               date,
               status: row.status,
               url:

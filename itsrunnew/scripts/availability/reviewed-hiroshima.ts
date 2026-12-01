@@ -4,9 +4,12 @@ const landing = 'https://www.sports-or.city.hiroshima.jp/facilities/kouiki';
 const assets = 'https://www.sports-or.city.hiroshima.jp/application/files';
 const calendar = `${assets}/1517/9558/2432/2.png`;
 const datedSchedule = `${assets}/6617/9523/0209/kouiki202612.pdf`;
+const policy = `${landing}/use/senyo-2`;
+const notice = `${landing}/info/12yue-bu-zhu-jing-ji-chang-ge-ren-li-yong-ke-neng-ri-noozhi-rase`;
+const scheduleNavigation = /^スケジュール\n(?:(?:[1-9]|1[0-2])月\n)+他施設のスケジュール$/m;
 const expectedSources = new Map([
-  [`${landing}/use/senyo-2`, 'f2b57f849154ef8c9de9e41378482112ca0fca25cf9557333f5cfb4d6e368c23'],
-  [`${landing}/info/12yue-bu-zhu-jing-ji-chang-ge-ren-li-yong-ke-neng-ri-noozhi-rase`, '3529d312f5b30a33445ddeb2dfe195667dfba3e1a8021599d4c344c314feb7d1'],
+  [policy, '3bbeab2c9b4a1aa37cea349ccfb375393d98436f69ad9996577e0ff8d296345d'],
+  [notice, '4106933062e0d8814a2d4409066cd388b173540e3e302190a564324c8f119210'],
   [calendar, '2983de69e98600dff85f82e35fa692a28cbd51d32061e8b911ddd92bf574ae47'],
   [`${assets}/4217/9558/2382/4.png`, '678c54803006c10e16265da65a171aa5f84d1ed2c2927bde1f350f8276f6e4d5'],
   [datedSchedule, 'c0ac25daf7a8b8a55d83893c4b77a566917f2d8e43a5acf2a15bbbf6228e0f0c'],
@@ -27,7 +30,13 @@ export function reviewedHiroshimaReading(packet: AiPacket) {
   const seen = new Set<string>();
   for (const source of packet.sources) {
     const url = source.name === 'hiroshima-notice-publication.txt' && source.url === `${landing}/info` ? landing : source.url;
-    const hash = url === datedSchedule ? source.originalPdfHash : source.hash;
+    let hash = url === datedSchedule ? source.originalPdfHash : source.hash;
+    if (url === policy || url === notice) {
+      if (source.kind !== 'text' || digest(source.content) !== source.hash) return null;
+      // The shared navigation rotates monthly PDF links. The selected dated
+      // PDF, notice date, calendar, and rules are verified independently.
+      hash = digest(source.content.replace(scheduleNavigation, 'スケジュール\n他施設のスケジュール'));
+    }
     if (seen.has(url) || expectedSources.get(url) !== hash || !hash) return null;
     seen.add(url);
   }

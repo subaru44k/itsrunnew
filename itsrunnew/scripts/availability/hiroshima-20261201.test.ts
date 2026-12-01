@@ -3,6 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
 import { aiFacilities, buildAiPacket } from './ai-sources';
 import { reviewedHiroshimaReading } from './reviewed-hiroshima';
+import { digest } from './ai-runtime';
 
 const facility = aiFacilities.find(item => item.key === 'hiroshima')!;
 const host = 'https://www.sports-or.city.hiroshima.jp';
@@ -20,15 +21,17 @@ const fixtures = new Map([
   [`${assets}/4217/9558/2382/4.png`, 'rules.png'],
 ]);
 const now = new Date('2026-12-01T01:30:00Z');
-const fetchFixture: typeof fetch = async input => {
-  const name = fixtures.get(String(input));
+const fetchFixture = (afterRollover: boolean): typeof fetch => async input => {
+  const url = String(input);
+  const name = afterRollover && url === notice ? 'notice-no-november.html.gz' :
+    afterRollover && url === `${landing}/use/senyo-2` ? 'policy-no-november.html.gz' : fixtures.get(url);
   if (!name) throw new Error(`Unexpected source: ${String(input)}`);
   const data = readFileSync(new URL(`./fixtures/hiroshima-20261201-${name}`, import.meta.url));
   return new Response(Uint8Array.from(name.endsWith('.gz') ? gunzipSync(data) : data));
 };
 
-it('reads all 31 days from the reviewed official packet with the correct full, shortened and closed days', async () => {
-  const packet = await buildAiPacket(facility, ['2026-12-01', '2027-01-01'], now, fetchFixture);
+it.each([false, true])('reads all 31 days from the official packet before and after the archive links roll over (%s)', async afterRollover => {
+  const packet = await buildAiPacket(facility, ['2026-12-01', '2027-01-01'], now, fetchFixture(afterRollover));
   const result = reviewedHiroshimaReading(packet);
   expect(result?.publishedAt).toBe('2026-12-01');
   expect(result?.rows.size).toBe(62);
@@ -55,5 +58,11 @@ it('reads all 31 days from the reviewed official packet with the correct full, s
     expect(reviewedHiroshimaReading({ ...packet, sources: packet.sources.map(item => item === source ? changed : item) })).toBeNull();
     expect(reviewedHiroshimaReading({ ...packet, sources: packet.sources.filter(item => item !== source) })).toBeNull();
   }
+  const updatedPolicy = packet.sources[0].content.replace('陸上種目のみ', '団体利用のみ');
+  expect(updatedPolicy).not.toBe(packet.sources[0].content);
+  expect(reviewedHiroshimaReading({
+    ...packet,
+    sources: [{ ...packet.sources[0], content: updatedPolicy, hash: digest(updatedPolicy) }, ...packet.sources.slice(1)],
+  })).toBeNull();
   expect(reviewedHiroshimaReading({ ...packet, trackId: 'different-track' })).toBeNull();
 });

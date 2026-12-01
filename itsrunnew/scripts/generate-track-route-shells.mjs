@@ -166,16 +166,14 @@ for (const track of tracks) {
     const prefix = locale === 'en' ? '/en' : '';
     const path = `${prefix}/tracks/${track.id}`;
     const name = track.name[locale];
-    const isOda = track.id === ODA_TRACK_ID;
+    const odaMetadata = track.id === ODA_TRACK_ID ? localeMessages[locale].oda : null;
     const guidance = facilityGuidance[track.id]?.[locale];
-    const title = guidance?.title ?? (isOda
-      ? (locale === 'en' ? 'Oda Field (Yoyogi Park Athletic Track) closure and nearby tracks - ItsRun' : '織田フィールド（代々木公園陸上競技場）の利用情報｜利用停止と周辺トラック - いつラン')
-      : (locale === 'en' ? `${name} individual-use schedule and confirmation - ItsRun` : `${name}の個人利用スケジュール・確認方法 - いつラン`));
-    const description = guidance?.description ?? (isOda
-      ? (locale === 'en' ? 'Oda Field resumes individual use in December 2026 and closes for inspections December 11–17. Check the selected date and compare nearby tracks before your workout.' : '織田フィールド（代々木公園陸上競技場）は2026年12月から一般利用を再開し、12月11〜17日は検査・改修のため休場します。指定日の状況と周辺の代替トラックを確認できます。')
-      : (locale === 'en'
-        ? `Check ${name}'s confirmed individual-use dates, available periods and how to confirm unpublished schedules. Compare nearby tracks for your chosen date.`
-        : `${name}の個人利用について、確認済みの予定・利用可能時間と、予定が分からない場合の確認方法を案内します。指定日の利用状況や周辺施設も確認できます。`));
+    const title = guidance?.title ?? odaMetadata?.seo_title ?? (locale === 'en'
+      ? `${name} individual-use schedule and confirmation - ItsRun`
+      : `${name}の個人利用スケジュール・確認方法 - いつラン`);
+    const description = guidance?.description ?? odaMetadata?.seo_description ?? (locale === 'en'
+      ? `Check ${name}'s confirmed individual-use dates, available periods and how to confirm unpublished schedules. Compare nearby tracks for your chosen date.`
+      : `${name}の個人利用について、確認済みの予定・利用可能時間と、予定が分からない場合の確認方法を案内します。指定日の利用状況や周辺施設も確認できます。`);
     const canonical = `${origin}${path}`;
     const alternateJa = `${origin}/tracks/${track.id}`;
     const alternateEn = `${origin}/en/tracks/${track.id}`;

@@ -110,7 +110,7 @@ router.beforeEach((to) => {
     ? (locale === 'en' ? `Compare ${detailCourse.name.en}'s lap distance, surface and usual conditions. View the official map and nearby tracks.` : `${detailCourse.name.ja}の一周距離・路面・通常の利用条件を確認できます。公式コース図や近くの陸上トラックも探せます。`)
     : detailTrack
     ? (guidance && 'description' in guidance) ? guidance.description : isOda
-      ? (locale === 'en' ? 'Oda Field is scheduled to remain closed through November 30, 2026. Check the selected date and compare nearby tracks before your workout.' : '織田フィールド（代々木公園陸上競技場）は2026年11月30日まで利用停止予定です。指定日の状況と周辺の代替トラックを確認できます。')
+      ? (locale === 'en' ? 'Oda Field resumes individual use in December 2026 and closes for inspections December 11–17. Check the selected date and compare nearby tracks before your workout.' : '織田フィールド（代々木公園陸上競技場）は2026年12月から一般利用を再開し、12月11〜17日は検査・改修のため休場します。指定日の状況と周辺の代替トラックを確認できます。')
       : (locale === 'en' ? `Check ${detailTrack.name.en}'s confirmed individual-use dates, available periods and how to confirm unpublished schedules. Compare nearby tracks for your chosen date.` : `${detailTrack.name.ja}の個人利用について、確認済みの予定・利用可能時間と、予定が分からない場合の確認方法を案内します。指定日の利用状況や周辺施設も確認できます。`)
     : String(to.meta.description ?? 'いつラン');
   const canonicalPath = detailCourse ? `${locale === 'en' ? '/en' : ''}/courses/${detailCourse.id}` : detailTrack ? `${locale === 'en' ? '/en' : ''}/tracks/${detailTrack.id}` : String(to.meta.canonicalPath ?? (locale === 'en' ? '/en/' : '/'));

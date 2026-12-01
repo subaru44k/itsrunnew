@@ -872,7 +872,7 @@ interface FixedConfig {
   url: string;
   collector: string;
   evidence: string[];
-  evaluate: (date: string) => { status: TrackAvailability['status']; periods?: AvailabilityPeriod[]; unknownReason?: UnknownReason; warnings?: string[] };
+  evaluate: (date: string, text: string) => { status: TrackAvailability['status']; periods?: AvailabilityPeriod[]; unknownReason?: UnknownReason; warnings?: string[] };
 }
 
 function fullDayFixed(date: string, weekdays: number[], nth?: number[]) {
@@ -937,9 +937,23 @@ const fixedConfigs: FixedConfig[] = [
   {
     trackId: 'yoyogi-park-athletic-track', url: sourceUrls.yoyogi, collector: 'yoyogi-fixed',
     evidence: ['一般開放日', '毎週水曜日', '夜間のみ'],
-    evaluate: date => {
+    evaluate: (date, text) => {
       if (date >= '2026-07-01' && date <= '2026-11-30') return { status: 'unavailable', periods: [unavailablePeriod(null, null, ['certification_renewal_construction'])], warnings: ['工事期間は延長される可能性あり'] };
-      if (date >= '2026-12-01') return { status: 'unknown', unknownReason: 'insufficient_information', warnings: ['工事後の利用再開は公式の最新案内を確認'] };
+      if (date >= '2026-12-01') {
+        const facilityNotice = text.normalize('NFKC').replace(/\s+/g, '');
+        const reopened = [
+          '代々木公園陸上競技場は、第三種公認陸上競技場の公認工事実施中のため、令和8年11月30日まで利用を停止させていただきます。',
+          '貸切利用は1月から、一般利用は12月から再開しますが、下記の期間は三種公認検定日及び認定更新に伴う検査と改修のため休業日となりますので、ご了承ください。',
+          '利用停止期間:令和8年12月11日(金)~令和8年12月17日(木)',
+          '毎週水曜日、第1日曜日、第3土曜日:終日(9時~21時)',
+          '毎週火曜日、金曜日、土曜日:夜間のみ(18時~21時)',
+          '12月29日から翌年1月3日及び整備日',
+        ].every(phrase => facilityNotice.includes(phrase));
+        if (!reopened) return { status: 'unknown', unknownReason: 'insufficient_information', warnings: ['工事後の利用再開は公式の最新案内を確認'] };
+        if (date >= '2026-12-11' && date <= '2026-12-17') {
+          return { status: 'unavailable', periods: [unavailablePeriod(null, null, ['certification_renewal_construction'])], warnings: ['公認更新に伴う検査・改修のため休場'] };
+        }
+      }
       if ((date.slice(5) >= '12-29') || (date.slice(5) <= '01-03')) return { status: 'unavailable', periods: [unavailablePeriod(null, null, ['year_end_closure'])] };
       if (fullDayFixed(date, [3]) || fullDayFixed(date, [0], [1]) || fullDayFixed(date, [6], [3])) return { status: 'available', periods: [publicPeriod('09:00', '21:00')] };
       const { date: parsed } = dateParts(date);
@@ -997,7 +1011,7 @@ async function collectFixed(config: FixedConfig, context: CollectorContext) {
     const source = await request(config.url, context.fetchImpl);
     const text = stripHtml(source.html);
     if (config.evidence.some(value => !text.includes(value))) throw new Error('Fixed schedule evidence changed');
-    const result = config.evaluate(context.date);
+    const result = config.evaluate(context.date, text);
     return makeRecord({
       trackId: config.trackId, date: context.date, now: context.now, status: result.status,
       periods: result.periods, unknownReason: result.unknownReason ?? null, url: config.url,

@@ -14,9 +14,9 @@
 
     <section v-if="isOda" class="oda-closure" aria-labelledby="oda-closure-heading">
       <v-alert type="warning" variant="tonal" icon="mdi-hammer-wrench">
-        <h2 id="oda-closure-heading">{{ isEnglish ? 'Closed through November 30, 2026 (planned)' : '2026年11月30日まで利用停止予定' }}</h2>
-        <p>{{ isEnglish ? 'The track is closed from July 1 through November 30 for work related to renewal of its Class 3 JAAF certification.' : '第三種公認陸上競技場の公認更新工事のため、7月1日から11月30日まで利用停止と公式に案内されています。' }}</p>
-        <p>{{ isEnglish ? 'The end date is planned. Do not assume reopening on December 1; check the latest official notice before visiting.' : '終了日は予定です。12月1日の自動的な再開を前提にせず、訪問前に最新の公式案内をご確認ください。' }}</p>
+        <h2 id="oda-closure-heading">{{ isEnglish ? 'December reopening and temporary closure' : '12月の一般利用再開と臨時休場' }}</h2>
+        <p>{{ isEnglish ? 'Individual use resumes in December 2026. The track closes again from December 11 through 17 for certification inspections and repairs.' : '2026年12月から一般利用を再開します。公認更新に伴う検査・改修のため、12月11〜17日は休場です。' }}</p>
+        <p>{{ isEnglish ? 'Check the selected date and the latest official notice before visiting.' : '訪問前に、利用日の開放時間と最新の公式案内をご確認ください。' }}</p>
         <v-btn variant="outlined" color="deep-orange-darken-3" :href="odaNoticeUrl" target="_blank" rel="noopener" @click="trackDetailEvent('official_site_click', { source: 'closure_notice' })">
           {{ isEnglish ? 'View official closure notice' : '公式の利用停止案内を見る' }}<LinkIcon />
         </v-btn>

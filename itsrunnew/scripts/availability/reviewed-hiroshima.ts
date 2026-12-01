@@ -1,0 +1,64 @@
+import { digest, validDate, type AiPacket, type AiRow } from './ai-runtime';
+
+const landing = 'https://www.sports-or.city.hiroshima.jp/facilities/kouiki';
+const assets = 'https://www.sports-or.city.hiroshima.jp/application/files';
+const calendar = `${assets}/1517/9558/2432/2.png`;
+const datedSchedule = `${assets}/6617/9523/0209/kouiki202612.pdf`;
+const expectedSources = new Map([
+  [`${landing}/use/senyo-2`, 'f2b57f849154ef8c9de9e41378482112ca0fca25cf9557333f5cfb4d6e368c23'],
+  [`${landing}/info/12yue-bu-zhu-jing-ji-chang-ge-ren-li-yong-ke-neng-ri-noozhi-rase`, '3529d312f5b30a33445ddeb2dfe195667dfba3e1a8021599d4c344c314feb7d1'],
+  [calendar, '2983de69e98600dff85f82e35fa692a28cbd51d32061e8b911ddd92bf574ae47'],
+  [`${assets}/4217/9558/2382/4.png`, '678c54803006c10e16265da65a171aa5f84d1ed2c2927bde1f350f8276f6e4d5'],
+  [datedSchedule, 'c0ac25daf7a8b8a55d83893c4b77a566917f2d8e43a5acf2a15bbbf6228e0f0c'],
+  [landing, '60271e3510a8dba736af3c06b33784b73914601858adf7bd65f7d5bee7fe08b1'],
+]);
+const closedDays = new Set([3, 10, 17, 24, 29, 30, 31]);
+const fullDays = new Set([1, 2, 4, 7, 8, 15, 16, 18, 21, 26, 27, 28]);
+const useConditions = [
+  '事前予約不要。利用前に陸上競技場の管理事務所で利用料（大人220円、高校生以下110円）をお支払いください。',
+  '1・2レーンは長距離（1レーンはなるべく使用を控える）、3・4レーンは短距離、5・6レーンはハードル。芝生帯は立入・利用不可。',
+  '陸上種目のみ。跳躍は走幅跳・三段跳、投てきは砲丸投のフォーム練習のみで実投不可。21時までに退場。',
+  '予定が急に変わる場合があります。利用前の電話確認を推奨します。',
+];
+
+export function reviewedHiroshimaReading(packet: AiPacket) {
+  if (packet.key !== 'hiroshima' || packet.trackId !== 'hiroshima-koiki-park-auxiliary-stadium' ||
+      packet.landingPageUrl !== landing || packet.sources.length !== expectedSources.size) return null;
+  const seen = new Set<string>();
+  for (const source of packet.sources) {
+    const url = source.name === 'hiroshima-notice-publication.txt' && source.url === `${landing}/info` ? landing : source.url;
+    const hash = url === datedSchedule ? source.originalPdfHash : source.hash;
+    if (seen.has(url) || expectedSources.get(url) !== hash || !hash) return null;
+    seen.add(url);
+  }
+  const schedule = packet.sources.find(source => source.url === calendar)!;
+  const rows = new Map<string, AiRow>();
+  for (const date of packet.dates) {
+    if (!date.startsWith('2026-12-') || !validDate(date)) {
+      rows.set(date, {
+        id: `hiroshima-${date}`, date, status: 'unknown', periods: [], conditions: [], evidence: [],
+        unknown_reason: 'outside_published_period',
+      });
+      continue;
+    }
+    const day = Number(date.slice(-2));
+    const closed = closedDays.has(day);
+    const full = fullDays.has(day);
+    const start = full ? '09:00' : day === 9 ? '12:00' : '17:00';
+    rows.set(date, {
+      id: `hiroshima-${date}`, date,
+      status: closed ? 'unavailable' : full ? 'available' : 'partially_available',
+      periods: closed ? [] : [{ start, end: '21:00', scope: '補助競技場トラック', last_entry: null }],
+      conditions: closed ? ['補助競技場の休場日。'] : useConditions,
+      evidence: [{
+        source: schedule.name, location: `2026年12月個人利用カレンダー・${day}日`,
+        quote_or_symbol: closed ? '休場日' : `${Number(start.slice(0, 2))}時〜21時`,
+      }],
+      unknown_reason: null,
+    });
+  }
+  return {
+    rows, publishedAt: '2026-12-01', cacheHit: false, usage: null,
+    key: `reviewed-hiroshima-20261201-${digest(JSON.stringify([...expectedSources]))}`,
+  };
+}

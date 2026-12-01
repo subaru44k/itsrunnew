@@ -522,9 +522,9 @@
       "status": "available",
       "feeYen": 0,
       "feeUnit": "一般開放時",
-      "openingHours": "2026年7月1日〜11月30日は公認更新工事のため利用停止予定",
+      "openingHours": "水曜・第1日曜・第3土曜 9:00〜21:00、火曜・金曜・土曜 18:00〜21:00",
       "spikesAllowed": null,
-      "note": "利用停止の終了日は予定。再開は公式の最新案内を確認"
+      "note": "2026年12月11〜17日は公認更新に伴う検査・改修で休場。利用日ごとの開放状況は公式案内を確認"
     },
     "urls": {
       "official": "https://www.tokyo-park.or.jp/park/yoyogi/",
@@ -537,7 +537,7 @@
         "relation/17573365"
       ]
     },
-    "sources": [{"url": "https://www.tokyo-park.or.jp/park/yoyogi/", "type": "official", "verifiedAt": "2026-11-29"}, {"url": "https://www.tokyo-park.or.jp/park/yoyogi/news/2026/7_1_11_30.html", "type": "official", "verifiedAt": "2026-11-29"}, {"url": "https://www.jaaf.or.jp/pdf/about/rule/2025/38.pdf", "type": "jaaf-candidate", "verifiedAt": "2026-08-24"}, {"url": "https://www.tokyo-park.or.jp/park/yoyogi/facility/", "type": "official", "verifiedAt": "2026-11-29"}]
+    "sources": [{"url": "https://www.tokyo-park.or.jp/park/yoyogi/", "type": "official", "verifiedAt": "2026-12-01"}, {"url": "https://www.tokyo-park.or.jp/park/yoyogi/news/2026/7_1_11_30.html", "type": "official", "verifiedAt": "2026-12-01"}, {"url": "https://www.jaaf.or.jp/pdf/about/rule/2025/38.pdf", "type": "jaaf-candidate", "verifiedAt": "2026-08-24"}, {"url": "https://www.tokyo-park.or.jp/park/yoyogi/facility/", "type": "official", "verifiedAt": "2026-12-01"}]
   },
   {
     "id": "tokyo-metropolitan-gymnasium-track",

@@ -941,9 +941,9 @@ const fixedConfigs: FixedConfig[] = [
       if (date >= '2026-07-01' && date <= '2026-11-30') return { status: 'unavailable', periods: [unavailablePeriod(null, null, ['certification_renewal_construction'])], warnings: ['工事期間は延長される可能性あり'] };
       if (date >= '2026-12-01') {
         const facilityNotice = text.normalize('NFKC').replace(/\s+/g, '');
-        const reopened = [
-          '代々木公園陸上競技場は、第三種公認陸上競技場の公認工事実施中のため、令和8年11月30日まで利用を停止させていただきます。',
-          '貸切利用は1月から、一般利用は12月から再開しますが、下記の期間は三種公認検定日及び認定更新に伴う検査と改修のため休業日となりますので、ご了承ください。',
+        const reopening = facilityNotice.includes('令和8年12月1日より陸上競技場の利用を再開いたします。')
+          || facilityNotice.includes('貸切利用は1月から、一般利用は12月から再開しますが、下記の期間は三種公認検定日及び認定更新に伴う検査と改修のため休業日となりますので、ご了承ください。');
+        const reopened = reopening && [
           '利用停止期間:令和8年12月11日(金)~令和8年12月17日(木)',
           '毎週水曜日、第1日曜日、第3土曜日:終日(9時~21時)',
           '毎週火曜日、金曜日、土曜日:夜間のみ(18時~21時)',

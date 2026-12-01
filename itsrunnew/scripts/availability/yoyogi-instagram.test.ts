@@ -101,3 +101,12 @@ it('withdraws a prior supplemental slot on a later cancellation and respects JST
   expect(after[0]).toBeUndefined();
   expect(after[1]?.url).toBe(prior.url);
 });
+
+it('uses the reviewed official revision pair and keeps the announced suspension', async () => {
+  const reopenedFacility = fixture('reopened-facility');
+  const reopenedNotice = fixture('reopened-notice');
+  const revised = fetchSources(reopenedFacility, reopenedNotice);
+  expect(await schedule('2026-12-03', revised)).toMatchObject({ status: 'available' });
+  expect(await schedule('2026-12-11', revised)).toMatchObject({ status: 'unavailable' });
+  expect(await schedule('2026-12-03', fetchSources(reopenedFacility, notice))).toMatchObject({ status: 'unknown' });
+});

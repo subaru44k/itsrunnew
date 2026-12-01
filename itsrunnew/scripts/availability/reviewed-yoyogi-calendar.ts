@@ -2,11 +2,13 @@ import { localDateKey, type AvailabilityPeriod, type ScheduleSupplement, type Tr
 import reviewedPosts from './reviewed-yoyogi-posts.json';
 
 export const yoyogiClosureNoticeUrl = 'https://www.tokyo-park.or.jp/park/yoyogi/news/2026/7_1_11_30.html';
-const reviewedCalendars = new Map([['2026-12', {
-  facilityHash: 'sha256:6eced7260dfda52eaa549b0acdb88b46b95f27390f043d4d07a4318936383e70',
-  noticeUrl: yoyogiClosureNoticeUrl,
-  noticeHash: 'sha256:13e03e5db0d1ecd8b0b52f7be91b2377f30890dd26f719dce85ef79b58e01d21',
-}]]);
+const december2026OfficialVersions = new Map([
+  ['sha256:6eced7260dfda52eaa549b0acdb88b46b95f27390f043d4d07a4318936383e70',
+    'sha256:13e03e5db0d1ecd8b0b52f7be91b2377f30890dd26f719dce85ef79b58e01d21'],
+  ['sha256:704505b1d0444b7de4233f29d632af15397b64069cd32307bed001bb64a9b670',
+    'sha256:d2373ca16575d413a53bbc2eacf2de8f0aaf2e962b43616ca1aa6b3be6a1ab83'],
+]);
+const reviewedCalendars = new Map([['2026-12', december2026OfficialVersions]]);
 const windows = [['09:00', '12:00'], ['13:00', '17:00'], ['18:00', '21:00']] as const;
 
 interface ReviewedPost extends ScheduleSupplement {
@@ -45,8 +47,8 @@ export function yoyogiPostSlots(date: string, checkedAt: string, posts: readonly
 export async function reviewedYoyogiCalendar(record: TrackAvailability, getNoticeHash: (url: string) => Promise<string>): Promise<TrackAvailability> {
   if (record.trackId !== 'yoyogi-park-athletic-track' || record.status === 'unavailable' ||
       !/^\d{4}-\d{2}-(0[1-9]|[12]\d|3[01])$/.test(record.date)) return record;
-  const review = reviewedCalendars.get(record.date.slice(0, 7));
-  if (!review || record.evidence.sourceHash !== review.facilityHash) return record;
+  const expectedNoticeHash = reviewedCalendars.get(record.date.slice(0, 7))?.get(record.evidence.sourceHash ?? '');
+  if (!expectedNoticeHash) return record;
 
   const day = Number(record.date.slice(-2));
   const slots = yoyogiPostSlots(record.date, record.freshness.checkedAt, reviewedPosts);
@@ -67,8 +69,8 @@ export async function reviewedYoyogiCalendar(record: TrackAvailability, getNotic
   }
   if (!additions.length) return record;
 
-  return getNoticeHash(review.noticeUrl).then(hash => {
-    if (hash !== review.noticeHash) return record;
+  return getNoticeHash(yoyogiClosureNoticeUrl).then(hash => {
+    if (hash !== expectedNoticeHash) return record;
     const periods = [...record.periods, ...additions].sort((a, b) => (a.from ?? '').localeCompare(b.from ?? ''));
     const fullDay = windows.every(([from, to]) => periods.some(period =>
       period.status === 'available' && period.from !== null && period.to !== null && period.from <= from && period.to >= to));

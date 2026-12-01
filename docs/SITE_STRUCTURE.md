@@ -647,3 +647,9 @@ FacilitySchedule上部に今日の利用判断と詳細へのbuttonを表示し�
 練馬の12月1日更新表は12月1〜7日の全21枠と凡例を原本で照合しました。1〜3日の枠を維持し、4日は全3枠が半面開放、5・6日は団体貸切、7日は15〜17時が半面開放です。冬季17時終了と緑レーン条件を保持し、掲載外・未確認資料は要確認です。[確認記録](../itsrunnew/scripts/availability/fixtures/nerima-20261201-provenance.md)と `nerima-20261201.test.ts` を保存します。
 
 和田堀公園第一競技場の12月1日掲載版は全31日62枠を新旧原本で照合し、1・8・15・22日午後を貸切、午前9〜12時を一般開放とします。旧PDFと済美山の12月判定は従来どおりです。[原本と照合記録](../itsrunnew/scripts/availability/fixtures/wadabori-20261201-provenance.md)と `wadabori-202612.test.ts` を保持します。
+
+### 織田フィールドのInstagram補足
+
+`scripts/availability/reviewed-yoyogi-calendar.ts` は、公式施設案内と休場告知が照合済みの月だけ、`reviewed-yoyogi-posts.json` の予定表・本文による補足を適用します。JSTの投稿日順に日付・時間帯ごとに決め、後から明示した一般開放を追加し、確定待ち・貸切・空欄の改訂で古いInstagram由来の開放を取り消します。個別の本文で触れていない枠は前の確認結果を保持します。公式の休場・利用不可・整備と重なる枠は追加せず、公式資料が変わるか取得できない場合は公式判定に戻ります。休場告知の照合では属性のない span/strong タグだけを除き、休場日・本文・リンクが変わると補完を止めます。公開JSONの `source.supplement` と `additionalSupplements` に、採用した投稿のURL・投稿日・画像または本文のハッシュを保持します。
+
+ログイン済みの専用Chromeプロファイルで `npm run capture:oda-instagram` を実行すると、プロフィールから画像投稿と本文をローカルsnapshotに保存します。 `npm run draft:oda-instagram` はその画像と本文をGPT-6 Lunaで読み、照合用の下書きJSONを生成します。公開に使うのは原投稿で照合し、Gitでレビューした日付・枠・出典だけです。画像・ログイン情報・画像配信URLはローカルに保持します。日次の公開ジョブはGitにある確認済み情報を使います。起動手順は[アプリREADME](../itsrunnew/README.md)、6月の投稿比較と12月の確認経緯は[検証記録](../itsrunnew/scripts/availability/fixtures/yoyogi-20261201-provenance.md)を参照してください。

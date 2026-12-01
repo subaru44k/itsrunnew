@@ -60,7 +60,9 @@
     "test:features": "node scripts/daily-check.mjs features",
     "test:features:preview": "node scripts/smoke-preview.mjs features",
     "collect:courses": "tsx scripts/course-availability/collect.ts",
-    "validate:courses": "tsx scripts/course-availability/validate.ts"
+    "validate:courses": "tsx scripts/course-availability/validate.ts",
+    "capture:oda-instagram": "node scripts/availability/capture-yoyogi-instagram.mjs",
+    "draft:oda-instagram": "node scripts/availability/draft-yoyogi-instagram.mjs"
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",

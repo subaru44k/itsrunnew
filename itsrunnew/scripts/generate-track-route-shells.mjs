@@ -69,8 +69,8 @@ function staticTrackDetailContent(track, locale) {
     : '日付を選び、利用状況と距離から周辺の代替候補を比較できます。';
   const isOda = track.id === ODA_TRACK_ID;
   const closure = locale === 'en'
-    ? '<h2>Closed through November 30, 2026 (planned)</h2><p>Oda Field is closed from July 1 through November 30 for work related to renewal of its Class 3 JAAF certification.</p><p>The end date is planned. Do not assume reopening on December 1; check the latest official notice before visiting.</p>'
-    : '<h2>2026年11月30日まで利用停止予定</h2><p>第三種公認陸上競技場の公認更新工事のため、7月1日から11月30日まで利用停止と公式に案内されています。</p><p>終了日は予定です。12月1日の自動的な再開を前提にせず、訪問前に最新の公式案内をご確認ください。</p>';
+    ? '<h2>December reopening and temporary closure</h2><p>Individual use resumes in December 2026. The track closes again from December 11 through 17 for certification inspections and repairs.</p><p>Check the selected date and the latest official notice before visiting.</p>'
+    : '<h2>12月の一般利用再開と臨時休場</h2><p>2026年12月から一般利用を再開します。公認更新に伴う検査・改修のため、12月11〜17日は休場です。</p><p>訪問前に、利用日の開放時間と最新の公式案内をご確認ください。</p>';
   const noticeLabel = locale === 'en' ? 'View official closure notice' : '公式の利用停止案内を見る';
   const odaLocale = localeMessages[locale].oda;
   const facilityHeading = locale === 'en' ? 'Facility and access' : '施設・アクセス';
@@ -172,7 +172,7 @@ for (const track of tracks) {
       ? (locale === 'en' ? 'Oda Field (Yoyogi Park Athletic Track) closure and nearby tracks - ItsRun' : '織田フィールド（代々木公園陸上競技場）の利用情報｜利用停止と周辺トラック - いつラン')
       : (locale === 'en' ? `${name} individual-use schedule and confirmation - ItsRun` : `${name}の個人利用スケジュール・確認方法 - いつラン`));
     const description = guidance?.description ?? (isOda
-      ? (locale === 'en' ? 'Oda Field is scheduled to remain closed through November 30, 2026. Check the selected date and compare nearby tracks before your workout.' : '織田フィールド（代々木公園陸上競技場）は2026年11月30日まで利用停止予定です。指定日の状況と周辺の代替トラックを確認できます。')
+      ? (locale === 'en' ? 'Oda Field resumes individual use in December 2026 and closes for inspections December 11–17. Check the selected date and compare nearby tracks before your workout.' : '織田フィールド（代々木公園陸上競技場）は2026年12月から一般利用を再開し、12月11〜17日は検査・改修のため休場します。指定日の状況と周辺の代替トラックを確認できます。')
       : (locale === 'en'
         ? `Check ${name}'s confirmed individual-use dates, available periods and how to confirm unpublished schedules. Compare nearby tracks for your chosen date.`
         : `${name}の個人利用について、確認済みの予定・利用可能時間と、予定が分からない場合の確認方法を案内します。指定日の利用状況や周辺施設も確認できます。`));

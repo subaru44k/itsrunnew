@@ -282,7 +282,7 @@ try {
 
     await page.goto(`${baseUrl}/tracks/${odaTrack.id}?date=${today}`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: '織田フィールド（代々木公園陸上競技場）', exact: true }).waitFor();
-    await page.getByRole('heading', { name: '2026年11月30日まで利用停止予定', exact: true }).waitFor();
+    await page.getByRole('heading', { name: '12月の一般利用再開と臨時休場', exact: true }).waitFor();
     await page.getByRole('heading', { name: odaStatus === 'unavailable' ? 'この日の代替候補' : odaStatus === 'unknown' ? '利用可否が不明な日の近隣候補' : '近隣施設を比較する', exact: true }).waitFor();
     if (await page.locator('.related-section .alternative-link').count() !== 5) throw new Error('Oda Field did not use the shared five-item ranked alternatives');
     await page.getByText('平常時の使用感（工事前）', { exact: true }).waitFor();
@@ -293,7 +293,7 @@ try {
     if (!odaMapHref?.startsWith(`/?date=${today}`) || !odaMapHref.includes(`track=${odaTrack.id}`) || !odaMapHref.includes('lat=35.6669') || !odaMapHref.includes('lng=139.6941') || !odaMapHref.endsWith('#track-map-section')) throw new Error('Oda Field map link is missing the selected facility, date, origin, or map focus');
     const odaNoticeHref = await page.getByRole('link', { name: '公式の利用停止案内を見る', exact: true }).getAttribute('href');
     if (odaNoticeHref !== odaTrack.urls.schedule) throw new Error('Oda closure notice does not point to the official schedule notice');
-    if (await page.locator('.oda-closure').getByText('12月1日の自動的な再開を前提にせず', { exact: false }).count() !== 1) throw new Error('Oda closure caveat is missing');
+    if (await page.locator('.oda-closure').getByText('12月11〜17日は休場です', { exact: false }).count() !== 1) throw new Error('Oda closure caveat is missing');
     const odaStructuredData = JSON.parse(await page.locator('#track-structured-data').textContent() ?? '{}');
     if (odaStructuredData.url !== `https://itsrun.info/tracks/${odaTrack.id}` || odaStructuredData.name !== odaTrack.name.ja) throw new Error('Oda JSON-LD does not match the canonical detail metadata');
     if (await page.locator('img[alt="no data"]:visible').count() !== 0) throw new Error('Old no-data schedule is still visible on Oda Field detail');
@@ -302,7 +302,7 @@ try {
     await page.locator('.language-button').click();
     await page.waitForURL(url => url.pathname === `/en/tracks/${odaTrack.id}` && url.searchParams.get('date') === today);
     await page.getByRole('heading', { name: 'Yoyogi Park Athletic Track (Oda Field)', exact: true }).waitFor();
-    await page.getByRole('heading', { name: 'Closed through November 30, 2026 (planned)', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'December reopening and temporary closure', exact: true }).waitFor();
     const englishOdaStructuredData = JSON.parse(await page.locator('#track-structured-data').textContent() ?? '{}');
     if (englishOdaStructuredData.url !== `https://itsrun.info/en/tracks/${odaTrack.id}` || englishOdaStructuredData.name !== odaTrack.name.en) throw new Error('English Oda JSON-LD does not match the canonical detail metadata');
     await page.locator('.language-button').click();

@@ -1,17 +1,46 @@
-import type { AvailabilityPeriod, TrackAvailability } from '../../src/model/availability';
+import { localDateKey, type AvailabilityPeriod, type ScheduleSupplement, type TrackAvailability } from '../../src/model/availability';
+import reviewedPosts from './reviewed-yoyogi-posts.json';
 
 export const yoyogiClosureNoticeUrl = 'https://www.tokyo-park.or.jp/park/yoyogi/news/2026/7_1_11_30.html';
 const reviewedCalendars = new Map([['2026-12', {
   facilityHash: 'sha256:6eced7260dfda52eaa549b0acdb88b46b95f27390f043d4d07a4318936383e70',
   noticeUrl: yoyogiClosureNoticeUrl,
   noticeHash: 'sha256:13e03e5db0d1ecd8b0b52f7be91b2377f30890dd26f719dce85ef79b58e01d21',
-  url: 'https://www.instagram.com/p/Dfq0nw_xqxr/',
-  publishedAt: '2026-11-13',
-  imageHash: 'sha256:ab45f1c4ebe07e4f6768e19cb38f167e3d25677b9a89a5e873e69be3e0123d5a',
-  // A general opening, M maintenance, P priority use, C closed.
-  rows: 'AAA AAA AAA MMA AAA AAA AAA AAA AAA AAA CCC CCC CCC CCC CCC CCC CCC MMA AAA AAA AAA AAA AAA AAA AAA PAA AAA AAA CCC CCC CCC'.split(' '),
 }]]);
 const windows = [['09:00', '12:00'], ['13:00', '17:00'], ['18:00', '21:00']] as const;
+
+interface ReviewedPost extends ScheduleSupplement {
+  publishedAt: string; // JST date for a calendar, JST timestamp for ordered same-day updates
+  month: string;
+  rows?: string;
+  changes?: Record<string, string>;
+}
+
+export function yoyogiPostSlots(date: string, checkedAt: string, posts: readonly ReviewedPost[]) {
+  const [year, month, day] = date.split('-');
+  const applicable = posts.flatMap(post => {
+    const isPostUrl = /^https:\/\/www\.instagram\.com\/p\/[A-Za-z0-9_-]+\/$/.test(post.url);
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(post.publishedAt);
+    const timestamp = Date.parse(dateOnly ? post.publishedAt + 'T00:00:00+09:00' : post.publishedAt);
+    const hashes = [post.captionHash, post.imageHash, ...(post.imageHashes ?? [])];
+    if (post.month !== year + '-' + month || !isPostUrl || !Number.isFinite(timestamp)
+      || timestamp > Date.parse(checkedAt) || !hashes.some(hash => /^sha256:[a-f0-9]{64}$/.test(hash ?? ''))) return [];
+    return [{ post, timestamp, day: dateOnly ? post.publishedAt : localDateKey(new Date(timestamp)), dateOnly }];
+  });
+  return windows.map((_, index) => {
+    const relevant = applicable.flatMap(item => {
+      const { post } = item;
+      const row = post.changes?.[day] ?? post.rows?.split(' ')[Number(day) - 1];
+      if (!row || !/^[AMPCU-]{3}$/.test(row) || row[index] === '-') return [];
+      return [{ ...item, slot: row[index] }];
+    }).sort((a, b) => b.timestamp - a.timestamp);
+    const latest = relevant[0];
+    if (latest?.slot !== 'A' || relevant.some(item => item.slot !== 'A' && item.day === latest.day
+      && (item.timestamp === latest.timestamp || item.dateOnly || latest.dateOnly))) return undefined;
+    const { url, imageHash, imageHashes, captionHash } = latest.post;
+    return { url, publishedAt: latest.day, imageHash, imageHashes, captionHash };
+  });
+}
 
 export async function reviewedYoyogiCalendar(record: TrackAvailability, getNoticeHash: (url: string) => Promise<string>): Promise<TrackAvailability> {
   if (record.trackId !== 'yoyogi-park-athletic-track' || record.status === 'unavailable' ||
@@ -20,18 +49,20 @@ export async function reviewedYoyogiCalendar(record: TrackAvailability, getNotic
   if (!review || record.evidence.sourceHash !== review.facilityHash) return record;
 
   const day = Number(record.date.slice(-2));
-  const row = review.rows[day - 1];
-  if (!row || !/^[AMPC]{3}$/.test(row)) return record;
+  const slots = yoyogiPostSlots(record.date, record.freshness.checkedAt, reviewedPosts);
 
   const friday = new Date(`${record.date}T12:00:00+09:00`).getUTCDay() === 5;
   const maintenance = friday && (day <= 7 || (day >= 15 && day <= 21));
   const additions: AvailabilityPeriod[] = [];
+  const sources = new Map<string, NonNullable<(typeof slots)[number]>>();
   for (const [index, [from, to]] of windows.entries()) {
-    if (row[index] !== 'A' || (maintenance && index < 2)) continue;
+    const source = slots[index];
+    if (!source || (maintenance && index < 2)) continue;
     // An overlapping official period takes precedence, even when only part
     // of the photo's window is covered by the official period.
     if (record.periods.some(period =>
         (period.from === null || period.from < to) && (period.to === null || from < period.to))) continue;
+    sources.set(source.url, source);
     additions.push({ from, to, status: 'available', scope: 'full_track', eligibility: 'public', conditions: [] });
   }
   if (!additions.length) return record;
@@ -41,6 +72,7 @@ export async function reviewedYoyogiCalendar(record: TrackAvailability, getNotic
     const periods = [...record.periods, ...additions].sort((a, b) => (a.from ?? '').localeCompare(b.from ?? ''));
     const fullDay = windows.every(([from, to]) => periods.some(period =>
       period.status === 'available' && period.from !== null && period.to !== null && period.from <= from && period.to >= to));
+    const [supplement, ...additionalSupplements] = sources.values();
     return {
       ...record,
       status: fullDay ? 'available' : 'partially_available',
@@ -48,7 +80,8 @@ export async function reviewedYoyogiCalendar(record: TrackAvailability, getNotic
       unknownReason: null,
       source: {
         ...record.source,
-        supplement: { url: review.url, publishedAt: review.publishedAt, imageHash: review.imageHash },
+        supplement,
+        ...(additionalSupplements.length ? { additionalSupplements } : {}),
       },
     };
   }, () => record);

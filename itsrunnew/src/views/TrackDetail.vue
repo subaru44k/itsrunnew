@@ -43,12 +43,12 @@
             <details id="selected-day-details" class="date-panel" :open="detailOpen" @toggle="detailOpen = ($event.target as HTMLDetailsElement).open">
               <summary>{{ detailOpen ? selectedDateLabel : (isEnglish ? 'View times and conditions' : '利用時間・条件を見る') }}</summary>
               <div v-if="detailOpen" :class="['availability-result', availabilityClass]" aria-live="polite">
-                <small class="official-information-label availability-source-label">{{ scheduleSupplement ? (isEnglish ? 'Official schedule and Instagram' : '公式予定・Instagram補足') : (isEnglish ? 'Official information' : '公式情報') }}</small>
+                <small class="official-information-label availability-source-label">{{ scheduleSupplements.length ? (isEnglish ? 'Official schedule and Instagram' : '公式予定・Instagram補足') : (isEnglish ? 'Official information' : '公式情報') }}</small>
                 <h2><v-icon :icon="statusIcon" size="22" /> {{ statusLabel }}</h2>
                 <p>{{ statusDescription }}</p>
                 <ul v-if="availablePeriods.length"><li v-for="period in availablePeriods" :key="period">{{ period }}</li></ul>
                 <p v-if="displayWarnings.length" class="availability-caution">{{ displayWarnings.join(' / ') }}</p>
-                <p v-if="scheduleSupplement"><a :href="scheduleSupplement.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule photo (Instagram)' : '補足の予定表写真（Instagram）' }}<LinkIcon /></a></p>
+                <p v-for="source in scheduleSupplements" :key="source.url"><a :href="source.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule (Instagram)' : '補足の利用予定（Instagram）' }}<LinkIcon /></a></p>
                 <small>{{ freshnessLabel }}</small>
               </div>
             </details>
@@ -316,10 +316,14 @@ const selectedDateLabel = computed(() => new Intl.DateTimeFormat(isEnglish.value
 const availabilityClass = computed(() => `availability--${availability.value?.status.replace('_', '-') ?? 'unknown'}`);
 const statusIcon = computed(() => statusIconFor(availability.value?.status ?? 'unknown'));
 const statusLabel = computed(() => statusLabelFor(availability.value?.status ?? 'unknown'));
-const scheduleSupplement = computed(() => availability.value?.status !== 'unknown' ? availability.value?.source.supplement : undefined);
+const scheduleSupplements = computed(() => {
+  if (!availability.value || availability.value.status === 'unknown') return [];
+  const { supplement, additionalSupplements } = availability.value.source;
+  return supplement ? [supplement, ...(additionalSupplements ?? [])] : [];
+});
 const statusDescription = computed(() => {
   if (!availability.value || availability.value.status === 'unknown') return isEnglish.value ? 'The selected date cannot be confirmed online. Check the official source.' : '選択日の状況をWebだけでは確定できません。公式情報をご確認ください。';
-  if (scheduleSupplement.value) return isEnglish.value ? 'The periods below include information from a reviewed schedule photo. Check the official source before visiting.' : '写真で確認した開放枠を含みます。利用前に公式情報をご確認ください。';
+  if (scheduleSupplements.value.length) return isEnglish.value ? 'The periods below include information from reviewed Instagram posts. Check the official source before visiting.' : 'Instagramの投稿で確認した開放枠を含みます。利用前に公式情報をご確認ください。';
   if (availability.value.status === 'partially_available') return isEnglish.value ? 'Only the periods below are confirmed.' : '下記の時間帯のみ利用可能と確認できています。';
   if (availability.value.status === 'unavailable' && track.value?.individualUse.status === 'unavailable') return isEnglish.value ? 'Official facility rules do not accept individual use.' : '公式の施設規則で個人利用を受け付けていません。';
   if (availability.value.status === 'unavailable') return isEnglish.value ? 'An official closure or unavailable notice applies.' : '公式情報で休場・利用休止を確認しています。';

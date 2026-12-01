@@ -25,6 +25,14 @@ export interface AvailabilityPeriod {
   conditions: string[];
 }
 
+export interface ScheduleSupplement {
+  url: string;
+  publishedAt: string;
+  imageHash?: string;
+  imageHashes?: string[];
+  captionHash?: string;
+}
+
 export interface TrackAvailability {
   trackId: string;
   date: string;
@@ -39,7 +47,8 @@ export interface TrackAvailability {
     publicationFormat: string;
     publishedAt: string | null;
     documentId: string | null;
-    supplement?: { url: string; publishedAt: string; imageHash: string };
+    supplement?: ScheduleSupplement;
+    additionalSupplements?: ScheduleSupplement[];
   };
   freshness: {
     fetchedAt: string | null;

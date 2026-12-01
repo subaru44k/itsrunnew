@@ -99,7 +99,7 @@
           <ul v-if="availablePeriodLabels(selectedAvailability).length" class="availability-periods">
             <li v-for="period in availablePeriodLabels(selectedAvailability)" :key="period">{{ period }}</li>
           </ul>
-          <p v-if="selectedAvailability.status !== 'unknown' && selectedAvailability.source.supplement"><a :href="selectedAvailability.source.supplement.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule photo (Instagram)' : '補足の予定表写真（Instagram）' }}<LinkIcon /></a></p>
+          <p v-for="source in scheduleSupplements(selectedAvailability)" :key="source.url"><a :href="source.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule (Instagram)' : '補足の利用予定（Instagram）' }}<LinkIcon /></a></p>
           <small>{{ freshnessLabel(selectedAvailability) }}</small>
         </section>
         <dl class="track-facts">
@@ -658,9 +658,13 @@ function unknownReasonLabel(reason: UnknownReason | null) {
   };
   return reason ? labels[reason][isEnglish.value ? 1 : 0] : '';
 }
+function scheduleSupplements(availability: TrackAvailability) {
+  const { supplement, additionalSupplements } = availability.source;
+  return availability.status !== 'unknown' && supplement ? [supplement, ...(additionalSupplements ?? [])] : [];
+}
 function availabilityDescription(availability: TrackAvailability) {
   if (availability.status === 'unknown') return unknownReasonLabel(availability.unknownReason);
-  if (availability.source.supplement) return isEnglish.value ? 'Includes opening hours from a reviewed schedule photo. Check the official source before visiting.' : '写真で確認した開放枠を含みます。利用前に公式情報をご確認ください。';
+  if (availability.source.supplement) return isEnglish.value ? 'Includes opening hours from reviewed Instagram posts. Check the official source before visiting.' : 'Instagramの投稿で確認した開放枠を含みます。利用前に公式情報をご確認ください。';
   if (availability.status === 'partially_available') return isEnglish.value ? 'Only the official periods or areas below are confirmed.' : '下記の時間帯・利用範囲のみ公式情報で確認できています。';
   if (availability.status === 'unavailable') return isEnglish.value ? `An official closure or unavailable notice applies on ${selectedDateShortLabel.value.toLowerCase()}.` : `公式情報で${selectedDateShortLabel.value}の休場・利用休止を確認しています。`;
   return isEnglish.value ? `Official information confirms individual use on ${selectedDateShortLabel.value.toLowerCase()}.` : `公式情報から${selectedDateShortLabel.value}の個人利用枠を確認できています。`;

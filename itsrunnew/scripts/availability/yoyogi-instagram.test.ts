@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { collectAvailability } from './collectors';
 import { collectAvailabilityRange } from './range';
 import { sourceUrls } from './config';
-import { reviewedYoyogiCalendar, yoyogiClosureNoticeUrl } from './reviewed-yoyogi-calendar';
+import { reviewedYoyogiCalendar, yoyogiClosureNoticeUrl, yoyogiPostSlots } from './reviewed-yoyogi-calendar';
 
 const fixture = (name: string) => gunzipSync(readFileSync(new URL(`./fixtures/yoyogi-20261201-${name}.html.gz`, import.meta.url))).toString();
 const facility = fixture('facility');
@@ -63,4 +63,41 @@ it('rejects a photo opening that overlaps a blocked official period even on a re
   const part = await reviewedYoyogiCalendar({ ...official, periods }, approved);
   expect(part.periods).toEqual([periods[0], expect.objectContaining({ from: '18:00', to: '21:00', status: 'available' })]);
   expect(part.status).toBe('partially_available');
+});
+
+const fixtureHash = 'sha256:' + 'a'.repeat(64);
+const junePosts = [
+  { month: '2026-06', url: 'https://www.instagram.com/p/DZZQolCRBKn/', captionHash: fixtureHash,
+    publishedAt: '2026-06-10', changes: { '11': 'AAP' } },
+  { month: '2026-06', url: 'https://www.instagram.com/p/DZcCX_MRUXz/', captionHash: fixtureHash,
+    publishedAt: '2026-06-11', changes: { '16': 'U--', '18': 'U--' } },
+  { month: '2026-06', url: 'https://www.instagram.com/p/DZn-xs6zMj4/', imageHash: fixtureHash,
+    publishedAt: '2026-06-16', changes: { '16': 'APA', '18': 'AAP', '25': 'UUP', '26': 'UUA' } },
+  { month: '2026-06', url: 'https://www.instagram.com/p/DaAIeWjR-S8/', imageHash: fixtureHash,
+    publishedAt: '2026-06-25', changes: { '25': 'AAP', '26': 'AAA' } },
+];
+
+it('replays the June photo revisions and distinguishes a caption opening from an unresolved cancellation', () => {
+  const slots = (date: string, checked: string) =>
+    yoyogiPostSlots(date, checked + 'T12:00:00+09:00', junePosts).map(entry => entry?.url ?? null);
+  const [opened, , midJune, lateJune] = junePosts.map(post => post.url);
+  expect(slots('2026-06-11', '2026-06-11')).toEqual([opened, opened, null]);
+  expect(slots('2026-06-16', '2026-06-12')).toEqual([null, null, null]);
+  expect(slots('2026-06-18', '2026-06-12')).toEqual([null, null, null]);
+  expect(slots('2026-06-16', '2026-06-16')).toEqual([midJune, null, midJune]);
+  expect(slots('2026-06-25', '2026-06-24')).toEqual([null, null, null]);
+  expect(slots('2026-06-26', '2026-06-24')).toEqual([null, null, midJune]);
+  expect(slots('2026-06-25', '2026-06-25')).toEqual([lateJune, lateJune, null]);
+  expect(slots('2026-06-26', '2026-06-25')).toEqual([lateJune, lateJune, lateJune]);
+});
+
+it('withdraws a prior supplemental slot on a later cancellation and respects JST timestamps', () => {
+  const prior = junePosts[2];
+  const revision = { month: '2026-06', url: 'https://www.instagram.com/p/correction-test/', captionHash: fixtureHash,
+    publishedAt: '2026-06-16T16:00:00Z', changes: { '18': 'U--' } };
+  const before = yoyogiPostSlots('2026-06-18', '2026-06-17T00:59:59+09:00', [prior, revision]);
+  const after = yoyogiPostSlots('2026-06-18', '2026-06-17T01:00:00+09:00', [prior, revision]);
+  expect(before[0]?.url).toBe(prior.url);
+  expect(after[0]).toBeUndefined();
+  expect(after[1]?.url).toBe(prior.url);
 });

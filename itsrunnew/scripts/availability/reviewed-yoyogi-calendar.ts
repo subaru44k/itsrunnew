@@ -1,14 +1,19 @@
+import { createHash } from 'node:crypto';
 import { localDateKey, type AvailabilityPeriod, type ScheduleSupplement, type TrackAvailability } from '../../src/model/availability';
 import reviewedPosts from './reviewed-yoyogi-posts.json';
 
 export const yoyogiClosureNoticeUrl = 'https://www.tokyo-park.or.jp/park/yoyogi/news/2026/7_1_11_30.html';
 const december2026OfficialVersions = new Map([
   ['sha256:6eced7260dfda52eaa549b0acdb88b46b95f27390f043d4d07a4318936383e70',
-    'sha256:13e03e5db0d1ecd8b0b52f7be91b2377f30890dd26f719dce85ef79b58e01d21'],
+    'sha256:2c3bc194cff17f3d0f2867b37cb4e4ff5d8c73d9b46ba3a981d12b6593849bc5'],
   ['sha256:704505b1d0444b7de4233f29d632af15397b64069cd32307bed001bb64a9b670',
-    'sha256:d2373ca16575d413a53bbc2eacf2de8f0aaf2e962b43616ca1aa6b3be6a1ab83'],
+    'sha256:79f8b53c37591a11e9ce5092bee09404b9873a5e65c797ecf4be5ad5d5766141'],
 ]);
 const reviewedCalendars = new Map([['2026-12', december2026OfficialVersions]]);
+// The notice has used both bare spans and bold on the same reviewed closure dates.
+export function yoyogiNoticeDigest(html: string) {
+  return 'sha256:' + createHash('sha256').update(html.replace(/<\/?(?:span|strong)>/gi, '')).digest('hex');
+}
 const windows = [['09:00', '12:00'], ['13:00', '17:00'], ['18:00', '21:00']] as const;
 
 interface ReviewedPost extends ScheduleSupplement {

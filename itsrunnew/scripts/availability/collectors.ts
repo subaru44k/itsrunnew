@@ -1,4 +1,4 @@
-import { reviewedYoyogiCalendar } from './reviewed-yoyogi-calendar';
+import { reviewedYoyogiCalendar, yoyogiNoticeDigest } from './reviewed-yoyogi-calendar';
 import { reviewedNissanTable } from './reviewed-nissan';
 import { assertOfficialPageAvailable } from './source-availability';
 import { createHash } from 'node:crypto';
@@ -1020,7 +1020,7 @@ async function collectFixed(config: FixedConfig, context: CollectorContext) {
       sourceHash: source.sourceHash, confidence: 'medium', warnings: result.warnings,
     });
     if (config.collector !== 'yoyogi-fixed') return record;
-    return reviewedYoyogiCalendar(record, async url => (await request(url, context.fetchImpl)).sourceHash);
+    return reviewedYoyogiCalendar(record, async url => yoyogiNoticeDigest((await request(url, context.fetchImpl)).html));
   } catch (error) {
     const reason: UnknownReason = error instanceof TypeError || /HTTP|fetch|abort|network/i.test(String(error)) ? 'fetch_failed' : 'source_changed';
     return unknownRecord({ trackId: config.trackId, date: context.date, now: context.now, unknownReason: reason, url: config.url, publicationFormat: 'fixed_schedule', collector: config.collector, warnings: [String(error)] });

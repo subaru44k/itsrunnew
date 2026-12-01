@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { collectAvailability } from './collectors';
 import { collectAvailabilityRange } from './range';
 import { sourceUrls } from './config';
-import { reviewedYoyogiCalendar, yoyogiClosureNoticeUrl, yoyogiPostSlots } from './reviewed-yoyogi-calendar';
+import { reviewedYoyogiCalendar, yoyogiClosureNoticeUrl, yoyogiNoticeDigest, yoyogiPostSlots } from './reviewed-yoyogi-calendar';
 
 const fixture = (name: string) => gunzipSync(readFileSync(new URL(`./fixtures/yoyogi-20261201-${name}.html.gz`, import.meta.url))).toString();
 const facility = fixture('facility');
@@ -54,7 +54,7 @@ it('falls back to official-only data when either source is unavailable or change
 });
 
 it('rejects a photo opening that overlaps a blocked official period even on a reviewed photo opening day', async () => {
-  const approved = async () => 'sha256:13e03e5db0d1ecd8b0b52f7be91b2377f30890dd26f719dce85ef79b58e01d21';
+  const approved = async () => yoyogiNoticeDigest(notice);
   const official = await schedule('2026-12-03', fetchSources(facility, null));
   const blocked = { from: '11:00', to: '14:00', status: 'unavailable', scope: 'full_track', eligibility: 'public', conditions: ['official closure'] } as const;
   const periods = [{ ...blocked, conditions: [...blocked.conditions] }];
@@ -109,4 +109,14 @@ it('uses the reviewed official revision pair and keeps the announced suspension'
   expect(await schedule('2026-12-03', revised)).toMatchObject({ status: 'available' });
   expect(await schedule('2026-12-11', revised)).toMatchObject({ status: 'unavailable' });
   expect(await schedule('2026-12-03', fetchSources(reopenedFacility, notice))).toMatchObject({ status: 'unknown' });
+});
+
+it('keeps the reviewed status across emphasis-only edits, while declining a changed closure date', async () => {
+  const reopenedFacility = fixture('reopened-facility');
+  const boldNotice = fixture('emphasized-notice');
+  expect(yoyogiNoticeDigest(boldNotice)).toBe(yoyogiNoticeDigest(fixture('reopened-notice')));
+  expect(await schedule('2026-12-03', fetchSources(reopenedFacility, boldNotice))).toMatchObject({ status: 'available' });
+  const changed = boldNotice.replace('令和8年12月17日（木）','令和8年12月18日（金）');
+  expect(changed).not.toBe(boldNotice);
+  expect(await schedule('2026-12-03', fetchSources(reopenedFacility, changed))).toMatchObject({ status: 'unknown' });
 });

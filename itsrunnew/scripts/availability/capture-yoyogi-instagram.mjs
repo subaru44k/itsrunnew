@@ -99,7 +99,7 @@ async function main() {
     if (setup) {
       await page.goto('https://www.instagram.com/accounts/login/');
       console.log('Sign in in the dedicated Chrome window and close the window to finish.');
-      await new Promise(done => browser.once('close', done));
+      if (!page.isClosed()) await new Promise(done => page.once('close', done));
       return;
     }
     await page.goto(profileUrl, { waitUntil: 'domcontentloaded', timeout: 25000 });

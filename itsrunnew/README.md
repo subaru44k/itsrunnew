@@ -44,7 +44,7 @@ npm run test:pace
 
 #### 織田フィールドのInstagram補足
 
-MacにインストールされたChromeで、最初の1回だけ `npm run capture:oda-instagram -- --login` を実行し、専用ウィンドウでInstagramにログインして閉じます。通常のブラウザプロファイルとは分かれています。その後は `npm run capture:oda-instagram` で投稿の画像・本文、`OPENAI_API_KEY` を設定した子プロセスから `npm run draft:oda-instagram` で判定候補を取得できます。既定の保存場所は `~/.local/share/itsrun/oda-instagram` です。必要に応じて `ITSRUN_ODA_INSTAGRAM_DIR` で変更できます。この場所にプロファイル、原画像、`snapshot.json` と `draft.json` が残ります。
+MacにインストールされたChromeで、最初の1回だけ `npm run capture:oda-instagram -- --login` を実行し、専用ウィンドウでInstagramにログインして閉じます。通常のブラウザプロファイルとは分かれています。その後は `npm run capture:oda-instagram` で直近75日分の画像・本文（プロフィール先頭の最大24投稿を確認）、`OPENAI_API_KEY` を設定した子プロセスから `npm run draft:oda-instagram` で判定候補を取得できます。既定の保存場所は `~/.local/share/itsrun/oda-instagram` です。必要に応じて `ITSRUN_ODA_INSTAGRAM_DIR` で変更できます。この場所にプロファイル、原画像、`snapshot.json` と `draft.json` が残ります。
 
 `draft.json` の項目は画像と本文で照合し、確認済みの必要な項目だけを `scripts/availability/reviewed-yoyogi-posts.json` に追加してPRで検証します。日次収集は読み込み時に、公式資料の照合済み月であることも確認します。空欄・確定待ちを一般開放として登録しません。自動取得を定時起動する前に、専用プロファイルからの取得と下書き生成を通して確認してください。
 

@@ -96,7 +96,7 @@ async function main() {
   const snapshot = JSON.parse(await readFile(join(directory, 'snapshot.json'), 'utf8'));
   const age = Date.now() - Date.parse(snapshot.fetchedAt);
   if (snapshot.account !== 'odanokanrinin' || !Number.isFinite(age) || age < 0 || age > 86400000
-    || !Array.isArray(snapshot.posts) || !snapshot.posts.length || snapshot.posts.length > 24) {
+    || !Array.isArray(snapshot.posts) || snapshot.posts.length > 24) {
     throw new Error('Run the Instagram capture first; the local snapshot is missing or stale');
   }
   // Each collection contains older pinned posts as well. Recent posts can revise this month's calendar.

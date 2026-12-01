@@ -39,7 +39,30 @@ async function saveImage(url) {
   return { file, imageHash: `sha256:${sha256}` };
 }
 
-async function capturePost(page, link) {
+function visiblePostImage(previous) {
+  for (const image of document.querySelectorAll('[role="dialog"] img')) {
+    if (!image.complete || image.naturalWidth < 350 || image.naturalHeight < 250 || image.currentSrc === previous) continue;
+    const rect = image.getBoundingClientRect();
+    if (rect.width < 200 || rect.height < 160) continue;
+    const centerX = rect.x + rect.width / 2;
+    if (centerX < 0 || centerX >= innerWidth) continue;
+    let parent = image.parentElement;
+    while (parent) {
+      if (['hidden', 'clip', 'auto', 'scroll'].includes(getComputedStyle(parent).overflowX)) {
+        const bounds = parent.getBoundingClientRect();
+        if (centerX < bounds.left || centerX >= bounds.right) break;
+      }
+      parent = parent.parentElement;
+    }
+    if (!parent) return {
+      url: image.currentSrc,
+      bounds: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
+    };
+  }
+  return null;
+}
+
+async function capturePost(page, link, cutoff) {
   await page.locator(`main a[href="${link.path}"]`).first().click({ timeout: 10000 });
   const panel = page.getByRole('dialog');
   const date = panel.locator('time[datetime]').first();
@@ -48,36 +71,34 @@ async function capturePost(page, link) {
   if (!postedAt || !Number.isFinite(Date.parse(postedAt))) throw new Error('Post timestamp unavailable');
   if (new URL(page.url()).pathname.match(postPath)?.[1] !== link.id) throw new Error('Unexpected Instagram post');
   if (!(await panel.locator(`a[href="${accountPath}"]`).count())) throw new Error('Post account unavailable');
+  if (Date.parse(postedAt) < cutoff) {
+    await page.keyboard.press('Escape');
+    await panel.waitFor({ state: 'hidden', timeout: 10000 });
+    return null;
+  }
   const captionNode = panel.getByRole('heading', { level: 1 });
   const caption = await captionNode.count() ? (await captionNode.first().innerText()).trim() : '';
   const images = [];
   const seen = new Set();
   for (let slide = 0; slide < 20; slide += 1) {
-    const url = await panel.locator('img').evaluateAll(elements => {
-      const documentWindow = elements[0]?.ownerDocument.defaultView;
-      if (!documentWindow) return null;
-      return elements
-        .filter(image => image.complete && image.naturalWidth >= 350 && image.naturalHeight >= 250)
-        .filter(image => {
-          const rect = image.getBoundingClientRect();
-          const center = image.ownerDocument.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-          return rect.width >= 200 && rect.height >= 160 && center === image;
-        })
-        .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0]?.currentSrc ?? null;
-    });
+    const image = await page.waitForFunction(visiblePostImage, [...seen].at(-1) ?? null, { timeout: 10000 });
+    const { url, bounds } = await image.jsonValue();
+    await image.dispose();
     if (!url || seen.has(url)) throw new Error('Instagram image or carousel slide unavailable');
     seen.add(url);
     images.push(await saveImage(url));
     const next = panel.getByRole('button', { name: /^(次へ|Next)$/ }).filter({ visible: true });
-    if (!await next.count()) break;
+    const carouselButton = await next.evaluateAll((buttons, imageBounds) => buttons.findIndex(button => {
+      const rect = button.getBoundingClientRect();
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      return x > imageBounds.left && x < imageBounds.right && y > imageBounds.top && y < imageBounds.bottom;
+    }), bounds);
+    if (carouselButton < 0) break;
     if (slide === 19) throw new Error('Instagram carousel is longer than the capture limit');
-    await next.first().click();
-    await page.waitForFunction(previous => Array.from(document.querySelectorAll('[role="dialog"] img'))
-      .some(image => {
-        const rect = image.getBoundingClientRect();
-        const visible = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === image;
-        return visible && image.complete && image.naturalWidth >= 350 && image.currentSrc !== previous;
-      }), url, { timeout: 6500 });
+    await next.nth(carouselButton).click();
+    if (new URL(page.url()).pathname.match(postPath)?.[1] !== link.id) throw new Error('Instagram navigated to another post');
+
   }
   await page.keyboard.press('Escape');
   await panel.waitFor({ state: 'hidden', timeout: 10000 });
@@ -114,9 +135,11 @@ async function main() {
     }
     if (!recent.size) throw new Error('No Instagram posts found');
     const posts = [];
+    const cutoff = Date.now() - 75 * 86400000;
     for (const link of [...recent.values()].slice(0, limit)) {
       try {
-        posts.push(await capturePost(page, link));
+        const post = await capturePost(page, link, cutoff);
+        if (post) posts.push(post);
       } catch (error) {
         if (error?.name === 'TimeoutError') throw new Error(`Timed out reading post ${link.id}`);
         if (error?.message?.startsWith('Instagram') || error?.message?.startsWith('Post')) {

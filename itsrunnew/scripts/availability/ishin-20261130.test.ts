@@ -6,11 +6,11 @@ import { sourceInputs } from './ai-source-utils';
 import { reviewedIshinReading } from './reviewed-ishin';
 import type { AiPacket } from './ai-runtime';
 
-it('accepts the reviewed November 30 packet, including a December-only request after month rollover', async () => {
+it.each(['20261130', '20261201'])('accepts the reviewed Ishin notice from %s across the month rollover', async version => {
   const root = 'https://www.ishin100.com/main/';
   const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
   const [notice, november, december] = (await Promise.all([
-    sourceInputs('ishin-1', `${root}info_mirasta_kojin_20261130/`, gunzipSync(fixture('ishin-20261130-notice.html.gz'))),
+    sourceInputs('ishin-1', `${root}info_mirasta_kojin_20261130/`, gunzipSync(fixture(`ishin-${version}-notice.html.gz`))),
     sourceInputs('ishin-2', `${root}wp-content/uploads/info_hojyoriku_202611_20261111.png`, fixture('ishin-nov-20261111.png')),
     sourceInputs('ishin-3', `${root}wp-content/uploads/info_hojyoriku_202612_20261130.png`, fixture('ishin-202612-20261130.png')),
   ])).flat();

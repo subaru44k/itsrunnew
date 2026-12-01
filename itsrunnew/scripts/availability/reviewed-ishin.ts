@@ -48,7 +48,11 @@ export function reviewedIshinReading(packet: AiPacket) {
   const expected = revised ? novemberReviewed : reviewed;
   const currentNoticeHash = 'ff39cb297dd973d0d334d16aef28ebdafac7fd01b559eddf12f81df7aa3ab48a';
   const matches = (s: AiPacket['sources'][number]) => {
-    if (november30 && s.url === november30Notice) return s.hash === '5b873a4b7c3f0c3b9b0148eb3d8a3f06344ec1803b0b768182ad994834502c38';
+    if (november30 && s.url === november30Notice) return [
+      '5b873a4b7c3f0c3b9b0148eb3d8a3f06344ec1803b0b768182ad994834502c38',
+      // The adjacent article lost its New badge on December 1.
+      '9dbc633cc084c2d9827df46004120ce03598be746d56833f049a1635fb6e8889',
+    ].includes(s.hash);
     if (s.url === activeDecember && november30) return s.hash === '8af4d13e02924a2deca1840e0d2436455e85ccc4b00929bbe47ec46fa17d1d9a';
     if (usesNovember11Image && s.url === november11Image) return s.hash === 'ecacb225bef98759fd26401b21752909640a9df2a115768038557f140c351ad9';
     if (november30 && [novemberNotice, november11Notice, revisedNovember, december].includes(s.url)) return false;

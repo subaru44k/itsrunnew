@@ -260,6 +260,23 @@ export function parseKomazawa(html: string, context: Omit<CollectorContext, 'fet
   return parseTefCalendar(html, context, { trackId: 'komazawa-olympic-park-track', url: sourceUrls.komazawa, collector: 'komazawa-tef-calendar', rowLabel: '陸上競技場', scope: 'full_track' });
 }
 
+function edogawaPeriods(from: string, to: string, cell: string): AvailabilityPeriod[] {
+  if (cell === '一般利用') return [publicPeriod(from, to)];
+  if (cell === '貸切利用') return [unavailablePeriod(from, to, ['exclusive_use'])];
+  const value = cell.normalize('NFKC').replace(/\s+/g, '');
+  const timed = /^(一般利用|貸切利用)(\d{2}:[0-5]\d)[~〜](\d{2}:[0-5]\d)(一般利用|貸切利用)(\d{2}:[0-5]\d)[~〜](\d{2}:[0-5]\d)$/.exec(value);
+  if (timed) {
+    const [, leftLabel, leftStart, boundary, rightLabel, rightStart, rightEnd] = timed;
+    if (leftStart === from && boundary === rightStart && from < boundary && boundary < to && rightEnd === to) {
+      return [
+        leftLabel === '一般利用' ? publicPeriod(from, boundary) : unavailablePeriod(from, boundary, ['exclusive_use']),
+        rightLabel === '一般利用' ? publicPeriod(boundary, to) : unavailablePeriod(boundary, to, ['exclusive_use']),
+      ];
+    }
+  }
+  return [{ from, to, status: 'unknown', scope: 'full_track', eligibility: 'public', conditions: ['unrecognized_status'] }];
+}
+
 export function parseEdogawaWeekly(html: string, context: Omit<CollectorContext, 'fetchImpl' | 'now'> & { now: Date; fetchedAt?: string; sourceHash?: string }) {
   const text = stripHtml(html);
   if (!text.includes('一週間の利用予定表') || !text.includes('一般利用') || !text.includes('貸切利用')) throw new Error('Expected weekly schedule anchors not found');
@@ -280,16 +297,11 @@ export function parseEdogawaWeekly(html: string, context: Omit<CollectorContext,
   const cells = [...article.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(match => stripHtml(match[1]));
   if (cells.length !== 5) throw new Error('Unexpected weekly row shape');
   const slots = [['09:00', '13:00'], ['13:00', '17:00'], ['17:00', '21:00']] as const;
-  const periods = slots.map(([from, to], index) => {
-    const value = cells[index + 2];
-    if (value.includes('一般利用')) return publicPeriod(from, to);
-    if (value.includes('貸切利用')) return unavailablePeriod(from, to, ['exclusive_use']);
-    return { from, to, status: 'unknown' as const, scope: 'full_track' as const, eligibility: 'public' as const, conditions: ['unrecognized_status'] };
-  });
+  const periods = slots.flatMap(([from, to], index) => edogawaPeriods(from, to, cells[index + 2]));
   const status: TrackAvailability['status'] = periods.every(value => value.status === 'available') ? 'available'
     : periods.every(value => value.status === 'unavailable') ? 'unavailable'
       : periods.some(value => value.status === 'available') ? 'partially_available' : 'unknown';
-  return makeRecord({ trackId: 'edogawa-athletic-stadium', date: context.date, now: context.now, status, periods, unknownReason: status === 'unknown' ? 'insufficient_information' : null, url: sourceUrls.edogawa, publicationFormat: 'calendar_html', collector: 'edogawa-weekly-table', fetchedAt: context.fetchedAt, sourceHash: context.sourceHash, confidence: 'high', warnings: ['公開範囲は当日から1週間', '大型大会等で変更される可能性あり'] });
+  return makeRecord({ trackId: 'edogawa-athletic-stadium', date: context.date, now: context.now, status, periods, unknownReason: status === 'unknown' ? 'insufficient_information' : null, url: sourceUrls.edogawa, publicationFormat: 'calendar_html', collector: 'edogawa-weekly-table', fetchedAt: context.fetchedAt, sourceHash: context.sourceHash, parserVersion: '1.1.0', confidence: 'high', warnings: ['公開範囲は当日から1週間', '大型大会等で変更される可能性あり'] });
 }
 
 export function parseYumenoshima(html: string, context: Omit<CollectorContext, 'fetchImpl' | 'now'> & { now: Date; fetchedAt?: string; sourceHash?: string }) {

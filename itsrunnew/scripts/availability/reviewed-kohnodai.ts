@@ -18,6 +18,27 @@ export const kohnodaiNovemberNovember25Hash = 'sha256:caff1d9af22c37423cc9bb57a8
 export const kohnodaiNovemberNovember29Hash = 'sha256:57d8ac6efa27740653a74fdd382b5c96f094063f7efa0a6913cf797128430bdd';
 export const kohnodaiDecemberHash = 'sha256:6a7af2fc563f276a9c285276861e660ffefb9f696f09b6c7bc803b28d1930065';
 export const kohnodaiDecemberNovember17Hash = 'sha256:ea8c473a1b2f37a9f89cfda4a9370b90dce05d2b7100f9fb12413d79eab630e9';
+const kohnodaiJanuaryHash = 'sha256:a21958194d1840226c2110a195201ba1e6244c25b486ef407c4f8a1b49656e38';
+
+function reviewedJanuary(date: string): PdfParseResult | null {
+  if (!/^2027-01-(?:0[1-9]|[12]\d|3[01])$/.test(date)) return null;
+  const day = Number(date.slice(8));
+  const closed = day <= 4 || day === 25;
+  const booking = [9, 10, 11, 16].includes(day);
+  const closeTime = [5, 12, 13, 18].includes(day) ? '17:00' : '21:00';
+  const blocked = (from: string | null, to: string | null, condition: string): AvailabilityPeriod => ({
+    from, to, status: 'unavailable', scope: 'full_track', eligibility: 'public', conditions: [condition],
+  });
+  const renewal = '陸上競技場の公認更新作業のため個人利用不可。';
+  const periods = closed ? [blocked(null, null, '公式予定表の休場日。')]
+    : booking ? [
+      blocked('09:00', '17:00', day === 16 ? '大会予備日のため公式予定を確認してください。' : '大会中の個人利用はできません。'),
+      blocked('17:00', closeTime, renewal),
+    ]
+    : [blocked('09:00', closeTime, renewal)];
+  return { status: 'unavailable', periods, confidence: 'high', warnings: ['公式予定は変更される場合があります。'] };
+}
+
 const events: Record<number, Array<[string, string]>> = {
   1: [['14:00', '16:00']], 2: [['09:00', '15:00']],
   3: [['09:00', '12:00'], ['12:00', '17:00']], 4: [['09:00', '17:00']],
@@ -30,6 +51,7 @@ const events: Record<number, Array<[string, string]>> = {
   27: [['09:00', '13:00']], 30: [['09:00', '17:00']], 31: [['09:00', '17:00']],
 };
 export function reviewedKohnodaiPdf(hash: string, date: string): PdfParseResult | null {
+  if (hash === kohnodaiJanuaryHash) return reviewedJanuary(date);
   if (![kohnodaiOctoberHash, kohnodaiOctober26Hash, kohnodaiOctober30Hash, kohnodaiNovemberReviewedHash, kohnodaiNovemberOctober31Hash, kohnodaiNovemberNovember4Hash, kohnodaiNovemberNovember7Hash, kohnodaiNovemberNovember17Hash, kohnodaiNovemberNovember18Hash, kohnodaiNovemberNovember19Hash, kohnodaiNovemberNovember23Hash, kohnodaiNovemberNovember25Hash, kohnodaiNovemberNovember29Hash, kohnodaiDecemberHash, kohnodaiDecemberNovember17Hash].includes(hash)) return null;
   const december = hash === kohnodaiDecemberHash || hash === kohnodaiDecemberNovember17Hash;
   const shortenedNovember28Booking = hash === kohnodaiNovemberNovember29Hash;

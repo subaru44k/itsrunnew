@@ -76,3 +76,15 @@ describe('Yamashiro November 30 renovation notice', () => {
     expect(parseYamashiroNotice(html.replace('11月 30日 （月）', '12月 1日 （火）'), '2026-12-01', source).status).toBe('unknown');
   });
 });
+
+
+it('recognizes all 90 closure dates after Yamashiro replaces the rolling schedule with the construction notice', () => {
+  const html = readFileSync(new URL('./fixtures/yamashiro-20261202-meta.html', import.meta.url), 'utf8');
+  const url = 'https://example.test/yamashiro';
+  for (let index = 0; index < 90; index += 1) {
+    const date = new Date(Date.UTC(2026, 11, index + 1)).toISOString().slice(0, 10);
+    expect(parseYamashiroNotice(html, date, url).status, date).toBe('unavailable');
+  }
+  expect(parseYamashiroNotice(html, '2027-03-01', url).status).toBe('unknown');
+  expect(parseYamashiroNotice(html.replaceAll('改修工事のため', '大会のため'), '2026-12-02', url).status).toBe('unknown');
+});

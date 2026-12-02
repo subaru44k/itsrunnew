@@ -59,7 +59,7 @@ const misato = document(
 
 const ageo = document(
   ['上尾陸上競技場', '個人利用日予定表', '令和8年 8月', '利用時間', '利用時間は1回4時間まで'],
-  [item('27日', 53, 580), item('9:00~18:00', 180, 580)],
+  [item('曜日', 90, 610), item('利用時間', 170, 610), item('27日', 53, 580), item('9:00~18:00', 180, 580)],
 );
 
 const fujimori = document(
@@ -260,7 +260,7 @@ describe('PDF availability parsers', () => {
 
   it('fails closed when anchors, legends, or rows change', () => {
     expect(() => parseNerimaPdf({ ...nerima, text: 'unexpected layout' }, '2026-08-24')).toThrow(/anchor/);
-    const malformed = document(['上尾陸上競技場', '個人利用日予定表', '令和8年 8月', '利用時間', '利用時間は1回4時間まで'], [item('27日', 53, 580)]);
+    const malformed = document(['上尾陸上競技場', '個人利用日予定表', '令和8年 8月', '利用時間', '利用時間は1回4時間まで'], [item('曜日', 90, 610), item('利用時間', 170, 610), item('27日', 53, 580)]);
     expect(() => parseAgeoPdf(malformed, '2026-08-27')).toThrow(/time range/);
   });
 });
@@ -280,7 +280,7 @@ describe('PDF source discovery and failures', () => {
     expect(result.pdfUrl).toBe('https://www.parks.or.jp/sep.pdf');
     expect(result.documentId).toBe('sep.pdf');
     expect(result.sourceHash).toMatch(/^sha256:/);
-    expect(result.parserVersion).toBe('1.0.0');
+    expect(result.parserVersion).toBe('1.1.0');
   });
 
   it('discovers current Kanagawa and Expo 70 monthly PDFs from stable official pages', async () => {

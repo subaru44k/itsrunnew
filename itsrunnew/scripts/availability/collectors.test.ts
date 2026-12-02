@@ -245,6 +245,19 @@ describe('availability collectors', () => {
     expect(parseMachidaGion([personal, personal], { date: '2026-10-09', now })).toMatchObject({ status: 'unknown', unknownReason: 'parse_failed' });
   });
 
+  it('uses the official closure carried into January, with an exclusive end date', () => {
+    const january = fixture('machida-gion-202701.json');
+    for (const day of ['01', '02', '03', '04']) {
+      expect(parseMachidaGion(january, { date: `2027-01-${day}`, now })).toMatchObject({
+        status: 'unavailable', periods: [{ status: 'unavailable', conditions: ['explicit_facility_closure'] }],
+      });
+    }
+    expect(parseMachidaGion(january, { date: '2027-01-05', now }).unknownReason).toBe('outside_published_period');
+    const [closure] = JSON.parse(january);
+    const booking = { ...closure, title: '専用利用日', category: ['rikujyou'], description: 'この日はスタジアムは終日専用利用日となります' };
+    expect(parseMachidaGion([booking], { date: '2027-01-01', now }).unknownReason).toBe('parse_failed');
+  });
+
   it('uses a month-bounded Machida endpoint and represents the facility once', async () => {
     const calls: string[] = [];
     const fetchImpl = (async (input: string | URL | Request) => {

@@ -590,7 +590,7 @@ export function parseNissanTrack(
 // other collectors while retaining a facility-specific exported name.
 export const parseNissan = parseNissanTrack;
 
-const MACHIDA_PARSER_VERSION = '1.1.0';
+const MACHIDA_PARSER_VERSION = '1.2.0';
 const MACHIDA_COLLECTOR = 'machida-gion-eventorganiser-json';
 const MACHIDA_SCHEDULE_WARNING = '※町田GIONスタジアム（町田市立陸上競技場）等の利用予定は変更する場合がございます。';
 const MACHIDA_TRACK_ID = 'machida-gion-stadium';
@@ -839,7 +839,10 @@ export function parseMachidaGion(
   const dateEvents = parsedEvents.filter(event => event.allDay
     ? event.start.dateKey <= requestedDate && requestedDate < event.end.dateKey
     : event.start.dateKey === requestedDate);
-  if (dateEvents.some(event => event.start.dateKey < requestedBounds.start || event.start.dateKey >= requestedBounds.end)) {
+  if (dateEvents.some(event => {
+    const carriesOverClosure = event.allDay && event.kind === 'break' && event.start.dateKey < requestedBounds.start;
+    return !carriesOverClosure && (event.start.dateKey < requestedBounds.start || event.start.dateKey >= requestedBounds.end);
+  })) {
     return machidaUnknown(context, sourceUrl, 'parse_failed', ['A relevant event started outside the requested month.']);
   }
   for (let index = 0; index < dateEvents.length; index += 1) {

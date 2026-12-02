@@ -23,6 +23,15 @@ const eventEnd: Record<number, string> = {
 const noOpening = new Set([8, 9, 10, 11]);
 const winterSchedules = [
   {
+    url: 'https://www.midorimachi.jp/higashihirao/images/park/261201130732205.pdf',
+    hash: '0de30c4a4ced0ecb126277cb3fefe3538ccb2dea2ffcd17b2478187dd9a908a5',
+    decemberOnly: true,
+    revisedDecember: true,
+    novemberUnknown: new Set<number>(),
+    novemberClosures: new Set<number>(),
+    novemberEvents: {} as Record<number, string>,
+  },
+  {
     url: 'https://www.midorimachi.jp/higashihirao/images/park/261120131059121.pdf',
     hash: 'e565c9a2a573aa5cb100e89d990061044217c07100f6818d725ff40c7142a3c7',
     novemberUnknown: new Set([7, 8, 13, 14, 15, 21, 22]),
@@ -62,20 +71,20 @@ const decemberEvents: Record<number, string> = { 5: '13:00', 13: '15:00', 25: '1
 function reviewedWinterCalendar(packet: AiPacket) {
   const documents = packet.sources.filter(source => source.url !== packet.landingPageUrl);
   const guide = documents.find(source => source.url === 'https://www.midorimachi.jp/higashihirao/guides/');
-  if (documents.length !== 5 || guide?.kind !== 'text' || guide.hash !== winterGuideHash || digest(guide.content) !== winterGuideHash)
+  if (guide?.kind !== 'text' || guide.hash !== winterGuideHash || digest(guide.content) !== winterGuideHash)
     return null;
   const verifiedPage = (url: string, hash: string, page: number) => documents.find(source =>
     source.url === url && source.kind === 'image' && source.originalPdfHash === hash && source.name.endsWith(`-page-${page}.png`));
-  const schedule = winterSchedules.find(({ url, hash }) =>
-    verifiedPage(url, hash, 1) && verifiedPage(url, hash, 2));
-  if (!schedule) return null;
-  const november = verifiedPage(schedule.url, schedule.hash, 1);
-  const december = verifiedPage(schedule.url, schedule.hash, 2);
-  if (!november || !december || ![1, 2].every(page => verifiedPage(rulesUrl, rulesHash, page))) return null;
+  const schedule = winterSchedules.find(({ url, hash, decemberOnly }) =>
+    documents.length === (decemberOnly ? 4 : 5) &&
+    verifiedPage(url, hash, 1) && (decemberOnly || verifiedPage(url, hash, 2)));
+  if (!schedule || ![1, 2].every(page => verifiedPage(rulesUrl, rulesHash, page))) return null;
+  const november = schedule.decemberOnly ? undefined : verifiedPage(schedule.url, schedule.hash, 1);
+  const december = verifiedPage(schedule.url, schedule.hash, schedule.decemberOnly ? 1 : 2)!;
   const rows = new Map<string, AiRow>();
   for (const date of packet.dates) {
     const day = Number(date.slice(8));
-    const isNovember = /^2026-11-(?:0[1-9]|[12]\d|30)$/.test(date);
+    const isNovember = !!november && /^2026-11-(?:0[1-9]|[12]\d|30)$/.test(date);
     const isDecember = /^2026-12-(?:0[1-9]|[12]\d|3[01])$/.test(date);
     const uncertain = (isNovember && schedule.novemberUnknown.has(day)) || (isDecember && day === 27);
     const outageOpening = isDecember && schedule.revisedDecember && day === 8;
@@ -98,7 +107,7 @@ function reviewedWinterCalendar(packet: AiPacket) {
           : []),
       ],
       evidence: !known ? [] : [{
-        source: (isNovember ? november : december).name,
+        source: (isNovember ? november! : december).name,
         location: `令和8年${isNovember ? 11 : 12}月・補助競技場欄・${day}日`,
         quote_or_symbol: closed ?? (outageOpening ? '停電・断水のため一般開放14時から' : event ? `大会予定終了 ${event}／大会の終了後から` : '補助競技場の大会欄は空欄・冬季一般開放9:00〜17:00'),
       }],

@@ -70,6 +70,27 @@ describe('availability collectors', () => {
     expect(parseEdogawaWeekly(html, { date: '2026-08-24', now: new Date('2026-08-25T03:00:00Z') })).toMatchObject({ status: 'unknown', unknownReason: 'source_stale' });
   });
 
+  it('reads Edogawa split evening shifts from the dated official week', () => {
+    const html = fixture('edogawa-20261202-week.html');
+    const checked = new Date('2026-12-02T01:54:00Z');
+    const parse = (date: string, source = html) => parseEdogawaWeekly(source, { date, now: checked });
+    expect(Array.from({ length: 7 }, (_, index) => parse(`2026-12-0${index + 2}`).status)).toEqual([
+      'unknown', 'available', 'available', 'unavailable', 'partially_available', 'available', 'available',
+    ]);
+    expect(parse('2026-12-06').periods.map(({ from, to, status }) => [from, to, status])).toEqual([
+      ['09:00', '13:00', 'unavailable'],
+      ['13:00', '17:00', 'unavailable'],
+      ['17:00', '19:00', 'unavailable'],
+      ['19:00', '21:00', 'available'],
+    ]);
+    expect(parse('2026-12-09').unknownReason).toBe('outside_published_period');
+    for (const replacement of ['18:00～21:00', '19:30～21:00', '19:00～22:00', '19:00開始']) {
+      const changed = parse('2026-12-06', html.replace('19:00～21:00', replacement));
+      expect(changed.status).toBe('unknown');
+      expect(changed.periods.at(-1)).toMatchObject({ from: '17:00', to: '21:00', status: 'unknown' });
+    }
+  });
+
   it('reads Koshigaya November 30 opening with a space before the hours and official use conditions', () => {
     const html = '<h2>2026年11月30日 本日の使用状況</h2><dt>陸上競技場</dt><dd>全日、個人利用できます　（9時～17時）<br>１．個人利用をする際は備え付けの「競技場個人利用者カード」の提出が必要となります<br>３．走り高跳びは、８人以上のグループでの利用条件となります<br>４．棒高跳びの利用は、団体利用に限ります</dd><dt>第2競技場</dt>';
     expect(parseKoshigayaToday(html, { date: '2026-11-30', now })).toMatchObject({

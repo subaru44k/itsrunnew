@@ -10,7 +10,7 @@ vi.mock('./ai-source-utils', async (importOriginal) => {
   return {
     ...actual,
     sourceInputs: (name: string, url: string, data: Buffer) => url.endsWith('.pdf')
-      ? [1, 2].map(page => ({ name: `${name}-page-${page}.png`, url, kind: 'image', content: 'image', hash: digest('image') }))
+      ? (url === decemberOnly ? [1] : [1, 2]).map(page => ({ name: `${name}-page-${page}.png`, url, kind: 'image', content: 'image', hash: digest('image') }))
       : actual.sourceInputs(name, url, data),
   };
 });
@@ -20,6 +20,7 @@ const guide = `${config.landing}guides/`;
 const originalSchedule = `${config.landing}images/park/261120131059121.pdf`;
 const revisedSchedule = `${config.landing}images/park/261122085032540.pdf`;
 const latestSchedule = `${config.landing}images/park/261124164542522.pdf`;
+const decemberOnly = `${config.landing}images/park/261201130732205.pdf`;
 const rules = `${config.landing}images/parknews/260512133125820.pdf`;
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
 const dates = [
@@ -29,7 +30,7 @@ const dates = [
 const now = new Date('2026-11-25T00:00:00Z');
 
 async function collect(selectedDates: string[], schedule: string, changeUrl?: string) {
-  const version = schedule === latestSchedule ? '20261124' : schedule === revisedSchedule ? '20261122' : '20261120';
+  const version = schedule === decemberOnly ? '20261201' : schedule === latestSchedule ? '20261124' : schedule === revisedSchedule ? '20261122' : '20261120';
   const sources = new Map([
     [config.landing, gunzipSync(fixture(`hakata-${version}.html.gz`))],
     [guide, gunzipSync(fixture(`hakata-guide-${version}.html.gz`))],
@@ -85,4 +86,25 @@ it.each([
 it.each([latestSchedule, guide, rules])('rejects a changed official input at %s', async url => {
   const [record] = await collect(['2026-12-05'], latestSchedule, url);
   expect(record).toMatchObject({status: 'unknown', unknownReason: 'source_changed', periods: []});
+});
+
+
+it('reads every day of the current December-only PDF without extending it into November or January', async () => {
+  const records = await collect(['2026-11-30', ...dates.slice(30)], decemberOnly);
+  expect(records.map(row => row.status === 'unavailable' ? 'X' : row.periods[0]?.from ?? '?')).toEqual(
+    '? 09:00 09:00 09:00 09:00 13:00 09:00 X 14:00 09:00 09:00 09:00 X 15:00 09:00 09:00 09:00 09:00 09:00 X 09:00 09:00 09:00 09:00 09:00 13:00 12:00 ? 09:00 X X X ?'.split(' '),
+  );
+  expect(records[0].unknownReason).toBe('outside_published_period');
+  expect(records[27].unknownReason).toBe('insufficient_information');
+  expect(records.at(-1)?.unknownReason).toBe('outside_published_period');
+  for (const row of records.filter(row => row.periods.length)) {
+    expect(row.periods[0].to).toBe('17:00');
+    expect(row.periods[0].conditions.join()).toContain('当日受付・支払い');
+    expect(row.source.url).toBe(decemberOnly);
+  }
+});
+
+it('rejects changes to the December-only original', async () => {
+  const [record] = await collect(['2026-12-05'], decemberOnly, decemberOnly);
+  expect(record).toMatchObject({ status: 'unknown', unknownReason: 'source_changed', periods: [] });
 });

@@ -159,8 +159,8 @@ export function parseYamashiroNotice(html: string, date: string, sourceUrl: stri
   const content = normalized(description);
   const dayExpression = `(?<!\\d)${month}月\\s*${day}日\\s*\\([^)]*\\)`;
   const available = new RegExp(`${dayExpression}\\s*(\\d{1,2}):(\\d{2})\\s*-\\s*(\\d{1,2}):(\\d{2})`).exec(content);
-  const renovationNotice = '令和8年12月1日から令和9年2月末(予定)までご利用いただけません。';
-  if (date >= '2026-12-01' && date <= '2027-02-28' && content.replace(/\s/g, '').includes(renovationNotice)) {
+  const renovationNotice = /令和8年12月1日から令和9年2月末\(予定\)まで(?:改修工事のため)?ご利用いただけません。/;
+  if (date >= '2026-12-01' && date <= '2027-02-28' && renovationNotice.test(content.replace(/\s/g, ''))) {
     if (available && Number(publication[1]) === year) {
       return unknown(sourceUrl, publishedAt, ['改修休場と個人利用のお知らせが矛盾']);
     }

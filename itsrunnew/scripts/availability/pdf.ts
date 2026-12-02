@@ -372,12 +372,24 @@ export function parseMisatoPdf(pdf: ExtractedPdf, date: string): PdfParseResult 
 export function parseAgeoPdf(pdf: ExtractedPdf, date: string): PdfParseResult {
   const { year, month, day } = dateParts(date);
   assertAnchors(pdf, ['上尾陸上競技場', '個人利用日', '予定表', `令和${reiwaYear(year)}年 ${month}月`, '利用時間', '利用時間は1回4時間まで']);
-  const rows = itemsForDay(pageItems(pdf), day, text => /^(\d{1,2})日$/.test(text) ? Number(text.replace('日', '')) : null, 75);
-  if (!rows) return { status: 'unknown', periods: [], unknownReason: 'insufficient_information', warnings: ['予定表に個人利用日として掲載なし'] };
-  const ranges = parseTimeRange(rows.map(item => item.text).join(' '));
-  if (!ranges.length) throw new PdfCollectorError('parse_failed', 'Individual-use row has no time range');
-  const periods = ranges.slice(0, 1).map(range => period(range.from, range.to, 'available', ['explicit_individual_use_day']));
-  return { status: 'available', periods, warnings: ['占有予備日は実施状況により変更', '1回4時間まで'], confidence: 'high' };
+  const items = pageItems(pdf);
+  const header = items.find(item => compact(item.text) === '利用時間' &&
+    items.some(other => compact(other.text) === '曜日' && Math.abs(other.y - item.y) < 4));
+  if (!header) throw new PdfCollectorError('source_changed', 'Individual-use table header missing');
+  const reserve = items.find(item => compact(item.text) === '予備日' && item.y < header.y);
+  const table = items.filter(item => item.y < header.y && (!reserve || item.y > reserve.y));
+  const target = dateRows(table, text => /^(\d{1,2})日$/.test(text) ? Number(text.replace('日', '')) : null, 75)
+    .find(row => row.day === day);
+  if (!target) return { status: 'unknown', periods: [], unknownReason: 'insufficient_information', warnings: ['予定表に個人利用日として掲載なし'] };
+  const hours = cellText(table.filter(item => Math.abs(item.y - target.item.y) < 4), header.x - 35, header.x + 75);
+  const ranges = parseTimeRange(hours);
+  if (ranges.length !== 1) throw new PdfCollectorError('parse_failed', 'Individual-use row must have one time range');
+  const [{ from, to }] = ranges;
+  return {
+    status: 'available', periods: [period(from, to, 'available', ['explicit_individual_use_day'])],
+    warnings: ['受付は利用終了の1時間前まで', '1回4時間まで（投てきを除く）', '占有予備日は実施状況により変更'],
+    confidence: 'high',
+  };
 }
 
 export function parseFujimoriPdf(pdf: ExtractedPdf, date: string): PdfParseResult {
@@ -683,7 +695,7 @@ export const pdfSourceConfigs: PdfSourceConfig[] = [
   { trackId: 'wadabori-park-first-track', name: '和田堀公園 第一競技場', landingPageUrl: 'https://www.tokyo-park.or.jp/park/wadabori/news/index.html', discovery: 'monthly_pdf_discovery', parser: 'wadabori-half-day-first', parserVersion: '1.1.0' },
   { trackId: 'wadabori-park-seibiyama-track', name: '和田堀公園 第二競技場（済美山運動場）', landingPageUrl: 'https://www.tokyo-park.or.jp/park/wadabori/news/index.html', discovery: 'monthly_pdf_discovery', parser: 'wadabori-half-day-second', parserVersion: '1.1.0' },
   { trackId: 'misato-senario-house-field', name: 'セナリオハウスフィールド三郷', landingPageUrl: 'https://www.misato-hall.com/module/3299.htm', discovery: 'monthly_pdf_discovery', parser: 'misato-three-slot-reservation', parserVersion: '1.1.0' },
-  { trackId: 'ageo-athletic-stadium', name: '上尾運動公園 陸上競技場', landingPageUrl: 'https://www.parks.or.jp/saitamasuijo/guide/006/006231.html', discovery: 'monthly_pdf_discovery', parser: 'ageo-individual-use-list', parserVersion: '1.0.0' },
+  { trackId: 'ageo-athletic-stadium', name: '上尾運動公園 陸上競技場', landingPageUrl: 'https://www.parks.or.jp/saitamasuijo/guide/006/006231.html', discovery: 'monthly_pdf_discovery', parser: 'ageo-individual-use-list', parserVersion: '1.1.0' },
   { trackId: 'hachioji-fujimori-athletic-stadium', name: '東京フットボールセンター八王子富士森競技場', landingPageUrl: 'https://www.city.hachioji.tokyo.jp/life/010/002/003/004/p012068.html', discovery: 'latest_pdf_discovery', parser: 'fujimori-multi-month-matrix', parserVersion: '1.0.0' },
   { trackId: 'kamiyugi-park-athletic-stadium', name: '上柚木公園陸上競技場', landingPageUrl: 'https://kamiyugi-park.jp/facility/athletics-stadium/', discovery: 'latest_pdf_discovery', parser: 'kamiyugi-multi-month-matrix', parserVersion: '1.1.0' },
   { trackId: 'kanagawa-prefectural-sports-center-track', name: '神奈川県立スポーツセンター陸上競技場', landingPageUrl: 'https://www.pref.kanagawa.jp/docs/ui6/kojineiyou.html', discovery: 'monthly_pdf_discovery', parser: 'kanagawa-sports-center-monthly', parserVersion: '1.0.0' },
@@ -777,8 +789,12 @@ async function discoverPdf(config: PdfSourceConfig, date: string, client: PdfSou
   }
   if (config.trackId === 'ichikawa-kohnodai-athletic-stadium') {
     const pageText = compact(landing.html.replace(/<[^>]+>/g, ' '));
-    if (!pageText.includes(`更新日:${year}年`) || !pageText.includes('「使用時間」以外を一般開放いたします')) return undefined;
-    return links.find(link => text(link).includes(`${month}月使用予定表`) && link.url.toLowerCase().includes('.pdf'))?.url;
+    if (!pageText.includes('「使用時間」以外を一般開放いたします')) return undefined;
+    const schedule = links.find(link => text(link).includes(`${month}月使用予定表`) && link.url.toLowerCase().includes('.pdf'));
+    if (pageText.includes(`更新日:${year}年`)) return schedule?.url;
+    if (year === 2027 && month === 1 && pageText.includes('更新日:2026年11月28日') &&
+        schedule?.url === 'https://www.city.ichikawa.lg.jp/uploaded/attachment/62358.pdf') return schedule.url;
+    return undefined;
   }
   if (config.trackId === 'bingo-sports-park-athletic-stadium') {
     const pageText = compact(landing.html.replace(/<[^>]+>/g, ' '));
@@ -786,7 +802,10 @@ async function discoverPdf(config: PdfSourceConfig, date: string, client: PdfSou
     return links.find(link => text(link).includes(`${year}.${month}月陸上競技場個人利用可能日時案内カレンダー`) && link.url.toLowerCase().includes('.pdf'))?.url;
   }
   if (config.trackId.startsWith('wadabori-park-')) {
-    const article = links.find(link => link.url.includes(`/news/${year}/`) && text(link).includes('競技場') && text(link).includes(`${month}月`));
+    const article = links.find(link =>
+      (link.url.includes(`/news/${year}/`) || (year === 2027 && month === 1 &&
+        link.url === 'https://www.tokyo-park.or.jp/park/wadabori/news/2026/wada_sch_11_13.html')) &&
+      text(link).includes('競技場') && text(link).includes(`${month}月`));
     if (!article) return undefined;
     const page = await client.html(article.url);
     const facilityLabel = config.trackId === 'wadabori-park-first-track' ? '第1競技場(和田堀)' : '第2競技場(済美山運動場)';
@@ -829,8 +848,8 @@ export function createPdfCollector(fetchImpl: FetchLike = fetch, extractImpl: ty
           ? reviewedKamiyugiPdf(sourceHash, date)
         : config.trackId.startsWith('wadabori-park-')
           ? reviewedWadaboriPdf(sourceHash, date, config.trackId === 'wadabori-park-first-track' ? 'first' : 'second') : null;
-      if (config.trackId.startsWith('wadabori-park-') && date.startsWith('2026-12-') && !reviewedScan)
-        throw new PdfCollectorError('source_changed', 'Wadabori December schedule changed; review required', pdfUrl);
+      if (config.trackId.startsWith('wadabori-park-') && /^(2026-12|2027-01)-/.test(date) && !reviewedScan)
+        throw new PdfCollectorError('source_changed', 'Wadabori reviewed monthly schedule changed; review required', pdfUrl);
       if (config.trackId === 'ichikawa-kohnodai-athletic-stadium' && !reviewedScan)
         throw new PdfCollectorError('source_changed', 'Kohnodai schedule changed; review required', pdfUrl);
       if (config.trackId === 'kamiyugi-park-athletic-stadium' && date >= '2026-11-02' && !reviewedScan)

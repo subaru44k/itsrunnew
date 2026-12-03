@@ -657,3 +657,5 @@ FacilitySchedule上部に今日の利用判断と詳細へのbuttonを表示し�
 ログイン済みの専用Chromeプロファイルで `npm run capture:oda-instagram` を実行すると、プロフィールから画像投稿と本文をローカルsnapshotに保存します。 `npm run draft:oda-instagram` はその画像と本文をGPT-6 Lunaで読み、照合用の下書きJSONを生成します。公開に使うのは原投稿で照合し、Gitでレビューした日付・枠・出典だけです。画像・ログイン情報・画像配信URLはローカルに保持します。日次の公開ジョブはGitにある確認済み情報を使います。起動手順は[アプリREADME](../itsrunnew/README.md)、6月の投稿比較と12月の確認経緯は[検証記録](../itsrunnew/scripts/availability/fixtures/yoyogi-20261201-provenance.md)を参照してください。
 
 スピアーズえどりくフィールドの週間HTMLは、通常枠の一般利用・貸切に加え、枠内を明示時刻で途切れなく分けた一般利用・貸切の併記を判定します。2026年12月6日は17〜19時が貸切、19〜21時だけ一般利用です。境界が矛盾する併記や一般利用を明示しない車イス優先枠は要確認です。原本の見出し・全7日と回帰検証は `edogawa-20261202-week.html`、`collectors.test.ts` に保存します。
+
+世田谷の2026年12月3日告知（23658）は、個人利用可能時間帯に掲載された5室場以外の利用を明示的に除外しています。陸上競技場は個人利用不可と確認できるため、`reviewed-setagaya.ts` で日付・公式URL・本文hashの一致時だけ当日を利用不可とします。翌日への外挿は行わず、原本と確認根拠は `setagaya-20261203-provenance.md`、回帰は `setagaya-20261122.test.ts` に保持します。

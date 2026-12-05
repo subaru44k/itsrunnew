@@ -652,7 +652,7 @@ FacilitySchedule上部に今日の利用判断と詳細へのbuttonを表示し�
 
 ### 織田フィールドのInstagram補足
 
-`scripts/availability/reviewed-yoyogi-calendar.ts` は、公式施設案内と休場告知が照合済みの月だけ、`reviewed-yoyogi-posts.json` の予定表・本文による補足を適用します。JSTの投稿日順に日付・時間帯ごとに決め、後から明示した一般開放を追加し、確定待ち・貸切・空欄の改訂で古いInstagram由来の開放を取り消します。個別の本文で触れていない枠は前の確認結果を保持します。公式の休場・利用不可・整備と重なる枠は追加せず、公式資料が変わるか取得できない場合は公式判定に戻ります。休場告知の照合では属性のない span/strong タグだけを除き、休場日・本文・リンクが変わると補完を止めます。公開JSONの `source.supplement` と `additionalSupplements` に、採用した投稿のURL・投稿日・画像または本文のハッシュを保持します。
+`scripts/availability/reviewed-yoyogi-calendar.ts` は、公式施設案内と休場告知が照合済みの月だけ、`reviewed-yoyogi-posts.json` の予定表・本文による補足を適用します。JSTの投稿日順に日付・時間帯ごとに決め、後から明示した一般開放を追加し、確定待ち・貸切・空欄の改訂で古いInstagram由来の開放を取り消します。個別の本文で触れていない枠は前の確認結果を保持します。公式の休場・利用不可・整備と重なる枠は追加せず、公式資料が変わるか取得できない場合は公式判定に戻ります。休場告知の照合では属性のない span/strong タグだけを除き、休場日・本文・リンクが変わると補完を止めます。公開JSONの `source.supplement` と `additionalSupplements` に、採用した投稿のURL・投稿日・画像または本文のハッシュを保持します。 2026年12月6日に取得した版は、競技場案内の本文と休場告知が同一で、噴水の時刻表リンクのみ更新されたことを照合し、施設案内の確認済みハッシュに追加しました。
 
 ログイン済みの専用Chromeプロファイルで `npm run capture:oda-instagram` を実行すると、プロフィールから画像投稿と本文をローカルsnapshotに保存します。 `npm run draft:oda-instagram` はその画像と本文をGPT-6 Lunaで読み、照合用の下書きJSONを生成します。公開に使うのは原投稿で照合し、Gitでレビューした日付・枠・出典だけです。画像・ログイン情報・画像配信URLはローカルに保持します。日次の公開ジョブはGitにある確認済み情報を使います。起動手順は[アプリREADME](../itsrunnew/README.md)、6月の投稿比較と12月の確認経緯は[検証記録](../itsrunnew/scripts/availability/fixtures/yoyogi-20261201-provenance.md)を参照してください。
 

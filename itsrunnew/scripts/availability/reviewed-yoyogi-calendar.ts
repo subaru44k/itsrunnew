@@ -8,6 +8,8 @@ const december2026OfficialVersions = new Map([
     'sha256:2c3bc194cff17f3d0f2867b37cb4e4ff5d8c73d9b46ba3a981d12b6593849bc5'],
   ['sha256:704505b1d0444b7de4233f29d632af15397b64069cd32307bed001bb64a9b670',
     'sha256:79f8b53c37591a11e9ce5092bee09404b9873a5e65c797ecf4be5ad5d5766141'],
+  ['sha256:ec85f1bf28dba1ceb7aef0c705cceb7e1660f54fef2d0ff62b736498ad88d555',
+    'sha256:79f8b53c37591a11e9ce5092bee09404b9873a5e65c797ecf4be5ad5d5766141'],
 ]);
 const reviewedCalendars = new Map([['2026-12', december2026OfficialVersions]]);
 // The notice has used both bare spans and bold on the same reviewed closure dates.

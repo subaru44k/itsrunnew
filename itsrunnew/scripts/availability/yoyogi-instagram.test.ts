@@ -120,3 +120,25 @@ it('keeps the reviewed status across emphasis-only edits, while declining a chan
   expect(changed).not.toBe(boldNotice);
   expect(await schedule('2026-12-03', fetchSources(reopenedFacility, changed))).toMatchObject({ status: 'unknown' });
 });
+
+it('preserves all December decisions after the official facility page updates only its fountain schedule link', async () => {
+  const reopenedFacility = fixture('reopened-facility');
+  const currentFacility = reopenedFacility.replace(
+    'schedule_261110%EF%BC%881112%E4%BF%AE%E6%AD%A3%EF%BC%89.jpg"',
+    'schedule_261205.pdf" target="_blank" rel="noopener"',
+  );
+  const currentNotice = fixture('emphasized-notice');
+  const collectDecember = async (html: string) => {
+    const { datasets } = await collectAvailabilityRange('2026-12-01', 31, { now, fetchImpl: fetchSources(html, currentNotice) });
+    return datasets.map(({ facilities }) => {
+      const { date, status, periods, source } = pick(facilities);
+      return { date, status, periods, supplement: source.supplement };
+    });
+  };
+  const expected = await collectDecember(reopenedFacility);
+  expect(expected.filter(day => day.supplement)).toHaveLength(14);
+  expect(currentFacility).not.toBe(reopenedFacility);
+  expect(await collectDecember(currentFacility)).toEqual(expected);
+  expect(await schedule('2026-12-03', fetchSources(currentFacility, currentNotice.replace('令和8年12月17日（木）', '令和8年12月18日（金）'))))
+    .toMatchObject({ status: 'unknown' });
+});

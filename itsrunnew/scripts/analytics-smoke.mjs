@@ -1,73 +1,143 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 
-// Real gtag.js runs, but every collection request is intercepted before transmission.
-const baseUrl = process.env.ITSRUN_BASE_URL ?? 'https://itsrun.info';
+const baseUrl = new URL(process.env.ITSRUN_BASE_URL ?? 'https://itsrun.info');
+const assetUrl = process.env.ITSRUN_ASSET_URL;
 const enabled = process.env.ITSRUN_EXPECT_ANALYTICS !== 'false';
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
 });
-try {
-  for (const choice of ['granted', 'denied']) {
-    const context = await browser.newContext({ serviceWorkers: 'block' });
-    const hits = [];
-    const tags = [];
+
+async function session({ region, saved, path = '/' }, run) {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  if (saved) await context.addInitScript(value => localStorage.setItem('itsrun.analytics-consent.v1', value), saved);
+  const events = [];
+  let tags = 0;
+  let ads = 0;
+  try {
     await context.route('**/*', async route => {
-      const url = new URL(route.request().url());
+      const request = route.request();
+      const url = new URL(request.url());
       if (/\/(?:g\/)?collect(?:\/|$)/.test(url.pathname)) {
-        hits.push({ url: url.href, body: route.request().postData() ?? '' });
-        await route.abort();
+        // Use the real gtag.js while keeping smoke-test events out of the property.
+        for (const line of (request.postData() ?? '').split('\n')) {
+          const params = new URLSearchParams(url.search);
+          for (const [key, value] of new URLSearchParams(line)) params.set(key, value);
+          if (params.get('tid') === 'G-YNLS7KQXYW') events.push(Object.fromEntries(params));
+        }
+        await route.fulfill({ status: 204 });
       } else if (url.hostname === 'www.googletagmanager.com' && url.pathname === '/gtag/js') {
-        tags.push(url.href);
+        tags += 1;
         await route.continue();
       } else if (/googlesyndication|doubleclick|googleadservices|fundingchoices/.test(url.hostname)) {
+        if (url.pathname.endsWith('/adsbygoogle.js')) ads += 1;
         await route.abort();
-      } else if (process.env.ITSRUN_ASSET_URL && url.origin === new URL(baseUrl).origin) {
-        const response = await route.fetch({ url: `${process.env.ITSRUN_ASSET_URL}${url.pathname}${url.search}` });
+      } else if (region !== undefined && url.origin === baseUrl.origin && url.pathname === '/privacy-region') {
+        if (region === 'offline') await route.abort();
+        else await route.fulfill({ status: 204, headers: { 'x-itsrun-analytics-region': region } });
+      } else if (assetUrl && url.origin === baseUrl.origin) {
+        const response = await route.fetch({ url: new URL(url.pathname + url.search, assetUrl).href });
         await route.fulfill({ response });
       } else {
         await route.continue();
       }
     });
     const page = await context.newPage();
-    await page.goto(baseUrl, { waitUntil: 'networkidle' });
-    assert.equal(tags.length, 0, 'no tag before consent');
-    assert.equal(hits.length, 0, 'no collection before consent');
-    await page.getByRole('button', { name: choice === 'granted' ? '解析に同意する' : '同意しない', exact: true }).click();
-    const pageViews = () => hits.flatMap(hit => {
-      const query = new URL(hit.url).searchParams;
-      return (hit.body ? hit.body.split('\n') : ['']).map(line => {
-        const params = new URLSearchParams(query);
-        for (const [key, value] of new URLSearchParams(line)) params.set(key, value);
-        return params;
-      });
-    }).filter(params => params.get('en') === 'page_view' && params.get('tid') === 'G-YNLS7KQXYW');
-    if (choice === 'granted' && enabled) {
-      await page.waitForFunction(() => document.querySelector('script[data-itsrun-analytics]'));
-      await page.waitForTimeout(8000);
-      assert(pageViews().some(params => params.get('dl') === 'https://itsrun.info/'), 'consent generates canonical page_view');
-      const count = pageViews().length;
-      await page.locator('a[href="/privacy"]').last().click();
-      await page.waitForURL('**/privacy');
-      await page.waitForTimeout(8000);
-      assert(pageViews().length > count, 'SPA navigation generates page_view');
-      assert(pageViews().some(params => params.get('dl') === 'https://itsrun.info/privacy'));
-      const beforeReload = pageViews().length;
-      await page.reload({ waitUntil: 'networkidle' });
-      await page.waitForTimeout(8000);
-      assert(pageViews().length > beforeReload, 'saved consent generates page_view on revisit');
-      console.log(JSON.stringify({ baseUrl, choice, tags: tags.length, interceptedPageViews: pageViews().map(params => ({ tid: params.get('tid'), en: params.get('en'), dl: params.get('dl') })) }));
-    } else {
-      await page.waitForTimeout(3000);
-      await page.reload({ waitUntil: 'networkidle' });
-      await page.waitForTimeout(2000);
-      assert.equal(tags.length, 0, 'no tag for denied consent or nonproduction runtime');
-      assert.equal(hits.length, 0, 'no collection for denied consent or nonproduction runtime');
-      console.log(JSON.stringify({ baseUrl, choice, tags: 0, collectionRequests: 0 }));
-    }
+    await page.goto(new URL(path, baseUrl).href, { waitUntil: 'domcontentloaded' });
+    const prompt = page.getByRole('dialog', { name: /アクセス解析の設定|Analytics preferences/ });
+    await run({ page, prompt, events, counts: () => ({ tags, ads }) });
+  } finally {
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
   }
+}
+
+async function waitForEvent(page, events, name, path) {
+  const matches = () => events.filter(event => event.en === name && event.dl === new URL(path, baseUrl).href);
+  for (let attempt = 0; attempt < 80 && matches().length === 0; attempt += 1) await page.waitForTimeout(200);
+  assert.equal(matches().length, 1, `${name} sent once for ${path}`);
+}
+
+try {
+  if (!enabled) {
+    await session({ saved: 'granted' }, async ({ page, prompt, counts }) => {
+      await page.locator('.track-hero').waitFor();
+      assert.equal(await prompt.count(), 0);
+      assert.deepEqual(counts(), { tags: 0, ads: 0 });
+    });
+  } else {
+    const actualJapan = process.env.ITSRUN_USE_LIVE_REGION === 'true';
+    const results = await Promise.allSettled([
+      session({ region: actualJapan ? undefined : 'JP', path: '/?lat=35.68&lng=139.76' }, async ({ page, prompt, events, counts }) => {
+        await waitForEvent(page, events, 'page_view', '/');
+        assert.equal(await prompt.count(), 0, 'Japanese connections see no prompt');
+        assert.equal(counts().tags, 1);
+        assert.equal(counts().ads, 0, 'coord-bearing search must not load AdSense');
+        await page.getByRole('combobox', { name: '場所の種類' }).selectOption('track');
+        await waitForEvent(page, events, 'place_filter_change', '/');
+        await page.locator('a[href="/privacy"]').last().click();
+        await waitForEvent(page, events, 'page_view', '/privacy');
+        await page.getByRole('button', { name: 'アクセス解析の設定', exact: true }).click();
+        await page.getByRole('button', { name: '同意しない', exact: true }).click();
+        await page.locator('.brand-link').click();
+        await page.locator('.track-hero').waitFor();
+        await page.waitForTimeout(4000);
+        const views = events.filter(event => event.en === 'page_view');
+        assert.deepEqual(views.map(event => event.dl), [new URL('/', baseUrl).href, new URL('/privacy', baseUrl).href]);
+        assert.equal(events.filter(event => event.en === 'place_filter_change').length, 1);
+        assert(events.every(event => !event.dl?.includes('?') && !event.dr?.includes('?')));
+        assert.equal(await page.evaluate(() => window['ga-disable-G-YNLS7KQXYW']), true);
+        assert.deepEqual((await page.context().cookies()).filter(cookie => cookie.name.startsWith('_ga')), []);
+      }),
+      ...(process.env.ITSRUN_EXPECT_ADS === 'false' ? [] : [
+        session({ region: 'JP', path: '/nozomiantena/index' }, async ({ page, counts }) => {
+          await page.locator('script[data-itsrun-adsense]').waitFor({ state: 'attached' });
+          assert.equal(counts().ads, 1);
+          await Promise.all([
+            page.waitForEvent('request', request => request.isNavigationRequest() && new URL(request.url()).pathname === '/'),
+            page.locator('.brand-link').click(),
+          ]);
+          await page.locator('.track-hero').waitFor();
+          assert.equal(await page.locator('script[data-itsrun-adsense]').count(), 0);
+        }),
+      ]),
+      session({ region: 'JP', saved: 'denied' }, async ({ page, prompt, counts, events }) => {
+        await page.locator('.track-hero').waitFor();
+        await page.waitForFunction(() => window['ga-disable-G-YNLS7KQXYW'] === true);
+        assert.equal(await prompt.count(), 0, 'stored refusal is not treated as unanswered');
+        assert.equal(counts().tags, 0);
+        assert.equal(events.length, 0);
+      }),
+      session({ region: 'consent-required', path: '/en/' }, async ({ page, prompt, events, counts }) => {
+        await prompt.waitFor();
+        assert.deepEqual(counts(), { tags: 0, ads: 0 });
+        await page.getByRole('button', { name: 'Allow analytics', exact: true }).click();
+        await waitForEvent(page, events, 'page_view', '/en/');
+        assert.deepEqual(counts(), { tags: 1, ads: 0 });
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => document.querySelector('script[data-itsrun-analytics]'));
+        assert.equal(await prompt.count(), 0);
+      }),
+      session({ region: 'consent-required' }, async ({ page, prompt, counts, events }) => {
+        await prompt.waitFor();
+        await page.getByRole('button', { name: '同意しない', exact: true }).click();
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => window['ga-disable-G-YNLS7KQXYW'] === true);
+        assert.equal(await prompt.count(), 0);
+        assert.deepEqual(counts(), { tags: 0, ads: 0 });
+        assert.equal(events.length, 0);
+      }),
+      session({ region: 'offline' }, async ({ prompt, counts }) => {
+        await prompt.waitFor();
+        assert.deepEqual(counts(), { tags: 0, ads: 0 });
+      }),
+    ]);
+    for (const result of results) {
+      if (result.status === 'rejected') throw result.reason;
+    }
+  }
+  console.log(`Analytics smoke passed for ${baseUrl.origin} (real tag, collection intercepted).`);
 } finally {
   await browser.close();
 }

@@ -163,6 +163,7 @@ try {
       }
     });
     const analyticsRequestsBeforeConsent = requests.filter(url => url.includes('googletagmanager.com/gtag/js')).length;
+    await page.route('**/privacy-region', route => route.fulfill({ status: 204 }));
 
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: '近くで走れる練習場所を探す', exact: true }).waitFor();
@@ -170,7 +171,7 @@ try {
     if (odaDiscoveryHref !== `/tracks/${odaTrack.id}`) throw new Error('Japanese home Oda discovery link is not canonical');
     if (new URL(page.url()).searchParams.has('date')) throw new Error('Home without a date automatically added one');
     const previewBuild = (await page.locator('meta[name="robots"]').getAttribute('content')) === 'noindex,nofollow';
-    await page.getByRole('dialog', { name: 'アクセス解析の設定' }).waitFor();
+    if (!previewBuild) await page.getByRole('dialog', { name: 'アクセス解析の設定' }).waitFor();
     const consentOverlapsHero = await page.evaluate(() => {
       const consent = document.querySelector('.privacy-consent')?.getBoundingClientRect();
       const hero = document.querySelector('.track-hero')?.getBoundingClientRect();
@@ -178,7 +179,7 @@ try {
     });
     if (consentOverlapsHero) throw new Error('Analytics consent overlaps the Track Finder hero');
     if (requests.filter(url => url.includes('googletagmanager.com/gtag/js')).length !== analyticsRequestsBeforeConsent) throw new Error('GA4 loaded before analytics consent');
-    await page.getByRole('button', { name: '同意しない', exact: true }).click();
+    if (!previewBuild) await page.getByRole('button', { name: '同意しない', exact: true }).click();
     await page.locator('#track-map .track-marker, #track-map .track-cluster').first().waitFor();
     const defaultMapZoom = Number(await page.locator('#track-map').getAttribute('data-zoom'));
     const expectedCoverageZoom = viewport.width < 800 ? 5 : 7;
@@ -204,13 +205,12 @@ try {
     locationPage.on('request', request => requests.push(request.url()));
     locationPage.on('pageerror', error => runtimeErrors.push(error.message));
     await locationPage.route('**/*', route => adPattern.test(route.request().url()) ? route.abort() : route.continue());
+    await locationPage.addInitScript(() => localStorage.setItem('itsrun.analytics-consent.v1', 'denied'));
     await locationPage.emulateMedia({ reducedMotion: 'reduce' });
     await locationPage.context().setGeolocation({ latitude: 35.68124, longitude: 139.76712 });
     await locationPage.context().grantPermissions(['geolocation'], { origin: new URL(baseUrl).origin });
     await locationPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
     await locationPage.getByRole('heading', { name: '近くで走れる練習場所を探す', exact: true }).waitFor();
-    await locationPage.getByRole('dialog', { name: 'アクセス解析の設定' }).waitFor();
-    await locationPage.getByRole('button', { name: '同意しない', exact: true }).click();
     await locationPage.locator('#track-map .track-marker, #track-map .track-cluster').first().waitFor();
     await locationPage.locator('.track-hero-actions').getByRole('button', { name: '現在地から探す', exact: true }).click();
     await locationPage.locator('#track-map .search-origin-dot').waitFor();
@@ -663,14 +663,12 @@ try {
     await page.getByRole('heading', { name: 'ページが見つかりません', exact: true }).waitFor();
     if ((await page.locator('meta[name="robots"]').getAttribute('content')) !== 'noindex,nofollow') throw new Error('Unknown route is not marked noindex');
     await page.goto(`${baseUrl}/privacy`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'アクセス解析の設定', exact: true }).click();
-    await page.getByRole('dialog', { name: 'アクセス解析の設定' }).waitFor();
     if (previewBuild) {
-      const beforeAccept = requests.filter(url => url.includes('googletagmanager.com/gtag/js')).length;
-      await page.getByRole('button', { name: '解析に同意する', exact: true }).click();
-      await page.waitForTimeout(250);
-      if (requests.filter(url => url.includes('googletagmanager.com/gtag/js')).length !== beforeAccept) throw new Error('Preview build loaded GA4 after consent');
+      if (await page.getByRole('button', { name: 'アクセス解析の設定', exact: true }).count()) throw new Error('Preview exposes analytics settings');
+      if (requests.filter(url => url.includes('googletagmanager.com/gtag/js')).length !== analyticsRequestsBeforeConsent) throw new Error('Preview loaded GA4');
     } else {
+      await page.getByRole('button', { name: 'アクセス解析の設定', exact: true }).click();
+      await page.getByRole('dialog', { name: 'アクセス解析の設定' }).waitFor();
       const analyticsRequest = page.waitForRequest(request => request.url().includes('googletagmanager.com/gtag/js'));
       await page.getByRole('button', { name: '解析に同意する', exact: true }).click();
       await analyticsRequest;

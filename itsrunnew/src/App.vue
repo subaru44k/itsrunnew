@@ -57,10 +57,7 @@
         <nav class="footer-links" :aria-label="t('footer_links.label')">
           <router-link :to="localizedPath('about')">{{ t('footer_links.about') }}</router-link>
           <router-link :to="localizedPath('privacy')">{{ t('footer_links.privacy') }}</router-link>
-          <button type="button" @click="openPrivacySettings">{{ t('footer_links.analytics') }}</button>
-          <button v-if="advertisingReady" type="button" @click="openGooglePrivacySettings">
-            {{ t('footer_links.advertising') }}
-          </button>
+          <button v-if="privacyControlsEnabled" type="button" @click="openPrivacySettings">{{ t('footer_links.analytics') }}</button>
         </nav>
       </div>
       <div class="footer-copyright">&copy; 2019–{{ currentYear }} <strong>{{ t('title') }}</strong></div>
@@ -73,8 +70,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import PrivacyConsent from '@/components/PrivacyConsent.vue';
-import { openPrivacySettings } from '@/services/privacy-consent';
-import { advertisingReady, openGooglePrivacySettings } from '@/services/advertising';
+import { openPrivacySettings, privacyControlsEnabled } from '@/services/privacy-consent';
 import { ODA_TRACK_ID } from '@/model/tracks';
 
 const drawer = ref(false);

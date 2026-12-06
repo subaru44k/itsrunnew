@@ -134,6 +134,37 @@ describe('ItsRunProductionStack', () => {
     }
   });
 
+  it('returns an uncached Japan decision from the dedicated edge behavior', () => {
+    const template = Template.fromStack(new ItsRunProductionStack(new App(), 'PrivacyRegion', { env: environment }));
+    const functions = template.findResources('AWS::CloudFront::Function');
+    const functionId = Object.keys(functions).find(id => functions[id].Properties.FunctionCode.includes('x-itsrun-analytics-region'))!;
+    const handler = runInNewContext(`${functions[functionId].Properties.FunctionCode}; handler`);
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        CacheBehaviors: Match.arrayWith([Match.objectLike({
+          PathPattern: 'privacy-region',
+          CachePolicyId: '4135ea2d-6df8-44a3-9df3-4b5a84be39ad',
+          FunctionAssociations: [{
+            EventType: 'viewer-request',
+            FunctionARN: { 'Fn::GetAtt': [functionId, 'FunctionARN'] },
+          }],
+        })]),
+      }),
+    });
+    template.hasResourceProperties('AWS::CloudFront::OriginRequestPolicy', {
+      OriginRequestPolicyConfig: Match.objectLike({
+        HeadersConfig: { HeaderBehavior: 'whitelist', Headers: ['CloudFront-Viewer-Country'] },
+      }),
+    });
+    for (const country of ['JP', 'FR', 'GB', 'CH', 'US', undefined]) {
+      const headers = country ? { 'cloudfront-viewer-country': { value: country } } : {};
+      const response = handler({ request: { headers, querystring: { country: { value: 'JP' } } } });
+      expect(response.statusCode).toBe(204);
+      expect(response.headers['cache-control'].value).toBe('no-store');
+      expect(response.headers['x-itsrun-analytics-region'].value).toBe(country === 'JP' ? 'JP' : 'consent-required');
+    }
+  });
+
   it('rejects incomplete domain configuration', () => {
     const app = new App();
     expect(() => new ItsRunProductionStack(app, 'InvalidProduction', {

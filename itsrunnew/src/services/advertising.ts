@@ -1,18 +1,15 @@
 import { ref } from 'vue';
+import type { RouteLocationNormalized } from 'vue-router';
 
 const ADSENSE_CLIENT = 'ca-pub-7941378059940304';
 
-type GoogleFc = {
-  callbackQueue: Array<() => void>;
-  showRevocationMessage?: () => void;
-};
-
-type AdvertisingWindow = Window & {
-  googlefc?: GoogleFc;
-};
-
-export const adsenseEnabled = import.meta.env.VITE_ADSENSE_ENABLED === 'true';
+const adsenseEnabled = import.meta.env.VITE_ADSENSE_ENABLED === 'true';
 export const advertisingReady = ref(false);
+
+export function isAdvertisingRoute(route: RouteLocationNormalized) {
+  return (route.path === '/nozomiantena/index' || route.path === '/en/nozomiantena/index') &&
+    Object.keys(route.query).length === 0 && (!route.hash || /^#20\d{2}$/.test(route.hash));
+}
 
 export function initializeAdvertising() {
   if (!adsenseEnabled || advertisingReady.value) return;
@@ -27,12 +24,4 @@ export function initializeAdvertising() {
   }
 
   advertisingReady.value = true;
-}
-
-export function openGooglePrivacySettings() {
-  const target = window as AdvertisingWindow;
-  if (!adsenseEnabled) return false;
-  const googlefc = target.googlefc ??= { callbackQueue: [] };
-  googlefc.callbackQueue.push(() => googlefc.showRevocationMessage?.());
-  return true;
 }

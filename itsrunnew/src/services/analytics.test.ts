@@ -39,10 +39,13 @@ describe('analytics command queue', () => {
     vi.stubEnv('VITE_DEPLOY_TARGET', 'production');
     queue = [];
     scripts = [];
-    vi.stubGlobal('window', { location: { origin: 'https://itsrun.info' }, dataLayer: queue });
-    vi.stubGlobal('location', { origin: 'https://itsrun.info' });
+    const location = { origin: 'https://itsrun.info', pathname: '/', search: '?lat=35&lng=139' };
+    vi.stubGlobal('window', { location, dataLayer: queue });
+    vi.stubGlobal('location', location);
     vi.stubGlobal('document', {
       cookie: '',
+      referrer: 'https://itsrun.info/previous?lat=35&lng=139',
+      title: 'Home',
       createElement: () => ({ dataset: {} }),
       head: { appendChild: (script: typeof scripts[number]) => scripts.push(script) },
     });
@@ -71,18 +74,27 @@ describe('analytics command queue', () => {
       expect(Object.prototype.toString.call(command)).toBe('[object Arguments]');
     }
     const commands = queue.map(command => Array.from(command as IArguments));
-    expect(commands[0]).toEqual(['consent', 'default', {
-      analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
-    }]);
-    expect(commands[1]).toEqual(['js', expect.any(Date)]);
-    expect(commands[2]).toEqual(['config', 'G-YNLS7KQXYW', { send_page_view: false }]);
-    expect(commands[3]).toEqual(['consent', 'update', { analytics_storage: 'granted' }]);
-    expect(commands.slice(4)).toEqual([
-      ['event', 'page_view', { page_location: 'https://itsrun.info/', page_path: '/', page_title: 'Home' }],
-      ['event', 'page_view', { page_location: 'https://itsrun.info/about', page_path: '/about', page_title: 'About' }],
-      ['event', 'facility_select', { track_id: 'test' }],
+    expect(commands.slice(0, 4)).toEqual([
+      ['consent', 'default', {
+        analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+      }],
+      ['consent', 'update', { analytics_storage: 'granted' }],
+      ['js', expect.any(Date)],
+      ['config', 'G-YNLS7KQXYW', {
+        send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+        page_location: 'https://itsrun.info/', page_referrer: 'https://itsrun.info/previous',
+      }],
     ]);
+    expect(commands.slice(4).map(command => command.slice(0, 2))).toEqual([
+      ['event', 'page_view'], ['event', 'page_view'], ['event', 'facility_select'],
+    ]);
+    expect(commands[4][2]).toMatchObject({ page_location: 'https://itsrun.info/', page_referrer: 'https://itsrun.info/previous' });
+    expect(commands[5][2]).toMatchObject({ page_location: 'https://itsrun.info/about', page_referrer: 'https://itsrun.info/' });
+    expect(commands[6][2]).toEqual({
+      track_id: 'test', send_to: 'G-YNLS7KQXYW', page_location: 'https://itsrun.info/', page_title: 'Home', page_referrer: 'https://itsrun.info/',
+    });
     updateAnalyticsConsent(false);
+    expect(window).toHaveProperty('ga-disable-G-YNLS7KQXYW', true);
     const count = queue.length;
     trackPageView('/privacy', 'Privacy');
     trackProductEvent('facility_select');

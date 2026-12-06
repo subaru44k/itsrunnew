@@ -39,7 +39,7 @@ describe('regional analytics privacy', () => {
     await privacy.initializePrivacyRegion();
     expect(request).toHaveBeenCalledWith('/privacy-region', expect.objectContaining({ credentials: 'omit', cache: 'no-store' }));
     expect(privacy.analyticsPermitted.value).toBe(true);
-    expect(privacy.advertisingMayStart.value).toBe(true);
+    expect(privacy.isJapaneseConnection.value).toBe(true);
 
     privacy.saveAnalyticsConsent('denied');
     expect(saved).toBe('denied');
@@ -66,10 +66,10 @@ describe('regional analytics privacy', () => {
     await privacy.initializePrivacyRegion();
     expect(privacy.analyticsPermitted.value).toBe(false);
     expect(privacy.showAnalyticsPrompt.value).toBe(true);
-    expect(privacy.advertisingMayStart.value).toBe(false);
+    expect(privacy.isJapaneseConnection.value).toBe(false);
     privacy.saveAnalyticsConsent('granted');
     expect(privacy.analyticsPermitted.value).toBe(true);
-    expect(privacy.advertisingMayStart.value).toBe(false);
+    expect(privacy.isJapaneseConnection.value).toBe(false);
     expect(privacy.showAnalyticsPrompt.value).toBe(false);
   });
 

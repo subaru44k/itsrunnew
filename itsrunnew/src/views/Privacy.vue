@@ -25,7 +25,7 @@
       <p>If advertising is introduced in other regions, ItsRun will use Google’s consent management platform where required. You can manage personalized ads in <a href="https://myadcenter.google.com/" target="_blank" rel="noopener">My Ad Center</a>. See <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses information from sites that use its services</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy</a>.</p>
 
       <h2>External services and links</h2>
-      <p>The search map requests tiles from the OpenStreetMap Foundation, which receives your IP address, browser information and the tile area to provide the map. On pages with embedded Google Maps, Google LLC receives your IP address, browser information and the map requested to display it. Links to facility sites and directions are subject to those sites’ policies.</p>
+      <p>The search map requests tiles from the OpenStreetMap Foundation, which receives your IP address, browser information and the tile area to provide the map. On pages with embedded Google Maps, Google LLC receives your IP address, browser information and the map requested to display it. Outside Japan or when the country is unknown, the embedded map loads only when you choose to show it. Links to facility sites and directions are subject to those sites’ policies.</p>
 
       <h2>Contact</h2>
       <p>For privacy questions or corrections, contact <a href="https://twitter.com/itsrun_page" target="_blank" rel="noopener">@itsrun_page on X</a>. No personal name is published.</p>
@@ -57,7 +57,7 @@
       <p>今後ほかの地域で広告を配信する場合、広告・Cookieの選択が必要な地域ではGoogleの同意管理プラットフォーム（CMP）を使います。<a href="https://myadcenter.google.com/" target="_blank" rel="noopener">マイ アド センター</a>でもパーソナライズ広告を管理できます。Googleによる情報の利用については、<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener">Googleのサービスを使用するサイトやアプリから収集した情報の利用</a>および<a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener">Googleプライバシーポリシー</a>をご確認ください。</p>
 
       <h2>外部サービス・外部リンク</h2>
-      <p>検索地図の表示のため、OpenStreetMap FoundationへIPアドレス、ブラウザ情報、表示範囲に対応するタイルのリクエストが送られます。Google Mapsの埋め込みがある施設ページでは、地図の表示のため、Google LLCへIPアドレス、ブラウザ情報、表示対象の地図が送られます。施設公式サイトや経路検索を開く場合は、各サービスの方針が適用されます。</p>
+      <p>検索地図の表示のため、OpenStreetMap FoundationへIPアドレス、ブラウザ情報、表示範囲に対応するタイルのリクエストが送られます。Google Mapsの埋め込みがある施設ページでは、地図の表示のため、Google LLCへIPアドレス、ブラウザ情報、表示対象の地図が送られます。日本以外・地域が判定できない場合は、利用者が表示を選んだ後に読み込みます。施設公式サイトや経路検索を開く場合は、各サービスの方針が適用されます。</p>
 
       <h2>お問い合わせ</h2>
       <p>プライバシーに関するお問い合わせや掲載情報の訂正は、<a href="https://twitter.com/itsrun_page" target="_blank" rel="noopener">Xの@itsrun_page</a>へご連絡ください。個人名は公開していません。</p>

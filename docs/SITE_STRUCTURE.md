@@ -367,7 +367,7 @@ Productionはscope未指定/allを拒否します。appは `availability/` 以�
 
 `services/privacy-consent.ts` は正式originで同一オリジンの `/privacy-region` を非同期取得します。Production CloudFrontの専用behaviorとviewer-request functionが `CloudFront-Viewer-Country` を使い、204・`no-store`・`X-ItsRun-Analytics-Region` で日本判定だけを返します。日本では保存済み拒否がなければ自動でGA4を開始し、日本以外・判定失敗では明示許可を待ちます。既存のlocalStorageの許可・拒否を引き継ぎ、変更は同一ブラウザの他タブにも反映します。表示と検索は地域の応答を待ちません。
 
-`services/analytics.ts` はBasic Consent Mode相当でGA4 `G-YNLS7KQXYW` を初期化し、拒否時は公式の無効化フラグとCookie削除を適用します。手動page viewはquery/hashを除いた正規path単位です。既存の製品イベントから座標・住所・自由入力を除き、地域判定待ちの初期イベントを最大20件だけ保持し、計測できる場合に送ります。GA4のGoogleシグナルと広告目的の転用は現構成では使いません。Preview、ローカル、CloudFront既定originでGA4は無効です。日英Privacyの開示、方針の根拠、管理画面、実gtag.jsの検証は [ANALYTICS.md](ANALYTICS.md) を参照します。
+`services/analytics.ts` はBasic Consent Mode相当でGA4 `G-YNLS7KQXYW` を初期化し、拒否時は公式の無効化フラグとCookie削除を適用します。手動page viewはquery/hashを除いた正規path単位です。既存の製品イベントから座標・住所・自由入力を除き、地域判定待ちの初期イベントを最大20件だけ保持し、計測できる場合に送ります。GA4のGoogleシグナルと広告目的の転用は現構成では使いません。Preview、ローカル、CloudFront既定originでGA4は無効です。4施設の `FacilityGoogleMap.vue` は日本以外・判定失敗時に表示操作後だけGoogle Mapsのiframeを読み込みます。日英Privacyの開示、方針の根拠、管理画面、実gtag.jsの検証は [ANALYTICS.md](ANALYTICS.md) を参照します。
 
 維新補助のAI collectorはトップに予定告知がない場合、そこからリンクされたお知らせカテゴリを1回たどって告知を探索します。トップと一覧で見つかる補助競技場の修繕告知・原寸条件画像も入力に含め、サムネイルは除きます。公式告知内の対象月の予定画像を取得し、ファイル名の `hojyoriku`・`hokyoriku`・`hozyoriku` と、月の前に入る任意の `class_` を許容します。2026年10月13日更新の10月画像は `info_hojyoriku_class_202610_230261013_1.png` です。2026年9月28日更新の10月画像は `hozyoriku` で公開されています。月と補助競技場のファイル名を照合し、対象外の月や主競技場の画像をAI入力に混ぜません。
 

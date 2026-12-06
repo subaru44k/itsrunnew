@@ -6,7 +6,7 @@ import i18n from './i18n';
 import vuetify from './plugins/vuetify';
 import './styles.css';
 import { flushPendingProductEvents, trackPageView, updateAnalyticsConsent } from './services/analytics';
-import { advertisingMayStart, analyticsPermitted, initializePrivacyRegion } from './services/privacy-consent';
+import { isJapaneseConnection, analyticsPermitted, initializePrivacyRegion } from './services/privacy-consent';
 import { advertisingReady, initializeAdvertising, isAdvertisingRoute } from './services/advertising';
 import { loadAvailabilityManifest } from './model/availability-range';
 
@@ -21,7 +21,7 @@ watch(analyticsPermitted, allowed => {
     flushPendingProductEvents();
   }
 }, { immediate: true, flush: 'sync' });
-watch([advertisingMayStart, router.currentRoute], ([allowed, route]) => {
+watch([isJapaneseConnection, router.currentRoute], ([allowed, route]) => {
   if (allowed && isAdvertisingRoute(route) && !location.search && !document.referrer.includes('?')) {
     initializeAdvertising();
   }

@@ -77,7 +77,7 @@ describe('public launch readiness', () => {
     })).toBe(true);
   });
 
-  it('loads GA4 only after consent and gates advertising behind the build flag', () => {
+  it('limits Google tags to the intended production scope', () => {
     expect(analytics).toContain("const MEASUREMENT_ID = 'G-YNLS7KQXYW'");
     expect(analytics).toContain('isPublicProductionRuntime()');
     expect(deployment).toContain("VITE_DEPLOY_TARGET !== 'preview'");
@@ -86,11 +86,11 @@ describe('public launch readiness', () => {
     expect(analytics).toContain("ad_storage: 'denied'");
     expect(advertising).toContain("import.meta.env.VITE_ADSENSE_ENABLED === 'true'");
     expect(advertising).toContain('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js');
-    expect(advertising).toContain('googlefc.callbackQueue.push');
-    expect(main).toContain('if (value !== null) initializeAdvertising()');
+    expect(advertising).toContain('isAdvertisingRoute');
+    expect(main).toContain('isJapaneseConnection');
     expect(ads).toContain('advertisingReady');
     expect(trackDetail).not.toContain('AdsDisplay');
-    expect(privacy).toContain('いつランではGoogle AdSenseを利用します。');
+    expect(privacy).toContain('田中希実選手の記録集でGoogle AdSenseを利用します。');
     expect(privacy).toContain('Googleの同意管理プラットフォーム（CMP）');
   });
 

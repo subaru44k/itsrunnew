@@ -27,6 +27,8 @@ async function session({ region, saved, path = '/' }, run) {
           if (params.get('tid') === 'G-YNLS7KQXYW') events.push(Object.fromEntries(params));
         }
         await route.fulfill({ status: 204 });
+      } else if (url.hostname === 'www.google.com' && url.pathname.startsWith('/maps/embed')) {
+        await route.fulfill({ body: 'Google Maps fixture' });
       } else if (url.hostname === 'www.googletagmanager.com' && url.pathname === '/gtag/js') {
         tags += 1;
         await route.continue();
@@ -127,6 +129,16 @@ try {
         assert.equal(await prompt.count(), 0);
         assert.deepEqual(counts(), { tags: 0, ads: 0 });
         assert.equal(events.length, 0);
+      }),
+      session({ region: 'consent-required', path: '/en/tracks/yoyogi-park-athletic-track' }, async ({ page, prompt, counts }) => {
+        await prompt.waitFor();
+        const map = page.locator('iframe[src*="/maps/embed"]');
+        assert.equal(await map.count(), 0);
+        await page.getByRole('button', { name: 'Show Google Maps' }).click();
+        await map.waitFor({ state: 'attached' });
+        await page.getByRole('button', { name: 'Hide Google Maps' }).click();
+        assert.equal(await map.count(), 0);
+        assert.deepEqual(counts(), { tags: 0, ads: 0 });
       }),
       session({ region: 'offline' }, async ({ prompt, counts }) => {
         await prompt.waitFor();

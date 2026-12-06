@@ -26,8 +26,7 @@ export const analyticsPermitted = computed(() => {
   if (analyticsConsent.value !== null) return false;
   return japan.value;
 });
-// AdSense can be expanded after the corresponding Google CMP messages are verified.
-export const advertisingMayStart = computed(() => privacyControlsEnabled && japan.value === true);
+export const isJapaneseConnection = computed(() => privacyControlsEnabled && japan.value === true);
 
 export async function initializePrivacyRegion() {
   if (!privacyControlsEnabled) return;

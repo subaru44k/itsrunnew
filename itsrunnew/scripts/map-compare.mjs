@@ -43,9 +43,9 @@ try {
         if (isMapTilerUrl(url)) maptilerRequests++;
       });
       await page.route('**/*', route => adPattern.test(route.request().url()) ? route.abort() : route.continue());
+      await page.addInitScript(() => localStorage.setItem('itsrun.analytics-consent.v1', 'denied'));
       const start = Date.now();
       await page.goto(base, { waitUntil: 'domcontentloaded' });
-      await page.getByRole('button', { name: '同意しない', exact: true }).click();
       await ready(page);
       if (version === 'new') {
         await assertOsmAttribution(page, `${version}/${viewport.width}/initial`);

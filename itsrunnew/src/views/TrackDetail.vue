@@ -113,9 +113,7 @@
           <section class="info-section oda-facility-section">
             <h2>{{ $t('oda.info_title') }}</h2>
             <p class="oda-official-name">{{ $t('oda.official_name') }}</p>
-            <div class="oda-map-wrap">
-              <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3241.4061911644067!2d139.69173161501527!3d35.66699913836023!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x60188cad8ba1d227%3A0x8b5756b02932d0b1!2z5Luj44CF5pyo5YWs5ZySIOmZuOS4iuertuaKgOWgtA!5e0!3m2!1sja!2sjp!4v1526609293873" :title="isEnglish ? 'Oda Field map' : '織田フィールドの地図'" loading="lazy" allowfullscreen></iframe>
-            </div>
+            <FacilityGoogleMap :key="track.id" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3241.4061911644067!2d139.69173161501527!3d35.66699913836023!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x60188cad8ba1d227%3A0x8b5756b02932d0b1!2z5Luj44CF5pyo5YWs5ZySIOmZuOS4iuertuaKgOWgtA!5e0!3m2!1sja!2sjp!4v1526609293873" :title="isEnglish ? 'Oda Field map' : '織田フィールドの地図'" />
             <h3>{{ $t('oda.access_title') }}</h3>
             <p>{{ $t('oda.access_1') }}</p>
             <p>{{ $t('oda.access_2') }}</p>
@@ -135,9 +133,7 @@
           <section class="info-section oda-facility-section legacy-facility-section">
             <h2>{{ isEnglish ? 'Facility and access' : '施設・アクセス' }}</h2>
             <p class="oda-official-name">{{ legacyText('official_name') }}</p>
-            <div class="oda-map-wrap">
-              <iframe :src="legacyGuide.mapUrl" :title="`${localizedName(track)} ${isEnglish ? 'map' : 'の地図'}`" loading="lazy" allowfullscreen></iframe>
-            </div>
+            <FacilityGoogleMap :key="track.id" :src="legacyGuide.mapUrl" :title="`${localizedName(track)} ${isEnglish ? 'map' : 'の地図'}`" />
             <h3>{{ legacyText('access_title') }}</h3>
             <p>{{ legacyText('access_1') }}</p>
             <template v-if="legacyGuide.localeKey !== 'todoroki'">
@@ -176,6 +172,7 @@ import guidance from '../data/facility-guidance.json';
 import NearbyCourses from '../components/NearbyCourses.vue';
 import FieldReports from '../components/FieldReports.vue';
 import FacilitySchedule from '../components/FacilitySchedule.vue';
+import FacilityGoogleMap from '../components/FacilityGoogleMap.vue';
 import CanonicalLink from '../components/CanonicalLink.vue';
 import { availabilityDataset, availabilityForTrack, localDateKey, type AvailabilityDataset, type AvailabilityStatus } from '../model/availability';
 import { availabilitySourceTimestamp, mergedAvailablePeriods, visitorConditions, scheduleWarnings } from '../model/facility-schedule';
@@ -441,8 +438,6 @@ const odaNoticeUrl = computed(() => track.value?.urls.schedule ?? track.value?.u
 .alternative-distance { color: #555; white-space: nowrap; }
 .related-note { margin: 10px 0 0; color: #666; font-size: 12px; line-height: 1.5; }
 .oda-official-name { margin: 0 0 12px; font-weight: 700; }
-.oda-map-wrap { position: relative; width: 100%; max-width: 800px; padding-top: min(75%,600px); margin: 0 auto 18px; overflow: hidden; border-radius: 8px; }
-.oda-map-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .oda-facility-section h3 { margin: 14px 0 4px; font-size: 17px; }
 .oda-facility-section h3 + p { margin: 0 0 5px; }
 .oda-opinions-section p,.legacy-opinions-section p { margin: 0 0 12px; }
@@ -458,6 +453,5 @@ const odaNoticeUrl = computed(() => track.value?.urls.schedule ?? track.value?.u
   .availability-actions { flex-direction: column; }
   .availability-actions .v-btn { width: 100%; }
   .facts div { grid-template-columns: 110px 1fr; }
-  .oda-map-wrap { padding-top: 90%; }
 }
 </style>

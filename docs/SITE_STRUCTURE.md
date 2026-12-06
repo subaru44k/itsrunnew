@@ -187,7 +187,7 @@ docs/archive/agent-model-routing-2026-09-23.md  旧モデル設定と委譲方�
 - 東京都の競技場、神奈川県の競技場、ラップタイム、記録集へのメニュー。
 - サイト名と「近くの練習場所を探す」はTrack Searchホームへ、東京都・神奈川県メニューの織田・夢の島・駒沢・等々力は対応するtrack詳細へ移動する。「織田フィールド」は `/tracks/yoyogi-park-athletic-track` の施設詳細へ遷移する。PC・スマホで同じ導線を使用し、ホーム本文にも利用情報への直接リンクを置く。
 - 日本語と英語を現在のパス・query・hashを維持して切り替えるボタン。
-- 本文先頭に、初回だけ表示されて本文へ重ならないアクセス解析同意バナー。
+- 本文先頭に、日本以外・地域判定不能で解析設定が未回答の場合だけ表示するアクセス解析同意バナー。フッターから地域にかかわらず解析設定を開ける。
 - `router-view`で描画される本文。
 - 要望送付先と、2019年からブラウザの現在年までを示す著作権表示を含む2段構成のフッター。
 
@@ -247,7 +247,7 @@ docs/archive/agent-model-routing-2026-09-23.md  旧モデル設定と委譲方�
 
 日英 `/courses/:courseId` はmetadata・canonical/hreflang・JSON-LD・sitemap・静的HTML shellに対応します。shellは通常の静的事実のみ持ち、変化する利用可否はruntimeで取得します。2026-11-12に既存Production CloudFront route functionへ`/courses/` rewriteを反映し、保護masterの検証済みapp artifactとdataを公開しました。domain/DNS/certificateの変更はありません。コースの週次確認は既存Production data jobに組み込み済みです。公開revisionと検証結果は[DEPLOYMENT_MODERNIZATION.md](DEPLOYMENT_MODERNIZATION.md)に記録します。
 
-計測は同意済みeventへ`course_id` / `place_kind=course`を追加し、種別filterは`place_filter_change`を使います。座標は送信しません。`running-courses.test.ts`は出典・ID分離・種別filter・近隣範囲を、`course-availability/collector.test.ts`は取得・重要告知・添付差替え・期限・週次再利用・閉鎖/再開境界を検証します。共通smoke内の`running-courses-smoke.mjs`は日英PC/スマホの検索・可否と不可filter・距離filter削除・詳細/近隣遷移・canonical/選択条件・横幅/重なり・失敗時unknownを検証します。
+計測が有効な場合はeventへ`course_id` / `place_kind=course`を追加し、種別filterは`place_filter_change`を使います。座標は送信しません。`running-courses.test.ts`は出典・ID分離・種別filter・近隣範囲を、`course-availability/collector.test.ts`は取得・重要告知・添付差替え・期限・週次再利用・閉鎖/再開境界を検証します。共通smoke内の`running-courses-smoke.mjs`は日英PC/スマホの検索・可否と不可filter・距離filter削除・詳細/近隣遷移・canonical/選択条件・横幅/重なり・失敗時unknownを検証します。
 
 ### スケジュール
 
@@ -355,21 +355,19 @@ Productionはscope未指定/allを拒否します。appは `availability/` 以�
 
 施設詳細の`components/FieldReports.vue`は、公式予定とは別の匿名現地レポートを表示します。対象日の新着20件と公開件数、空状態・通信エラーを表示し、日本時間の今日だけ「利用できた／一部利用できた／利用できなかった」と任意200文字コメントを投稿できます。別日では今日へ戻る導線を出し、APIも対象日を検証します。投稿時刻は利用時刻ではなく、公式availabilityを上書きしません。新しいSEOページ・route・canonical・sitemap変更はありません。
 
-`services/field-reports.ts`から`VITE_FIELD_REPORTS_API`の専用APIへ通信し、`backend/field-reports/`が検証・保存・制限を担当します。`infra/field-reports-app.ts`はPreview/Production別のHTTP API Gateway、Lambda、DynamoDB、Secrets Managerを定義し、既存hosting/DNS/証明書とは独立しています。投稿は365日、IPとブラウザIDの日替わりHMACによる制限レコードは約2日で期限切れになります。運営者のAWS認証CLIで投稿を非表示にできます。計測は既存同意方針の表示・開始・完了eventのみです。詳細、制限値、API契約、モデレーション、配備、施設allowlist更新は[`FIELD_REPORTS.md`](FIELD_REPORTS.md)が正本です。
+`services/field-reports.ts`から`VITE_FIELD_REPORTS_API`の専用APIへ通信し、`backend/field-reports/`が検証・保存・制限を担当します。`infra/field-reports-app.ts`はPreview/Production別のHTTP API Gateway、Lambda、DynamoDB、Secrets Managerを定義し、既存hosting/DNS/証明書とは独立しています。投稿は365日、IPとブラウザIDの日替わりHMACによる制限レコードは約2日で期限切れになります。運営者のAWS認証CLIで投稿を非表示にできます。計測はサイト共通の解析設定に従い、表示・開始・完了eventのみです。詳細、制限値、API契約、モデレーション、配備、施設allowlist更新は[`FIELD_REPORTS.md`](FIELD_REPORTS.md)が正本です。
 
 ### 広告
 
-`services/advertising.ts`は `VITE_ADSENSE_ENABLED=true` の場合だけ、全route共通でGoogle AdSenseタグを読み込みます。`AdsDisplay.vue`は共通serviceが準備できた後だけ既存広告枠を初期化します。これによりホームのTrack SearchではGoogle CMPとAdSense Auto adsを利用でき、田中希実記録集には従来の明示的な上下広告枠も残ります。織田・夢の島・駒沢・等々力の施設詳細にはページ固有の広告枠を置きません。Production workflowはtrue、Preview workflowはfalseです。`ads.txt`とpublisher IDを維持し、AdSense管理画面で`itsrun.info`の確認、欧州規制メッセージ1件、米国州規制メッセージ1件の設定・公開が完了しています。
+正式origin・`VITE_ADSENSE_ENABLED=true`・CloudFrontによる日本判定が揃った場合に `services/advertising.ts` がAdSenseを読み込みます。`AdsDisplay.vue`は共通serviceが準備できた後だけ記録集の既存枠を初期化します。検索URLの位置情報を広告タグへ渡さないため、記録集の日英ページのうちクエリなしの閲覧に限定し、広告タグ起動後の他ルート遷移ではdocumentを更新します。`ads.txt`とpublisher IDを維持します。Google CMPの地域別配信を実機で確認するまで、日本以外・地域不明では広告タグを読み込みません。現状の証拠と再開条件は [ANALYTICS.md](ANALYTICS.md) を参照します。
 
 `public/service-worker.js`は新しいoffline機能ではなく、旧Firebase/Vue CLI版が利用者のブラウザへ登録したservice workerとCache Storageを除去する移行専用tombstoneです。activate時に旧cacheを削除し、登録解除後に既存windowをnetworkから再読込します。content deployではこのファイルを`no-cache`で配備し、CloudFront invalidationにも明示的に含めます。移行期間中は削除しません。
 
 ### プライバシーとアクセス解析
 
-アクセス解析の選択肢は本文先頭のインラインバナーに配置し、地図やページ操作へ重ねません。
+`services/privacy-consent.ts` は正式originで同一オリジンの `/privacy-region` を非同期取得します。Production CloudFrontの専用behaviorとviewer-request functionが `CloudFront-Viewer-Country` を使い、204・`no-store`・`X-ItsRun-Analytics-Region` で日本判定だけを返します。日本では保存済み拒否がなければ自動でGA4を開始し、日本以外・判定失敗では明示許可を待ちます。既存のlocalStorageの許可・拒否を引き継ぎ、変更は同一ブラウザの他タブにも反映します。表示と検索は地域の応答を待ちません。
 
-`PrivacyConsent.vue`はアクセス解析だけの選択肢を初回に日本語・英語で表示し、同意状態をlocalStorageへ保存します。拒否してもサイト機能は変わらず、フッターから再設定できます。広告を再開したbuildでは、解析への同意・拒否のどちらかが選ばれた後にAdSenseタグを初期化するため、サイト独自の解析画面とGoogle CMPを同時に重ねません。広告の選択はGoogle CMPへ分離し、フッターの「プライバシーとCookieの設定」からGoogle公式のrevocation flowを開けます。Google CMP側の「analytics purposes」はサイト独自の解析同意と二重管理にしないためOFFを維持します。
-
-`services/analytics.ts`は正式buildかつbrowser originが`https://itsrun.info`の場合に、サイト内で同意した後だけGA4 `G-YNLS7KQXYW`を読み込み、広告関連storageはdeniedのままにします。PreviewおよびProduction CloudFront default domainは同意後もGA4を読み込まずnoindexです。page viewはqueryを除いたcanonical path単位とし、日付・施設・検索基準・公式確認・経路などのTrack Search主要操作eventを固定schemaで送ります。Geolocationの緯度経度、住所、自由入力文字列は送信せず、送信直前にもprivate parameter名を除外します。event一覧とGA4管理画面でのcustom dimension/key event候補は [`ANALYTICS.md`](ANALYTICS.md) が正本です。gtag命令は公式実装と同じArgumentsオブジェクトとしてdataLayerへ登録します。`services/analytics.test.ts`は命令形式・同意前後のpage_view・広告denied・非正式環境の無効化を検証します。`node scripts/analytics-smoke.mjs`は正式サイトの同意前・同意後・SPA遷移・保存済み同意・拒否を実際のgtag.jsで検証し、collectを送信前にabortします。Preview等の無効化確認では`ITSRUN_BASE_URL`と`ITSRUN_EXPECT_ANALYTICS=false`を指定します。ローカルのproduction buildを正式originとして検証するときは`ITSRUN_ASSET_URL=http://127.0.0.1:4173`で同一originのassetだけをローカルへ差し替えます。GA4への取り込み確認は行いません。PrivacyページはAdSense、Cookie等、パーソナライズ／非パーソナライズ広告、Google CMPとGoogleの関連方針への導線を日英で説明します。
+`services/analytics.ts` はBasic Consent Mode相当でGA4 `G-YNLS7KQXYW` を初期化し、拒否時は公式の無効化フラグとCookie削除を適用します。手動page viewはquery/hashを除いた正規path単位です。既存の製品イベントから座標・住所・自由入力を除き、地域判定待ちの初期イベントを最大20件だけ保持し、計測できる場合に送ります。GA4のGoogleシグナルと広告目的の転用は現構成では使いません。Preview、ローカル、CloudFront既定originでGA4は無効です。4施設の `FacilityGoogleMap.vue` は日本以外・判定失敗時に表示操作後だけGoogle Mapsのiframeを読み込みます。日英Privacyの開示、方針の根拠、管理画面、実gtag.jsの検証は [ANALYTICS.md](ANALYTICS.md) を参照します。
 
 維新補助のAI collectorはトップに予定告知がない場合、そこからリンクされたお知らせカテゴリを1回たどって告知を探索します。トップと一覧で見つかる補助競技場の修繕告知・原寸条件画像も入力に含め、サムネイルは除きます。公式告知内の対象月の予定画像を取得し、ファイル名の `hojyoriku`・`hokyoriku`・`hozyoriku` と、月の前に入る任意の `class_` を許容します。2026年10月13日更新の10月画像は `info_hojyoriku_class_202610_230261013_1.png` です。2026年9月28日更新の10月画像は `hozyoriku` で公開されています。月と補助競技場のファイル名を照合し、対象外の月や主競技場の画像をAI入力に混ぜません。
 
@@ -443,7 +441,7 @@ HTML collectorとAI公式資料取得は、title/h1が全面メンテナンス�
 
 `ItsRunPreviewAutomationStack` は既存の標準GitHub OIDC providerを参照し、`master` branchの `subaru44k/itsrunnew` workflowだけが引き受けられる `itsrun-track-preview-deploy` roleを作成します。既存migration roleは使用しません。権限はPreview bucketのcontent操作とPreview distributionのread/invalidationに限定し、hosting stackとは独立して管理します。
 
-正式配信用のCDK定義はPreviewと分離しています。`ItsRunProductionStack`はversioningとretainを有効にしたprivate S3、CloudFront OAC、既知routeのSPAまたは静的route shellへのrewrite、旧URLのHTTP 301、未知URLの実HTTP 404を定義します。初回はcustom domainなしで作成し、default domainをnoindex・GA4無効のまま検証できます。Route 53委任と`us-east-1` ACM発行後にdomainとcertificate ARNを渡す更新でCloudFrontへ`itsrun.info`を追加し、DNSは旧Firebase AからCloudFront Aliasへ別の原子的changeで切り替えます。旧Aを先に削除しない切替順序・rollback・repository variablesは [`PRODUCTION_DEPLOYMENT.md`](PRODUCTION_DEPLOYMENT.md) が正本です。Google CMPとPrivacy整備後、ProductionのみAdSenseを有効化しています。
+正式配信用のCDK定義はPreviewと分離しています。`ItsRunProductionStack`はversioningとretainを有効にしたprivate S3、CloudFront OAC、既知routeのSPAまたは静的route shellへのrewrite、旧URLのHTTP 301、未知URLの実HTTP 404を定義します。初回はcustom domainなしで作成し、default domainをnoindex・GA4無効のまま検証できます。Route 53委任と`us-east-1` ACM発行後にdomainとcertificate ARNを渡す更新でCloudFrontへ`itsrun.info`を追加し、DNSは旧Firebase AからCloudFront Aliasへ別の原子的changeで切り替えます。旧Aを先に削除しない切替順序・rollback・repository variablesは [`PRODUCTION_DEPLOYMENT.md`](PRODUCTION_DEPLOYMENT.md) が正本です。Productionの `/privacy-region` は同一オリジンの国判定用で、地図・検索・既存HTMLのキャッシュから独立しています。
 
 ## 8. コマンドと検証
 

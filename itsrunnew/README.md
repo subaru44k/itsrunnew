@@ -12,7 +12,7 @@ ItsRun の静的Webサイトです。Vue 3、TypeScript、Vite、Pinia、Vuetify
 
 地図の初期表示は新宿周辺の表示例（zoom 13）です。「掲載エリア全体を見る」で全掲載施設が収まる範囲を画面幅から自動計算します。検索の基準地点は「現在地」と「地図上で指定」を同じUI・markerで扱います。基準地点がない一覧は都道府県別、設定後は距離順で12件ずつ表示し、広域地図では近接markerをcluster化します。単一markerの選択時は地図を施設へ寄せたうえで、固定headerに隠れない位置へ詳細cardをscroll表示します。`lat` / `lng` queryの共有URLは指定地点をzoom 13で中央表示します。施設詳細の「この施設と周辺を地図で見る」は、選択日を維持し、`track` queryで対象施設を選択するとともに、施設座標を`lat` / `lng`検索基準として渡します。`#track-map-section`へ直接scroll・focusし、施設の位置と周辺検索を一度に確認できます。`track`で明示された施設は、選択日に利用不可で通常filterから外れる場合も位置と詳細を表示します。検索専用ガイドは `/tracks/guide`（英語版 `/en/tracks/guide`）です。
 
-正式URLは `https://itsrun.info` です。sitemap、canonical、日英hreflang、OGP、About、Privacyを備え、PreviewとProduction CloudFront default domainはnoindexにします。記録集には田中希実選手と三浦龍司選手の2020年以降の大会結果を掲載しています。GA4は正式domain上で利用者が同意した後だけ読み込み、現在地座標は送信しません。ProductionではGoogle CMPを伴うAdSenseを有効化し、Previewは広告なしを維持します。公開後の管理画面・配信層の確認は [`../docs/PUBLIC_LAUNCH.md`](../docs/PUBLIC_LAUNCH.md) を参照してください。
+正式URLは `https://itsrun.info` です。sitemap、canonical、日英hreflang、OGP、About、Privacyを備え、PreviewとProduction CloudFront default domainはnoindexにします。記録集には田中希実選手と三浦龍司選手の2020年以降の大会結果を掲載しています。日本からは解析の拒否がなければGA4が自動で開始し、その他の地域・判定不能では同意後に開始します。現在地座標は送信しません。AdSenseはProductionで日本から接続した田中希実記録集の閲覧に使用します。公開後の管理画面・配信層の確認は [`../docs/PUBLIC_LAUNCH.md`](../docs/PUBLIC_LAUNCH.md) を参照してください。
 
 開発者・エージェント向けの全体構造は [`../docs/SITE_STRUCTURE.md`](../docs/SITE_STRUCTURE.md)、段階的なデプロイ・検証見直しの進捗と次の作業は [`../docs/DEPLOYMENT_MODERNIZATION.md`](../docs/DEPLOYMENT_MODERNIZATION.md) を参照してください。
 
@@ -61,7 +61,7 @@ MacにインストールされたChromeで、最初の1回だけ `npm run captur
 
 `src/components/TrackMap.vue`が地図の初期化・再試行・resizeを、`src/components/map/leaflet.ts`が描画を担当します。Leafletは遅延loadし、日付・言語変更では地図を再生成しません。
 
-`npm run build`後に`npm run preview -- --host 127.0.0.1 --port 4173`で確認します。`npm run test:smoke`で公開機能を、`npm run test:visual`で従来ページの表示を検証します。検索地図は`npm run test:map`で旧版4172・新版4173を比較します（`ITSRUN_OLD_URL` / `ITSRUN_NEW_URL`で変更可）。帰属、keyboard操作、日付・言語切替、tile通信403からの復帰を確認し、画像と計測JSONを`/tmp/itsrun-map-comparison`（`ITSRUN_MAP_OUTPUT`で変更可）へ出力します。初期表示時間は同意ボタン操作と800msの待機を含む単発の参考値で、厳密な速度比較には使いません。
+`npm run build`後に`npm run preview -- --host 127.0.0.1 --port 4173`で確認します。`npm run test:smoke`で公開機能を、`npm run test:visual`で従来ページの表示を検証します。検索地図は`npm run test:map`で旧版4172・新版4173を比較します（`ITSRUN_OLD_URL` / `ITSRUN_NEW_URL`で変更可）。帰属、keyboard操作、日付・言語切替、tile通信403からの復帰を確認し、画像と計測JSONを`/tmp/itsrun-map-comparison`（`ITSRUN_MAP_OUTPUT`で変更可）へ出力します。初期表示時間は800msの待機を含む単発の参考値で、厳密な速度比較には使いません。
 
 ## マラソンペース表のローカル確認
 
@@ -86,15 +86,15 @@ npm run infra:deploy
 
 PreviewのGitHub Actionsは必要時に `master` から手動実行し、fresh availabilityを生成して既存Previewへcontent-only deployします。push・日次scheduleでの自動実行はありません。`gh workflow run deploy-preview.yml --repo subaru44k/itsrunnew --ref master` で起動でき、別branchはjobをskipします。前回成功時の生成物SHA-256との差分だけをmetadataごとの一括CLI転送でS3へ反映し、変更URLだけをCloudFrontで無効化します。差分なしなら無効化せず、公開ページとService Workerの本文を配備後に照合します。GitHub OIDCの専用role、cache metadata、concurrency、failure handlingは [`../docs/PREVIEW_DEPLOYMENT.md`](../docs/PREVIEW_DEPLOYMENT.md) を参照してください。`infra:deploy`はhosting基盤のみ更新し、contentは別途deployします。
 
-Preview workflowは `VITE_DEPLOY_TARGET=preview` と `VITE_ADSENSE_ENABLED=false` を使用します。Production workflowだけが `VITE_ADSENSE_ENABLED=true` で、アクセス解析の選択後に全route共通のAdSenseタグを読み込みます。広告・Cookieの選択はGoogle CMP、アクセス解析の選択はサイト内UIがそれぞれ担当し、両画面は同時に表示しません。
+Preview workflowは `VITE_DEPLOY_TARGET=preview` と `VITE_ADSENSE_ENABLED=false` を使用します。広告有効のProduction buildはCloudFrontの `/privacy-region` で日本からの接続と確認できた場合に、クエリなしの日英田中希実記録集でAdSenseを読み込みます。解析設定は共通フッターから変更できます。
 
 ## AWS本番環境
 
 ProductionはPreviewとは別の、versioning・retain有効のprivate S3 + CloudFrontとして段階的に構築します。最初はCloudFront default domainでnoindex・GA4無効の確認を行い、Route 53へ既存DNS recordを複製・委任してから`us-east-1` ACM certificateとCloudFrontの`itsrun.info` alternate domainを追加します。最後に旧Firebase Aを先に削除せず、Route 53のA/AAAAをCloudFront Aliasへ原子的に切り替えます。
 
-Productionは成功master validationのexact app artifactを再buildせずに配備し、Google CMPを伴うAdSenseを読み込みます。app変更では収集せず、毎日05:30 JSTと08:15 JSTおよび通常の手動実行はavailabilityだけを収集・検証・配備します。app/data両方の変更はdata成功後にappを公開します。公開後はbyte照合と短い`test:release`を実行し、詳細なfeatureシナリオはCIで確認します。trusted collection stepだけがrepository secret `OPENAI_API_KEY`を使用し、キャッシュがない場合や資料・指示などの入力が変わった場合にLunaへ再推論します。コマンド、OIDC role、GitHub variables、DNS切替、旧Firebaseへのrollbackは [`../docs/PRODUCTION_DEPLOYMENT.md`](../docs/PRODUCTION_DEPLOYMENT.md) を参照してください。
+Productionは成功master validationのexact app artifactを再buildせずに配備します。app変更では収集せず、毎日05:30 JSTと08:15 JSTおよび通常の手動実行はavailabilityだけを収集・検証・配備します。app/data両方の変更はdata成功後にappを公開します。公開後はbyte照合と短い`test:release`を実行し、詳細なfeatureシナリオはCIで確認します。trusted collection stepだけがrepository secret `OPENAI_API_KEY`を使用し、キャッシュがない場合や資料・指示などの入力が変わった場合にLunaへ再推論します。コマンド、OIDC role、GitHub variables、DNS切替、旧Firebaseへのrollbackは [`../docs/PRODUCTION_DEPLOYMENT.md`](../docs/PRODUCTION_DEPLOYMENT.md) を参照してください。
 
-GA4は正式domainでアクセス解析へ同意した場合だけ読み込みます。Track Searchの操作event、privacy boundary、GA4管理画面で登録するcustom dimension/key event候補は [`../docs/ANALYTICS.md`](../docs/ANALYTICS.md) を参照してください。緯度・経度、住所、自由入力文字列は送信しません。
+GA4は正式domainに限定し、日本以外・地域判定不能ではアクセス解析の許可後だけ読み込みます。Track Searchの操作event、privacy boundary、GA4管理画面で登録するcustom dimension/key event候補は [`../docs/ANALYTICS.md`](../docs/ANALYTICS.md) を参照してください。緯度・経度、住所、自由入力文字列は送信しません。
 
 `public/service-worker.js`は旧Firebase版のoffline cacheを削除して登録解除する移行専用ファイルです。新サイトのoffline cacheではありません。既存利用者を旧画面に残さないため、移行期間中は`no-cache`で配備します。
 
@@ -148,7 +148,7 @@ Availabilityの原資料変更対応は `scripts/availability/recovery-20261026.
 
 維新補助は公開後にAI回答の揺れが判明したため、`reviewed-ishin.ts` の確認済み2026年10・11月の有限判定へ切り替えました。明示開放17日・明示休場2日・11/26〜28修繕条件を全原本のURL/hash一致時だけ採用し、空欄・大会時間しかない日はunknownです。芝生部分の制限だけでトラックを一部利用扱いにせず、11/26の直線レーン制限は保持します。未知資料をAI/cacheへ戻さず、月またぎでも必要月と全共通条件を照合し、12月へ外挿しません。原本4画像・metadata fixtureと `reviewed-ishin.test.ts` で判定・guard・API非呼出を検証します。
 
-GA4の送信リクエスト生成確認は `node scripts/analytics-smoke.mjs`（既定 `https://itsrun.info`）。実際のgtag.jsを読み、collectを送信前に遮断して同意・遷移・再訪・拒否を確認します。Previewは `ITSRUN_BASE_URL=https://... ITSRUN_EXPECT_ANALYTICS=false node scripts/analytics-smoke.mjs`。GA4取り込みの検証ではありません。Chrome指定は既存smokeと同じ`CHROME_PATH`です。
+GA4の送信リクエスト生成確認は `node scripts/analytics-smoke.mjs`（既定 `https://itsrun.info`）。実際のgtag.jsを読み、collectを送信前に遮断して日本の初回・海外の同意・遷移・再訪・拒否を確認します。日本の実際のCloudFront判定は `ITSRUN_USE_LIVE_REGION=true`、ローカルのproduction buildは `ITSRUN_ASSET_URL=http://127.0.0.1:4173` で検証できます。Previewは `ITSRUN_BASE_URL=https://... ITSRUN_EXPECT_ANALYTICS=false node scripts/analytics-smoke.mjs`。GA4取り込みの検証ではありません。Chrome指定は既存smokeと同じ`CHROME_PATH`です。
 
 `test:smoke`と`test:pace`はPC・スマホを別プロセスで2並列実行します。各workerの検証項目は維持し、両方の完了を待って失敗を集約します。低リソース環境や速度比較には`ITSRUN_BROWSER_WORKERS=1 npm run test:smoke`（または`test:pace`）で直列実行できます。dailyと配備前後のsmokeにも適用されます。
 

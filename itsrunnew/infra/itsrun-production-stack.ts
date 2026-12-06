@@ -99,6 +99,18 @@ function noIndexFunctionCode(domainName: string) {
 }`;
 }
 
+const privacyRegionFunctionCode = `function handler(event) {
+  var country = event.request.headers['cloudfront-viewer-country'];
+  return {
+    statusCode: 204,
+    headers: {
+      'cache-control': { value: 'no-store' },
+      'x-robots-tag': { value: 'noindex' },
+      'x-itsrun-analytics-region': { value: country && country.value === 'JP' ? 'JP' : 'consent-required' }
+    }
+  };
+}`;
+
 export class ItsRunProductionStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: ItsRunProductionStackProps) {
     super(scope, id, props);
@@ -132,6 +144,15 @@ export class ItsRunProductionStack extends cdk.Stack {
       code: cloudfront.FunctionCode.fromInline(noIndexFunctionCode(props.domainName ?? 'itsrun.info')),
     });
 
+    const privacyRegionFunction = new cloudfront.Function(this, 'PrivacyRegionFunction', {
+      comment: 'Identify Japanese traffic for the analytics consent policy.',
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      code: cloudfront.FunctionCode.fromInline(privacyRegionFunctionCode),
+    });
+    const privacyRegionOriginPolicy = new cloudfront.OriginRequestPolicy(this, 'PrivacyRegionOriginPolicy', {
+      headerBehavior: cloudfront.OriginRequestHeaderBehavior.allowList('CloudFront-Viewer-Country'),
+    });
+
     const certificate = domainConfigured
       ? acm.Certificate.fromCertificateArn(this, 'ProductionCertificate', props.certificateArn!)
       : undefined;
@@ -156,6 +177,13 @@ export class ItsRunProductionStack extends cdk.Stack {
         ],
       },
       additionalBehaviors: {
+        'privacy-region': {
+          origin: siteOrigin,
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+          originRequestPolicy: privacyRegionOriginPolicy,
+          functionAssociations: [{ function: privacyRegionFunction, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
+        },
         'availability/manifest.json': {
           origin: siteOrigin,
           viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,

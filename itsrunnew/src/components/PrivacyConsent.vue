@@ -1,5 +1,5 @@
 <template>
-  <section v-if="showPrompt" class="privacy-consent" role="dialog" aria-labelledby="privacy-consent-title" aria-live="polite">
+  <section v-if="showPrompt" ref="prompt" class="privacy-consent" tabindex="-1" role="dialog" aria-labelledby="privacy-consent-title" aria-live="polite">
     <div class="privacy-consent-inner">
       <div>
         <strong id="privacy-consent-title">{{ copy.title }}</strong>
@@ -8,28 +8,32 @@
       <div class="privacy-consent-actions">
         <v-btn color="indigo" variant="flat" @click="choose('granted')">{{ copy.accept }}</v-btn>
         <v-btn color="indigo" variant="outlined" @click="choose('denied')">{{ copy.decline }}</v-btn>
-        <v-btn v-if="analyticsConsent !== null" variant="text" @click="closePrivacySettings">{{ copy.close }}</v-btn>
+        <v-btn v-if="privacySettingsOpen && !showAnalyticsPrompt" variant="text" @click="closePrivacySettings">{{ copy.close }}</v-btn>
       </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { analyticsConsent, closePrivacySettings, privacySettingsOpen, saveAnalyticsConsent } from '@/services/privacy-consent';
+import { closePrivacySettings, privacySettingsOpen, saveAnalyticsConsent, showAnalyticsPrompt } from '@/services/privacy-consent';
 
 const { locale } = useI18n();
 const isEnglish = computed(() => locale.value === 'en');
-const showPrompt = computed(() => analyticsConsent.value === null || privacySettingsOpen.value);
+const prompt = ref<HTMLElement>();
+const showPrompt = computed(() => showAnalyticsPrompt.value || privacySettingsOpen.value);
+watch(privacySettingsOpen, open => {
+  if (open) prompt.value?.focus();
+}, { flush: 'post' });
 const privacyPath = computed(() => isEnglish.value ? '/en/privacy' : '/privacy');
 const copy = computed(() => isEnglish.value ? {
   title: 'Analytics preferences',
-  message: 'Choose whether ItsRun may use Google Analytics to improve the track finder. Advertising and cookie choices are managed separately by Google’s consent message.',
+  message: 'Choose whether ItsRun may measure site usage with Google Analytics. You can change your choice anytime.',
   details: 'Privacy details', accept: 'Allow analytics', decline: 'Decline', close: 'Close',
 } : {
   title: 'アクセス解析の設定',
-  message: 'トラック検索の改善にGoogle Analyticsを利用してよいか選択してください。広告・Cookieの選択は、Googleの同意メッセージで別に管理します。',
+  message: 'サイト改善のためにGoogle Analyticsで利用状況を計測するか選べます。設定はいつでも変更できます。',
   details: 'プライバシー詳細', accept: '解析に同意する', decline: '同意しない', close: '閉じる',
 });
 

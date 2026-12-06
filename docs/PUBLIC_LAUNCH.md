@@ -1,5 +1,7 @@
 # Public launch readiness
 
+このページは当初公開時の記録です。現在のGA4・AdSenseの地域別設定は [ANALYTICS.md](ANALYTICS.md) を参照してください。
+
 `https://itsrun.info/` を新サイトへ切り替える前後の、検索・計測・プライバシー・広告・確認項目をまとめます。DNSとhostingの現状、切替、rollbackは [`PRODUCTION_DOMAIN.md`](PRODUCTION_DOMAIN.md) が正本です。
 
 ## Repositoryで実装済みの公開準備

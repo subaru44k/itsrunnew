@@ -1,6 +1,6 @@
 # Production deployment
 
-`https://itsrun.info/` をAWSで運用する手順です。ProductionはPreviewとは別の、保持設定を持つprivate S3 + CloudFrontで配信します。Google CMP設定済みのProduction buildではAdSenseを有効化します。
+`https://itsrun.info/` をAWSで運用する手順です。ProductionはPreviewとは別の、保持設定を持つprivate S3 + CloudFrontで配信します。正式ホストで日本からの接続を確認できた場合に田中希実記録集でAdSenseを有効化します。
 
 2026-08-25にRoute 53委任、ACM certificate、CloudFront alternate domain、A/AAAA Aliasの切替まで完了しました。以下のstaged rolloutは再構築・監査・rollback時の手順として保持します。現在の配信経路とresource IDは [`PRODUCTION_DOMAIN.md`](PRODUCTION_DOMAIN.md) が正本です。
 
@@ -8,7 +8,7 @@
 
 - Production bucketはversioning有効、CloudFormation削除時もretainする。
 - Production CloudFront default domainにはHTTP `X-Robots-Tag: noindex, nofollow`を付け、ブラウザruntimeもnoindex・GA4無効にする。
-- `itsrun.info` だけがindex・同意後GA4の対象になる。
+- `itsrun.info` だけがindex・GA4の対象になる。
 - Production workflowでは`VITE_ADSENSE_ENABLED=true`、Previewでは`false`を維持する。
 - content deploy roleはProduction bucketとdistribution以外を変更できない。
 - DNS切替までFirebase Hostingを削除・切断しない。
@@ -109,7 +109,7 @@ CloudFrontの更新が`Deployed`になり、default domainと`Host: itsrun.info`
 - certificate、`/`、`/en/`、全既知route、旧URL 301、未知URL 404
 - 44 supported tracks（掲載133施設のうちlegacy 33＋夢の島HTML 1＋追加AI/ICS 10）、future date、unknown保持、公式・経路link
 - `robots.txt`、`sitemap.xml`、canonical、OGP、`ads.txt`
-- 同意前GA4なし、同意後GA4あり、広告なし
+- 日本の初回GA4、日本以外の同意前後・撤回、Preview/既定ドメインのタグ未起動
 - cache metadata、CloudFront errors、availability daily run
 
 問題時はRoute 53 apex Aを旧Firebaseの2 addressへUPSERTし、CloudFront向けAAAAを削除する。十分な安定期間を取るまでFirebase custom domainを切断しない。
@@ -138,3 +138,8 @@ long-lived AWS keyやAWS secretは登録しない。
 
 
 source確認日だけの単独tracks変更は意味差分を検査してdata再収集を省略し、dateOnlyをapp artifactへ保存します。通常公開は旧方針同様にページのcache期限（最大300秒）を待ち、必要なmetadata更新だけでinvalidation待ちを増やしません。明示的app rollbackではこのdeferを使いません。検証の選択と実収集の担当は [VALIDATION_POLICY.md](VALIDATION_POLICY.md) を参照してください。
+
+
+## アクセス解析の地域判定
+
+`/privacy-region` はCloudFrontの専用behaviorとFunctionで返すため、初回はhosting stackを先に更新する。現行のdomain・certificate ARNを維持したCDK差分に専用behavior・Function・Origin Request Policyだけが含まれることを確認する。公開されたendpointでHTTP 204、`Cache-Control: no-store`、日本から `X-ItsRun-Analytics-Region: JP` が返ることを確認してから、検証済みapp artifactを配備する。判定できない場合の動作と公開後のanalytics smokeは [ANALYTICS.md](ANALYTICS.md) を参照。

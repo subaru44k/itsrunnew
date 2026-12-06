@@ -21,8 +21,8 @@ CloudFrontが接続元IPから国を推定し、同一オリジンの `GET /priv
 
 ### Google CMPへ移行する条件
 
-1. AdSenseの **サイト** で `itsrun.info` が広告配信可能な状態か確認し、**プライバシーとメッセージ** で欧州・米国州メッセージの公開状態、対象地域、プライバシーURL、拒否・撤回の選択肢を確認する。Googleの[公式テストパラメーター](https://support.google.com/adsense/answer/10924669) と対象地域からの通常アクセスの両方で確認する。
-2. 欧州メッセージでConsent ModeのAnalytics用途を使う場合は、[公式API](https://developers.google.com/funding-choices/fc-api-docs)の `CONSENT_MODE_DATA_READY` と `getGoogleConsentModeValues()` で同意の結果を受け、対象地域では明示的な `GRANTED` のみでGA4を読み込む。CMPの失敗・未設定を同意として扱わず、過去のいつランでの拒否を優先する。自動発火・拒否・撤回・再訪・日本への切り替えを検証してから重複する同意画面を削る。
+1. AdSenseの **サイト** で `itsrun.info` が広告配信可能な状態か確認し、**プライバシーとメッセージ** で欧州・米国州メッセージの公開状態、対象地域、プライバシーURL、拒否・撤回の選択肢を確認する。現行の本番ではクエリ付きURLに広告タグを読み込まない。Googleの[公式テストパラメーター](https://support.google.com/adsense/answer/10924669) は、ローカルの検証用ビルドで公式テスト用クエリだけを記録集に許可し、Playwrightで正式オリジンのアプリ資産をローカルへ置き換えて試す。広告表示リクエストは遮断する。公開前に対象地域からの通常アクセスでもCMPの適用を確認する。
+2. 欧州メッセージでConsent ModeのAnalytics用途を使う場合は、[公式API](https://developers.google.com/funding-choices/fc-api-docs)の `CONSENT_MODE_DATA_READY` と `getGoogleConsentModeValues()` で同意の結果を受け、対象地域では明示的な `GRANTED` のみでGA4を読み込む。CMPの失敗・未設定を同意として扱わず、過去のいつランでの拒否を優先する。Consent Modeの設定変更は同じAdSenseアカウントで欧州メッセージを設定した全サイトに反映されるため、対象サイトも確認する。自動発火・拒否・撤回・再訪・日本への切り替えを検証してから重複する同意画面を削る。
 3. 広告はTCF/GPP、米国州のオプトアウトとGPC、再設定導線を実測して地域ごとに再開する。GA4への広告用途追加の判断は別に行い、GA4の **管理 > データの収集と修正** とGoogleタグの接続先・リンク先を確認する。Googleシグナルと広告転用を開始する場合は、データ共有条件、アカウント結合、地域別の同意要否を確認し、実装と開示を同時に更新する。
 
 ## Event contract
@@ -68,6 +68,13 @@ boolean値や件数は必要になった時点で追加し、未使用dimension�
 3. SPAの `page_view` はアプリ側で送る。GA4管理画面で拡張計測のブラウザ履歴ベースのページ変更を追加すると二重化し得るため、その設定を変更する場合は実タグで再検証する。
 
 GA4 UI上のcustom definition/key event登録はrepositoryから自動変更しません。権限を持つ人が上記を一度登録します。
+
+## 2026年12月7日の公開記録
+
+- [PR #203](https://github.com/subaru44k/itsrunnew/pull/203) を `dabf968` としてマージ。[master検証 47716249120](https://github.com/subaru44k/itsrunnew/actions/runs/47716249120) の成果物を [Production配備 47716601647](https://github.com/subaru44k/itsrunnew/actions/runs/47716601647) で公開し、公開593 URLの本文照合と日英・PC／モバイルの起動スモークが通過した。
+- 東京からの実HTTPで `/privacy-region` は204・`no-store`・`JP`。地域ヘッダーやqueryをリクエストに与えても結果は変わらなかった。公開中のCloudFront Functionの試験入力ではJPが `JP`、FR・GB・CH・USが `consent-required` を返した。
+- Productionで実gtag.jsのスモークが通過。日本の初回、SPA遷移、種別フィルターの重複防止、地域応答の模擬による日本以外の許可・再訪・拒否、保存済み拒否・撤回・判定エラー、広告タグの起動範囲、埋め込み地図の表示操作を確認した。CloudFrontの既定ドメインではタグの未起動を確認した。
+- Productionから初回の `page_view` と `place_filter_change` をデバッグ指定で1回ずつ送り、Googleの計測エンドポイントのHTTP 204を確認した。GA4管理画面でのレポート反映、AdSenseの実広告表示、Google CMP管理画面の設定状態は未確認。
 
 ## 現地レポート MVP
 

@@ -35,8 +35,9 @@ async function session({ region, saved, path = '/' }, run) {
       } else if (/googlesyndication|doubleclick|googleadservices|fundingchoices/.test(url.hostname)) {
         if (url.pathname.endsWith('/adsbygoogle.js')) ads += 1;
         await route.abort();
-      } else if (region !== undefined && url.origin === baseUrl.origin && url.pathname === '/privacy-region') {
-        if (region === 'offline') await route.abort();
+      } else if (url.origin === baseUrl.origin && url.pathname === '/privacy-region') {
+        if (region === undefined) await route.continue();
+        else if (region === 'offline') await route.abort();
         else await route.fulfill({ status: 204, headers: { 'x-itsrun-analytics-region': region } });
       } else if (assetUrl && url.origin === baseUrl.origin) {
         const response = await route.fetch({ url: new URL(url.pathname + url.search, assetUrl).href });
@@ -111,11 +112,11 @@ try {
         assert.equal(counts().tags, 0);
         assert.equal(events.length, 0);
       }),
-      session({ region: 'consent-required', path: '/en/' }, async ({ page, prompt, events, counts }) => {
+      session({ region: 'consent-required', path: '/en/nozomiantena/index' }, async ({ page, prompt, events, counts }) => {
         await prompt.waitFor();
         assert.deepEqual(counts(), { tags: 0, ads: 0 });
         await page.getByRole('button', { name: 'Allow analytics', exact: true }).click();
-        await waitForEvent(page, events, 'page_view', '/en/');
+        await waitForEvent(page, events, 'page_view', '/en/nozomiantena/index');
         assert.deepEqual(counts(), { tags: 1, ads: 0 });
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => document.querySelector('script[data-itsrun-analytics]'));

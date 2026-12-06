@@ -3,9 +3,23 @@ import type { AiPacket } from './ai-runtime';
 import { makeRecord } from './collectors';
 
 const landing = 'https://www.ogino-park.jp/?p=1007';
-const schedule = new URL('https://ogino-park.jp/db/wp-content/uploads/2026/11/競技場予定表（11月-12月）_20261120.pdf').href;
-const pdfHash = 'e2b55f38becdf7bcf6e8bfde9bf2ef0549714b128aa1b34aa515e21f15c0ce2f';
-const yearEndDates = ['2026-12-29', '2026-12-30', '2026-12-31'];
+const decemberSpecialDates = ['2026-12-29', '2026-12-30', '2026-12-31'];
+const schedules = [
+  {
+    url: new URL('https://ogino-park.jp/db/wp-content/uploads/2026/11/競技場予定表（11月-12月）_20261120.pdf').href,
+    hash: 'e2b55f38becdf7bcf6e8bfde9bf2ef0549714b128aa1b34aa515e21f15c0ce2f',
+    publishedAt: '2026-11-20',
+    parserVersion: 'reviewed-ogino-20261120',
+    dates: decemberSpecialDates,
+  },
+  {
+    url: new URL('https://ogino-park.jp/db/wp-content/uploads/2026/11/競技場予定表（12月-1月）_20261205.pdf').href,
+    hash: '9be1199c1e4938c7291b875f6d17c09d5706e5509a7daec2f8a7125cfbe888bb',
+    publishedAt: '2026-12-05',
+    parserVersion: 'reviewed-ogino-20261205',
+    dates: [...decemberSpecialDates, '2027-01-01', '2027-01-02', '2027-01-03'],
+  },
+];
 
 export function reviewedOginoYearEnd(packet: AiPacket, now: Date) {
   const records = new Map<string, TrackAvailability>();
@@ -13,23 +27,25 @@ export function reviewedOginoYearEnd(packet: AiPacket, now: Date) {
     return records;
 
   const documents = packet.sources.filter(source => source.kind === 'image' && /\.pdf$/i.test(source.url));
-  if (documents.length !== 1 || documents[0].url !== schedule || documents[0].originalPdfHash !== pdfHash)
-    return records;
+  if (documents.length !== 1) return records;
+  const [document] = documents;
+  const schedule = schedules.find(item => item.url === document.url && item.hash === document.originalPdfHash);
+  if (!schedule) return records;
 
-  for (const date of yearEndDates.filter(date => packet.dates.includes(date))) {
+  for (const date of schedule.dates.filter(date => packet.dates.includes(date))) {
     records.set(date, makeRecord({
       trackId: packet.trackId,
       date,
       now,
       status: 'partially_available',
-      url: schedule,
+      url: schedule.url,
       landingPageUrl: landing,
       publicationFormat: 'pdf',
-      publishedAt: '2026-11-20',
+      publishedAt: schedule.publishedAt,
       fetchedAt: now.toISOString(),
-      sourceHash: `sha256:${pdfHash}`,
+      sourceHash: `sha256:${schedule.hash}`,
       collector: 'reviewed-ogino-year-end',
-      parserVersion: 'reviewed-ogino-20261120',
+      parserVersion: schedule.parserVersion,
       confidence: 'high',
       periods: [{
         from: '09:00',

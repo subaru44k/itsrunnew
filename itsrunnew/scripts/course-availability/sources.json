@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "reviewedAt": "2026-11-11",
+  "reviewedAt": "2026-12-07",
   "courses": [
     {
       "id": "wako-jurin-jogging",
@@ -53,8 +53,8 @@
           "note": "イベント・募集案内：未来につなぐ 森づくりキッズ。本文にランニングコースの専用利用・閉鎖の告知なし。"
         },
         "https://www.seibu-green.co.jp/wako-jurin/event/2026110813460713302.html": {
-          "hash": "3c536bd7480c46232cf55b8797cb6f46360f244a24b5c7b2d6b1314c5f001a1c",
-          "note": "イベント・募集案内：3公園・2緑道をめぐる ノルディックウォーキング。本文にランニングコースの専用利用・閉鎖の告知なし。"
+          "hash": "85953785e7d3fa07695f00e554ddda6dde2f99b9c5530da79449a163fb0b8416",
+          "note": "12/12 10:00〜11:15、南駐車場上の芝生集合の少人数ウォーキング。コース占有・閉鎖の告知なし。"
         },
         "https://www.seibu-green.co.jp/wako-jurin/event/2026101917170513192.html": {
           "hash": "f6fdfdcb58bb62e2ad34611698b411059432f8d92615f795e44a1e7a1ad037b2",
@@ -87,6 +87,22 @@
         "https://www.seibu-green.co.jp/wako-jurin/news/2026081411571812964.html": {
           "hash": "4c0038c6b2783f1d30d824ddb28d07e4dc5d6dbe14f1de85c327fe98ad9caaa9",
           "note": "イベント・募集案内：【イベント】「森のごろごろシネマ」のお知らせ（8月15日）。本文にランニングコースの専用利用・閉鎖の告知なし。"
+        },
+        "https://www.seibu-green.co.jp/wako-jurin/news/2026111712420913338.html": {
+          "hash": "f0caab2ee3aec403bbbd2a80ff1ddce42171f56017ca90b40c8c1667a68c6425",
+          "note": "チューリップ球根の売店販売。コース制限の記載なし。"
+        },
+        "https://www.seibu-green.co.jp/wako-jurin/news/2026111418050513324.html": {
+          "hash": "c3e8394267d62fe57d428e905f896e3bbaf3d0e9b7a99f75cd699e3304fe41a7",
+          "note": "11/15の散歩会が雨天中止。施設の閉鎖告知なし。"
+        },
+        "https://www.seibu-green.co.jp/wako-jurin/event/2026120216260213262.html": {
+          "hash": "b67d8231c4f16e557f76bf4f313d6270cd646952c808e28b116d6c2bef810642",
+          "note": "2027/1/9〜11 11:00〜15:30のたき火カフェ。地図・チラシともBBQ広場の催事。"
+        },
+        "https://www.seibu-green.co.jp/wako-jurin/event/2026102013183613201.html": {
+          "hash": "4f0da8f2b3c3aaa399d5b46fce761e5de6830a03c9198e4c193b097e63e8e1e5",
+          "note": "12/9 10:00〜11:30（雨天12/10）の親子催事。地図・チラシでBBQ広場を確認。"
         }
       }
     },
@@ -186,6 +202,18 @@
         "https://www.tef.or.jp/news/post-728.html": {
           "hash": "778d433859488fae162bf82c5aaa6ad248bcdd6defe391cea92d674703bfef5d",
           "note": "体育館内ラウンジ開館時間の案内。"
+        },
+        "https://www.tokyo-park.or.jp/park/komazawa-olympic/news/2026/park_info_76.html": {
+          "hash": "16758e56f5564f4bed221724521afde241bc278d5f6ed3cffc0944ce8c55ba92",
+          "note": "12/20の駒沢SS広場スケートボード教室の募集終了。占有はSS広場。"
+        },
+        "https://www.tokyo-park.or.jp/park/komazawa-olympic/news/2026/park_info_61.html": {
+          "hash": "b53d6be0e65f0177f99bff27ca178d9e6e7a1dc363810ab8e4bcca8f2710feb0",
+          "note": "12/20のスケートボード教室と13時までの一般利用制限はストリートスポーツ広場に限定。"
+        },
+        "https://www.tef.or.jp/news/teket-3.html": {
+          "hash": "be071fd3bf72111b698450ccc9c6d3fffc1baf6f7c191557a4246c111465bfa3",
+          "note": "外部イベント申込サービスの停止期間。施設利用の制限なし。"
         }
       }
     },
@@ -228,20 +256,20 @@
           "note": "防災施設の案内マップ。コース閉鎖ではない。"
         },
         "https://www.parks.or.jp/tokorozawa-kokuu/event/008/008873.html": {
-          "hash": "50b61f707de35e99b4bed2b9139364f3fbff2fee6248306111ea71d968f14556",
-          "note": "ヨガ教室の募集。公園内・管理事務所集合等の案内で、コース専用利用・閉鎖の告知なし。"
+          "hash": "5d78b53dcdab826ffd32b4b0d529fce6636f80aeb3dac243bd65db2a69f89733",
+          "note": "春・秋の少人数のヨガ教室。管理事務所集合、コース占有・閉鎖の記載なし。"
         },
         "https://www.parks.or.jp/tokorozawa-kokuu/event/009/009287.html": {
-          "hash": "414c937bb4c6e1ddac77716b3ff095baa8359ac20585f274d038dd07eed6b434",
-          "note": "ヨガ教室の募集。公園内・管理事務所集合等の案内で、コース専用利用・閉鎖の告知なし。"
+          "hash": "60fa65ade8a18370472adbec4a70d3e01cd3a32a50a651502cf0f3cfabb6a042",
+          "note": "管理事務所集合の少人数のヨガ教室。コース占有・閉鎖の記載なし。"
         },
         "https://www.parks.or.jp/tokorozawa-kokuu/event/009/009314.html": {
-          "hash": "a9bd665e59ba840f7dc74a397f2cbeee9c695cc5c05bfefc15c2664e9042eaa0",
-          "note": "公園史の講演会。コース閉鎖の告知なし。"
+          "hash": "25f19f80ce515c71dbcc5e629e2ca34d432e6c2553ac1ff73edd7b09d7588321",
+          "note": "彩翔亭の茶室の講演会。12/5と2027/1/30の回もコース占有なし。"
         },
         "https://www.parks.or.jp/tokorozawa-kokuu/event/008/008971.html": {
-          "hash": "7041ab3d8de4a30caf41dfb4ce1cab69b99106fc42b85933ef4f39b86965de46",
-          "note": "事前予約制の自然観察。コース閉鎖の告知なし。"
+          "hash": "4955641f10b1fa615cf38aa7ac6d67d5c057e62e01e2b104eff30c0509725623",
+          "note": "12/19 C-46前集合の少人数ガイドウォーク。コース占有・閉鎖の記載なし。"
         },
         "https://www.parks.or.jp/tokorozawa-kokuu/event/008/008946.html": {
           "hash": "37c783d40d5f19b2bbd8d2af45947f83aa3777cd01562c5b9c03513beb54856d",
@@ -286,6 +314,30 @@
         "https://www.parks.or.jp/tokorozawa-kokuu/important/008/008868.html": {
           "hash": "c1d56db2f89ec3c08644ccd7363a42a94f57e90316a43183427a4ff2975b214b",
           "note": "南駐車場拡張工事の一部閉鎖。添付区域は駐車場で、ジョギングコースではない。"
+        },
+        "https://www.parks.or.jp/tokorozawa-kokuu/event/009/009460.html": {
+          "hash": "ecba3240b5be74438c0612790978562ba26488d4f046a788fc081d57df023e71",
+          "note": "12/5〜2027/2/28の園内クイズ。参加案内と地図に通行止め・占有の記載なし。"
+        },
+        "https://www.parks.or.jp/tokorozawa-kokuu/event/009/009451.html": {
+          "hash": "c8be9bba55980879b920ea09f12eb4b6fc72c6bce4d340582cbb8362e6852e14",
+          "note": "12/13 10:00〜12:00、彩翔亭の茶室の催事。"
+        },
+        "https://www.parks.or.jp/tokorozawa-kokuu/important/009/009386.html": {
+          "hash": "c211240c0cbce67417e4cb90bc69402623b1053901f73033ae9451b3c83b2bea",
+          "note": "11/4から2027/3月末予定。図の仮囲いは駅前トイレ周辺で、走路から離れている。"
+        },
+        "https://www.parks.or.jp/tokorozawa-kokuu/important/009/009396.html": {
+          "hash": "2525aa31f9d47f0b92db96a621252fd3ef467c5cd9dbc5e5b80735e9d62480e5",
+          "note": "12/14・15の8〜17時に施設点検で停電・断水。対象は水飲み場・トイレ等の設備で、走路閉鎖の記載なし。"
+        },
+        "https://www.parks.or.jp/tokorozawa-kokuu/important/009/009395.html": {
+          "hash": "95f1cd7063a04f05f4826079f5ae9d409d7345d209cfc3c7c1a0f6862d3953bd",
+          "note": "2027/1〜2月、テニスコート1〜10番のみの照明工事。"
+        },
+        "https://www.parks.or.jp/tokorozawa-kokuu/important/009/009462.html": {
+          "hash": "94c6bc40c54f7c44c5c50f503387b2b7b8c1f422caafc64f154da43113a13290",
+          "note": "12/14〜18予定。添付図の囲いは南駐車場の舗装範囲で、公式ジョギングコース図の走路を閉鎖しない。"
         }
       }
     },
@@ -409,8 +461,8 @@
           "note": "同じ管理サイトに載る吉川公園の告知。対象はみさと公園ではない。"
         },
         "https://www.seibu-la.co.jp/misato-yoshikawa/event/202609091619095286.html": {
-          "hash": "d04f97431fb60f2c9e8a84e811bbd17dc50ab4e540b9a96f2435c245ab12fcb9",
-          "note": "12/12〜13の犬イベントは自由広場で開催。コース占有・閉鎖の告知なし。"
+          "hash": "95fd1b5aa5ff8e5de7b3c940086b2095679632b081bf0b7b45c7046cfb3877df",
+          "note": "12/12・13 10:00〜15:00、自由広場の催事。会場図と園内図を照合し走路の閉鎖なし。既存の日没後立入制限を維持。"
         },
         "https://www.seibu-la.co.jp/misato-yoshikawa/news/park/yoshikawa/202608261716065316.html": {
           "hash": "3323200641ed386824f93fcfac44092793a5f663ad88fb3f8bdbc4d7914c2d24",
@@ -431,6 +483,10 @@
         "https://www.seibu-la.co.jp/misato-yoshikawa/news/park/misato/202607101200535221.html": {
           "hash": "81a1ca748ffa23e4552b616d2542a372a01b033ed7a1c7a2dd27019b20d2a65d",
           "note": "園内水道・トイレの断水（10/13分は10/14復旧追記あり）。コースの閉鎖ではない。"
+        },
+        "https://www.seibu-la.co.jp/misato-yoshikawa/news/park/yoshikawa/202611170900555467.html": {
+          "hash": "097bd14aff7b80a1b30bcf5cdd582961a0b417855b00659a8ed013d8d8fcaf45",
+          "note": "11/19の断水は別施設の吉川公園。"
         }
       }
     }

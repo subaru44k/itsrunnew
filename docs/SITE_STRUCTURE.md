@@ -243,6 +243,8 @@ docs/archive/agent-model-routing-2026-09-23.md  旧モデル設定と委譲方�
 
 `scripts/course-availability/` の`collect:courses`は通常利用の明示案内と公式news/重要告知を取得します。所沢・越谷は別配信の`/exis/c_jsdata/important.json`（共通10000+施設group）も確認します。HTML本文・添付画像/PDFのbyte hashを確認済み`sources.json`と照合し、新規/変更/取得失敗はunknownです。通常案内の専用ページもhashでguardします。施設名のある告知で、コース全体・終日・完全な西暦年月日期間が明示された限定的なHTML閉鎖だけ自動判定します。それ以外の新規告知・画像/PDF・再開情報は要review。駐車場、トイレ、球技場、別公園の閉鎖をランニングコースの閉鎖と混同しません。閉鎖告知が一覧から消えても元URLを再確認し、終了予定日だけで再開を推測しません。継続制限は終了日nullに対応します。
 
+2026-12-07は和光樹林・駒沢・所沢航空記念・みさとの新規・改訂告知20件と添付を確認し、本文・添付hashが一致する版を登録しました。所沢の12/14〜18予定の囲いは南駐車場の舗装範囲で、みさとの12/12〜13の催事は自由広場です。みさとの日没〜日の出の立入不可は維持します。越谷の再整備アンケートは公式本文が404のため要確認です。根拠は [12月7日のコース告知確認](../research/running-courses/availability-20261207.md)、南駐車場の原資料と添付差し替えの回帰は `scripts/course-availability/review-20261207.test.ts` に保持します。
+
 既存Preview/Production data preparationでトラック収集・rollback復元の後に`collect:courses`を呼びます。公開済みsnapshotが正常・同じconfig・次回確認前ならbyte内容を再利用し、通常7日後、unknownがあれば1日後に再取得します。取得後の期限は8日。新しいcron/backend/AI APIは使わず、data jobはアプリをbuildしません。`--force`で再取得できます。`validate:availability:fresh`は既存partition検証の後に`validate:courses`も実行します。data rollbackでもコースは古い状態へ巻き戻さず、現在の公開snapshot再利用または再収集を行います。既存published-generation health monitorはトラックのgenerationを監視し、コースの期限は専用validatorとクライアントが判定します。運用詳細・初回review根拠は [`../research/running-courses/availability-20261111.md`](../research/running-courses/availability-20261111.md)。
 
 日英 `/courses/:courseId` はmetadata・canonical/hreflang・JSON-LD・sitemap・静的HTML shellに対応します。shellは通常の静的事実のみ持ち、変化する利用可否はruntimeで取得します。2026-11-12に既存Production CloudFront route functionへ`/courses/` rewriteを反映し、保護masterの検証済みapp artifactとdataを公開しました。domain/DNS/certificateの変更はありません。コースの週次確認は既存Production data jobに組み込み済みです。公開revisionと検証結果は[DEPLOYMENT_MODERNIZATION.md](DEPLOYMENT_MODERNIZATION.md)に記録します。
@@ -663,3 +665,5 @@ FacilitySchedule上部に今日の利用判断と詳細へのbuttonを表示し�
 練馬の12月4日更新表は12月4〜10日の全21枠・凡例を確認し、既知の原本hashで有限判定します。5・6日は全枠団体貸切、7日は午前トラック優先・昼は緑レーン・午後は半面、8日は午前半面・昼は緑レーン、9・10日は昼の緑レーンのみです。冬季17時終了と利用条件を保持します。世田谷は[12月5日の公式告知](https://www.se-sports.or.jp/news/23729/)の室場一覧と明示的な除外を照合し、告知URL・日時・本文hashが一致する場合だけ当日を個人利用不可とします。両施設とも掲載外は要確認です。原本と根拠は `nerima-20261204-provenance.md` と `setagaya-20261205-provenance.md`、回帰は `nerima-20261204.test.ts` と `setagaya-20261122.test.ts` に保持します。
 
 荻野の12/5更新表では同じ特別開場が2026/12/29〜2027/1/3の6日間に掲載されています。原本1ページを照合し、新URL・hashの場合のみこの6日を確認済み判定に追加します。12/28・1/4の休場と通常日は既存の読取経路を使います。原本と確認根拠は `ogino-20261205-provenance.md`、旧新版の範囲と差替えguardは `ogino-year-end.test.ts` に保持します。
+
+維新補助の2026-12-07付告知は既存12月表と新しい2027年1月表を照合済みです。1月は4・7・14・18・21・25・28日の8:30〜17:00が芝生を除き利用可、12日は清掃点検で利用不可です。前日問い合わせの条件と空欄・催事時間のみ・掲載外のunknownを維持します。確認済み本文と月別画像のURL/hashだけを採用し、原本・根拠・全62日と変更guardは `ishin-20261207.test.ts` と同日fixtureに保持します。

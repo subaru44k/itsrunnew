@@ -23,6 +23,14 @@ const revisedNovember = `${root}wp-content/uploads/info_hojyoriku_202611_2026110
 const december = `${root}wp-content/uploads/info_hojyoriku_202612_20261102.png`;
 const november30Notice = `${root}info_mirasta_kojin_20261130/`;
 const revisedDecember = `${root}wp-content/uploads/info_hojyoriku_202612_20261130.png`;
+const december7Notice = `${root}info_mirasta_kojin_20261207/`;
+const january = `${root}wp-content/uploads/info_hojyoriku_202701_20261207.png`;
+const revisedDecemberHash = '8af4d13e02924a2deca1840e0d2436455e85ccc4b00929bbe47ec46fa17d1d9a';
+const december7Reviewed = new Map([
+  [december7Notice, '3e666bd4b1f1bbadbc2ad306f04061f76fd7f9586e8421552b58eae90d8ba468'],
+  [revisedDecember, revisedDecemberHash],
+  [january, '5a521e5d2b6f59877aa75a55957cac1fdb70cdd53b8e5b5931810a9225b28839'],
+]);
 const novemberReviewed = new Map([
   [novemberNotice, 'c9f64c31eaa696c03a7811a529a3c7e14505dd92ce3abeceb5698e0fb652bfcb'],
   [revisedNovember, '4ed87a8b277994c2522980a8cbd60ed5b53c13108cbca79ea7d8b0c648a4de48'],
@@ -38,22 +46,24 @@ export function reviewedIshinReading(packet: AiPacket) {
   const urls = new Set(packet.sources.map(s => s.url));
   const november11Notice = `${root}info_mirasta_kojin_20261111/`;
   const november11Image = `${root}wp-content/uploads/info_hojyoriku_202611_20261111.png`;
+  const december7 = urls.has(december7Notice);
   const november30 = urls.has(november30Notice);
   const november11 = urls.has(november11Notice);
   const usesNovember11Image = november30 || november11;
-  const activeNotice = november30 ? november30Notice : november11 ? november11Notice : novemberNotice;
+  const activeNotice = december7 ? december7Notice : november30 ? november30Notice : november11 ? november11Notice : novemberNotice;
   const activeNovember = usesNovember11Image ? november11Image : revisedNovember;
-  const activeDecember = november30 ? revisedDecember : december;
-  const revised = usesNovember11Image || urls.has(novemberNotice);
+  const activeDecember = december7 || november30 ? revisedDecember : december;
+  const revised = december7 || usesNovember11Image || urls.has(novemberNotice);
   const expected = revised ? novemberReviewed : reviewed;
   const currentNoticeHash = 'ff39cb297dd973d0d334d16aef28ebdafac7fd01b559eddf12f81df7aa3ab48a';
   const matches = (s: AiPacket['sources'][number]) => {
+    if (december7) return december7Reviewed.get(s.url) === s.hash;
     if (november30 && s.url === november30Notice) return [
       '5b873a4b7c3f0c3b9b0148eb3d8a3f06344ec1803b0b768182ad994834502c38',
       // The adjacent article lost its New badge on December 1.
       '9dbc633cc084c2d9827df46004120ce03598be746d56833f049a1635fb6e8889',
     ].includes(s.hash);
-    if (s.url === activeDecember && november30) return s.hash === '8af4d13e02924a2deca1840e0d2436455e85ccc4b00929bbe47ec46fa17d1d9a';
+    if (s.url === activeDecember && november30) return s.hash === revisedDecemberHash;
     if (usesNovember11Image && s.url === november11Image) return s.hash === 'ecacb225bef98759fd26401b21752909640a9df2a115768038557f140c351ad9';
     if (november30 && [novemberNotice, november11Notice, revisedNovember, december].includes(s.url)) return false;
     return expected.get(s.url) === s.hash || (!november30 && revised && s.url === activeNotice && s.hash === currentNoticeHash)
@@ -69,25 +79,28 @@ export function reviewedIshinReading(packet: AiPacket) {
   if (!urls.has(revised ? activeNotice : notice)) return null;
   const repairSources = [repair, repairText, repairMap];
   const hasRepair = repairSources.every(url => urls.has(url));
-  if (!hasRepair && (!november30 || repairSources.some(url => urls.has(url)))) return null;
+  if (!hasRepair && (!(december7 || november30) || repairSources.some(url => urls.has(url)))) return null;
   // Source discovery legitimately omits October after the horizon moves into
   // November. Require every reviewed month requested, including its own image.
-  for (const [month, url] of revised ? [['2026-11', activeNovember], ['2026-12', activeDecember]] : [['2026-10', october], ['2026-11', november]]) {
+  const monthImages = new Map(december7 ? [['2026-12', revisedDecember], ['2027-01', january]]
+    : revised ? [['2026-11', activeNovember], ['2026-12', activeDecember]] : [['2026-10', october], ['2026-11', november]]);
+  for (const [month, url] of monthImages) {
     if (packet.dates.some(date => date.startsWith(month)) && !urls.has(url)) return null;
   }
-  if (revised ? !urls.has(activeNovember) && !urls.has(activeDecember) : !urls.has(october) && !urls.has(november)) return null;
+  if (![...monthImages.values()].some(url => urls.has(url))) return null;
   const rows = new Map<string, AiRow>();
   for (const date of packet.dates) {
     const month = date.slice(0, 7);
     const day = Number(date.slice(8));
-    const inMonth = (revised ? /^2026-12-(?:0[1-9]|[12]\d|3[01])$/ : /^2026-10-(?:0[1-9]|[12]\d|3[01])$/).test(date) || /^2026-11-(?:0[1-9]|[12]\d|30)$/.test(date);
-    const closed = inMonth && (date === '2026-10-06' || date === '2026-11-09' || date === '2026-12-14');
+    const inMonth = monthImages.has(month) && day >= 1 && day <= (month === '2026-11' ? 30 : 31);
+    const closed = inMonth && ['2026-10-06', '2026-11-09', '2026-12-14', '2027-01-12'].includes(date);
     const repairing = month === '2026-11' && day >= 26 && day <= 28;
     const opening = inMonth && (!repairing || hasRepair) && (month === '2026-10'
       ? [1, 5, 8, 13, 15, 19, 22, 26, 29]
-      : month === '2026-12' ? [3, 7, 10, 17, 21, 24, 28] : [2, 6, 12, 16, 19, 24, 26, 30]).includes(day);
+      : month === '2026-12' ? [3, 7, 10, 17, 21, 24, 28]
+        : month === '2027-01' ? [4, 7, 14, 18, 21, 25, 28] : [2, 6, 12, 16, 19, 24, 26, 30]).includes(day);
     const revisedSixteen = usesNovember11Image && date === '2026-11-16';
-    const source = packet.sources.find(s => s.url === (month === '2026-10' ? october : month === '2026-12' ? activeDecember : revised ? activeNovember : november));
+    const source = packet.sources.find(s => s.url === monthImages.get(month));
     const conditions = inMonth ? [
       '急きょ芝生管理作業や専用利用が入る場合があります。個人利用希望者は利用前日に管理事務所へお問い合わせください。',
       ...(revisedSixteen ? ['8:30〜13:00は薬剤散布作業のため使用不可。13:00〜22:00は芝生部分を除き使用可（11/11追記）。'] : []),

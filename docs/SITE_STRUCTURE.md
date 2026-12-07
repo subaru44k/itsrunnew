@@ -243,6 +243,8 @@ docs/archive/agent-model-routing-2026-09-23.md  旧モデル設定と委譲方�
 
 `scripts/course-availability/` の`collect:courses`は通常利用の明示案内と公式news/重要告知を取得します。所沢・越谷は別配信の`/exis/c_jsdata/important.json`（共通10000+施設group）も確認します。HTML本文・添付画像/PDFのbyte hashを確認済み`sources.json`と照合し、新規/変更/取得失敗はunknownです。通常案内の専用ページもhashでguardします。施設名のある告知で、コース全体・終日・完全な西暦年月日期間が明示された限定的なHTML閉鎖だけ自動判定します。それ以外の新規告知・画像/PDF・再開情報は要review。駐車場、トイレ、球技場、別公園の閉鎖をランニングコースの閉鎖と混同しません。閉鎖告知が一覧から消えても元URLを再確認し、終了予定日だけで再開を推測しません。継続制限は終了日nullに対応します。
 
+コースの公式HTMLと添付の取得では、一時的な通信障害・本文timeout・HTTP 408/5xxを元のHTTPS・取得サイズ制限のまま1回再試行します。2回続く通信失敗は取得失敗としてunknownを保持し、404や本文・資料の不一致を回避しません。再試行ログには公式URLのoriginとpathだけを記録します。取得方式が変わった版はsource configのversion更新で既存snapshotを再利用せず確認します。
+
 2026-12-07は和光樹林・駒沢・所沢航空記念・みさとの新規・改訂告知20件と添付を確認し、本文・添付hashが一致する版を登録しました。所沢の12/14〜18予定の囲いは南駐車場の舗装範囲で、みさとの12/12〜13の催事は自由広場です。みさとの日没〜日の出の立入不可は維持します。越谷の再整備アンケートは公式本文が404のため要確認です。根拠は [12月7日のコース告知確認](../research/running-courses/availability-20261207.md)、南駐車場の原資料と添付差し替えの回帰は `scripts/course-availability/review-20261207.test.ts` に保持します。
 
 既存Preview/Production data preparationでトラック収集・rollback復元の後に`collect:courses`を呼びます。公開済みsnapshotが正常・同じconfig・次回確認前ならbyte内容を再利用し、通常7日後、unknownがあれば1日後に再取得します。取得後の期限は8日。新しいcron/backend/AI APIは使わず、data jobはアプリをbuildしません。`--force`で再取得できます。`validate:availability:fresh`は既存partition検証の後に`validate:courses`も実行します。data rollbackでもコースは古い状態へ巻き戻さず、現在の公開snapshot再利用または再収集を行います。既存published-generation health monitorはトラックのgenerationを監視し、コースの期限は専用validatorとクライアントが判定します。運用詳細・初回review根拠は [`../research/running-courses/availability-20261111.md`](../research/running-courses/availability-20261111.md)。

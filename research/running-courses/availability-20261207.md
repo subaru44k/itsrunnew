@@ -12,3 +12,5 @@
 所沢の南駐車場の [公式本文](https://www.parks.or.jp/tokorozawa-kokuu/important/009/009462.html) と工事図を回帰fixtureとして保存しました。本文の行末空白を除いても告知hashは同じです。同じURLの工事図が変わると要確認に戻ることを検証します。
 
 越谷公園は [重要告知一覧](https://www.parks.or.jp/exis/c_jsdata/important.json) に再整備のアンケートが残っています。[公式本文](https://www.parks.or.jp/koshigaya/important/009/009464.html) が404を返すため走路への影響は未確認です。本文が取得できるようになった時点で、対象範囲と制限の有無を確認します。
+
+最初の公開では駒沢だけが最初の告知の本文・添付を照合し終える前に停止し、`source_changed` になりました。[本番収集](https://github.com/subaru44k/itsrunnew/actions/runs/47731263088) の出力に失敗段階の詳細はなく、同じ公式資料は複数回の再取得で確認できました。添付の本文受信がtimeoutした場合に同じ結果になるため、取得を1回だけ再試行し、再試行も失敗した場合は取得失敗として要確認を維持します。URLや資料hashの照合は変更しません。

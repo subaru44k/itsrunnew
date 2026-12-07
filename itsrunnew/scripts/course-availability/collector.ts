@@ -34,13 +34,36 @@ export function explicitClosure(text: string, sourceUrl: string): Restriction | 
   return { from, to, status:'unavailable', sourceUrl, reopenConfirmed:false,
     reason:{ja:'公式告知でランニングコースの終日全面閉鎖を確認',en:'An official notice confirms an all-day closure of the entire running course.'} };
 }
+function isTransientSourceFailure(error: unknown) {
+  if (!(error instanceof Error)) return false;
+  return error.name === 'TimeoutError'
+    || (error instanceof TypeError && ['fetch failed', 'terminated'].includes(error.message))
+    || /^Official source HTTP (?:408|5[0-9]{2})$/.test(error.message);
+}
+
+async function fetchCourseSource(url: string, fetchImpl: typeof fetch) {
+  try {
+    return await officialFetch(url, hosts, fetchImpl);
+  } catch (error) {
+    if (!isTransientSourceFailure(error)) throw error;
+    const source = new URL(url);
+    console.warn(`Course source retry: ${source.origin}${source.pathname}`);
+  }
+  try {
+    return await officialFetch(url, hosts, fetchImpl);
+  } catch (error) {
+    if (!isTransientSourceFailure(error)) throw error;
+    throw new Error('Official course source fetch failed after retry', { cause: error });
+  }
+}
+
 export async function collectCourseAvailability(config:CourseConfig, options:{ now?:Date; fetchImpl?:typeof fetch; previous?:CourseAvailabilityDocument|null; capture?:(url:string,body:string)=>void|Promise<void> } = {}) {
   const now = options.now ?? new Date();
   const generatedAt = now.toISOString(), expiresAt = new Date(+now + 8*DAY).toISOString();
   const cache = new Map<string,Promise<string>>();
   const assetCache = new Map<string,Promise<string>>();
   const assetHash = (url:string) => {
-    if (!assetCache.has(url)) assetCache.set(url,(async()=>{const response=await officialFetch(url,hosts,options.fetchImpl??fetch);const hash=createHash('sha256').update(response.data).digest('hex');await options.capture?.(url,`sha256:${hash}`);return hash;})());
+    if (!assetCache.has(url)) assetCache.set(url,(async()=>{const response=await fetchCourseSource(url,options.fetchImpl??fetch);const hash=createHash('sha256').update(response.data).digest('hex');await options.capture?.(url,`sha256:${hash}`);return hash;})());
     return assetCache.get(url)!;
   };
   const noticeHash = async (html:string,url:string) => {
@@ -52,7 +75,7 @@ export async function collectCourseAvailability(config:CourseConfig, options:{ n
   };
   const get = (url:string) => {
     if (!cache.has(url)) cache.set(url, (async () => {
-      const response = await officialFetch(url, hosts, options.fetchImpl ?? fetch);
+      const response = await fetchCourseSource(url, options.fetchImpl ?? fetch);
       const body = response.data.toString('utf8');
       await options.capture?.(url, body);
       return body;

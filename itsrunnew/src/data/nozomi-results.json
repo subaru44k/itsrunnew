@@ -1,5 +1,49 @@
 [
   {
+    "date": "2026-12-05",
+    "competition": "第110回日本陸上競技選手権大会・10000m",
+    "event": "10K",
+    "round": "F",
+    "place": 1,
+    "mark": "30:38.82",
+    "city": "東京",
+    "country": "JPN",
+    "indoor": false,
+    "discipline": "10,000 Metres",
+    "competitionId": 7240809,
+    "sourceUrl": "https://www.jaaf.or.jp/files/competition/document/2031-7.pdf#page=4"
+  },
+  {
+    "date": "2026-11-28",
+    "competition": "第334回日本体育大学長距離競技会兼第27回NITTAIDAI Challenge Games",
+    "event": "3000",
+    "round": "F",
+    "place": 1,
+    "mark": "8:58.13",
+    "city": "横浜",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://non-tanaka.jp/#schedule",
+    "discipline": "3000 Metres",
+    "kind": "local"
+  },
+  {
+    "date": "2026-09-28",
+    "competition": "愛知・名古屋2026アジア競技大会",
+    "event": "5000",
+    "round": "F",
+    "place": 2,
+    "mark": "15:11.65",
+    "city": "名古屋",
+    "country": "JPN",
+    "indoor": false,
+    "discipline": "5000 Metres",
+    "competitionId": 7176091,
+    "kind": "major",
+    "note": "銀メダル",
+    "sourceUrl": "https://www.jaaf.or.jp/asian-games/2026/news/article/24151/"
+  },
+  {
     "date": "2026-09-08",
     "competition": "62° Palio Città della Quercia",
     "discipline": "1500 Metres",
@@ -1526,6 +1570,20 @@
     "category": "F"
   },
   {
+    "date": "2023-04-16",
+    "competition": "兵庫陸上競技春季記録会（加古川）",
+    "event": "800",
+    "round": "F1",
+    "place": 1,
+    "mark": "2:04.80",
+    "city": "加古川",
+    "country": "JPN",
+    "indoor": false,
+    "discipline": "800 Metres",
+    "kind": "local",
+    "sourceUrl": "http://www.haaa.jp/2023/haru/web-k/rel183.html"
+  },
+  {
     "date": "2023-04-08",
     "competition": "31st Kanakuri Memorial Middle and Long Distance Invitational Meet",
     "discipline": "1500 Metres",
@@ -1932,6 +1990,20 @@
     "category": "F"
   },
   {
+    "date": "2022-07-02",
+    "competition": "ホクレン・ディスタンスチャレンジ2022 士別大会",
+    "event": "1500",
+    "round": "F",
+    "place": 2,
+    "mark": "4:07.79",
+    "city": "士別",
+    "country": "JPN",
+    "indoor": false,
+    "discipline": "1500 Metres",
+    "kind": "local",
+    "sourceUrl": "https://www.jaaf.or.jp/news/article/16633/"
+  },
+  {
     "date": "2022-06-22",
     "competition": "HOKUREN Distance Challenge 20th Anniversary Games",
     "discipline": "1000 Metres",
@@ -2126,6 +2198,34 @@
     "indoor": false,
     "competitionId": 7180595,
     "category": "D"
+  },
+  {
+    "date": "2022-04-17",
+    "competition": "兵庫陸上競技春季記録会（加古川）",
+    "event": "800",
+    "round": "H",
+    "place": 1,
+    "mark": "2:06.26",
+    "city": "加古川",
+    "country": "JPN",
+    "indoor": false,
+    "discipline": "800 Metres",
+    "kind": "local",
+    "sourceUrl": "https://sports.toyota-shokki.co.jp/taf/scheduleresult/2022/"
+  },
+  {
+    "date": "2022-04-16",
+    "competition": "兵庫陸上競技春季記録会（加古川）",
+    "event": "400",
+    "round": "H",
+    "place": 4,
+    "mark": "59.14",
+    "city": "加古川",
+    "country": "JPN",
+    "indoor": false,
+    "discipline": "400 Metres",
+    "kind": "local",
+    "sourceUrl": "https://sports.toyota-shokki.co.jp/taf/scheduleresult/2022/"
   },
   {
     "date": "2022-04-10",

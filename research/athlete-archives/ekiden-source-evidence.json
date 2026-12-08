@@ -869,5 +869,41 @@
         "distanceKm": 4.8
       }
     ]
+  },
+  {
+    "sourceId": "fukushima-ekiden-32",
+    "url": "https://gold.jaic.org/fukushima/kekka/2020/1115/rel001.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "e6c5eb859cffa1ecb39baabd0fe1d2b7482485c38e59c1154c8f1c65ea0e0902",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2020-11-15",
+        "section": 2,
+        "distanceKm": 3,
+        "mark": "9:40",
+        "sectionRank": 5,
+        "team": "鏡石町",
+        "page": null
+      }
+    ]
+  },
+  {
+    "sourceId": "fukushima-ekiden-33",
+    "url": "https://gold.jaic.org/fukushima/kekka/2021/1121/20211121-r.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "c283907680d72fadbbc757394545430bc682d3d3ff6707c8120141d63885502f",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2021-11-21",
+        "section": 3,
+        "distanceKm": 5.8,
+        "mark": "17:59",
+        "sectionRank": 5,
+        "team": "鏡石町",
+        "page": 4
+      }
+    ]
   }
 ]

@@ -1,5 +1,31 @@
 [
   {
+    "date": "2026-12-05",
+    "competition": "第110回日本陸上競技選手権大会・10000m",
+    "event": "10K",
+    "round": "F",
+    "place": 10,
+    "mark": "28:05.49",
+    "city": "東京",
+    "country": "JPN",
+    "indoor": false,
+    "competitionId": 7240809,
+    "sourceUrl": "https://www.jaaf.or.jp/files/competition/document/2031-7.pdf#page=3"
+  },
+  {
+    "date": "2026-09-28",
+    "competition": "愛知・名古屋2026アジア競技大会",
+    "event": "3KSC",
+    "round": "F",
+    "place": 1,
+    "mark": "8:17.36",
+    "city": "名古屋",
+    "country": "JPN",
+    "indoor": false,
+    "competitionId": 7176091,
+    "sourceUrl": "https://worldathletics.org/competition/calendar-results/results/7176091?eventId=10229614"
+  },
+  {
     "date": "2026-09-05",
     "competition": "Allianz Memorial van Damme",
     "event": "3KSC",
@@ -102,6 +128,18 @@
     "indoor": false,
     "competitionId": 7225140,
     "category": "GL"
+  },
+  {
+    "date": "2026-01-01",
+    "competition": "第70回ニューイヤー駅伝",
+    "event": "1区 12.3km",
+    "round": "F",
+    "place": 6,
+    "mark": "34:27",
+    "city": "群馬",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://www.subaru.co.jp/sports/athletics/race/2026_01_01_135508/"
   },
   {
     "date": "2025-11-30",
@@ -208,6 +246,18 @@
     "category": "GW"
   },
   {
+    "date": "2025-03-22",
+    "competition": "第10回順天堂大学競技会",
+    "event": "1500",
+    "round": "F",
+    "place": 1,
+    "mark": "3:43.59",
+    "city": "印西",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://www.subaru.co.jp/sports/athletics/race/2025_03_23_120343/"
+  },
+  {
     "date": "2025-02-22",
     "competition": "Japanese Cross Country Championships",
     "event": "XSE",
@@ -219,6 +269,18 @@
     "indoor": false,
     "competitionId": 7218436,
     "category": "B"
+  },
+  {
+    "date": "2025-01-01",
+    "competition": "第69回ニューイヤー駅伝",
+    "event": "1区 12.3km",
+    "round": "F",
+    "place": 3,
+    "mark": "34:31",
+    "city": "群馬",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://www.subaru.co.jp/sports/athletics/race/2025_01_01_174007/"
   },
   {
     "date": "2024-11-30",
@@ -336,6 +398,30 @@
     "indoor": false,
     "competitionId": 7208476,
     "category": "E"
+  },
+  {
+    "date": "2024-01-02",
+    "competition": "第100回箱根駅伝",
+    "event": "1区 21.3km",
+    "round": "F",
+    "place": 10,
+    "mark": "1:01:38",
+    "city": "東京〜神奈川",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://www.ntv.co.jp/hakone/backnumber/100/team_kukan/1.html"
+  },
+  {
+    "date": "2023-11-05",
+    "competition": "第55回全日本大学駅伝",
+    "event": "2区 11.1km",
+    "round": "F",
+    "place": 8,
+    "mark": "32:04",
+    "city": "愛知〜三重",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://daigaku-ekiden.com/result/result.pdf#page=4"
   },
   {
     "date": "2023-09-16",
@@ -468,6 +554,18 @@
     "category": "C"
   },
   {
+    "date": "2023-04-08",
+    "competition": "第31回金栗記念選抜陸上中長距離大会",
+    "event": "1500",
+    "round": "F5",
+    "place": 2,
+    "mark": "3:41.82",
+    "city": "熊本",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://www.jaaf.or.jp/files/competition/document/1730-7.pdf#page=2"
+  },
+  {
     "date": "2023-03-25",
     "competition": "Tokorozawa Games",
     "event": "3000",
@@ -494,6 +592,18 @@
     "category": "B"
   },
   {
+    "date": "2023-01-02",
+    "competition": "第99回箱根駅伝",
+    "event": "2区 23.1km",
+    "round": "F",
+    "place": 12,
+    "mark": "1:08:11",
+    "city": "神奈川",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://www.ntv.co.jp/hakone/backnumber/99/team_kukan/2.html"
+  },
+  {
     "date": "2022-12-04",
     "competition": "Kumamoto Kosa 10-Mile Road Race",
     "event": "10MR",
@@ -507,6 +617,18 @@
     "category": "F"
   },
   {
+    "date": "2022-11-06",
+    "competition": "第54回全日本大学駅伝",
+    "event": "2区 11.1km",
+    "round": "F",
+    "place": 3,
+    "mark": "31:27",
+    "city": "愛知〜三重",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://daigaku-ekiden.com/datafile/files/2022result.pdf#page=4"
+  },
+  {
     "date": "2022-10-15",
     "competition": "10th Juntendo University Competition",
     "event": "10K",
@@ -518,6 +640,18 @@
     "indoor": false,
     "competitionId": 0,
     "category": "F"
+  },
+  {
+    "date": "2022-10-10",
+    "competition": "第34回出雲駅伝",
+    "event": "2区 5.8km",
+    "round": "F",
+    "place": 2,
+    "mark": "15:31",
+    "city": "出雲",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://www.izumo-ekiden.jp/34/record/2b.html"
   },
   {
     "date": "2022-09-08",
@@ -676,6 +810,30 @@
     "category": "F"
   },
   {
+    "date": "2022-01-02",
+    "competition": "第98回箱根駅伝",
+    "event": "2区 23.1km",
+    "round": "F",
+    "place": 11,
+    "mark": "1:07:44",
+    "city": "神奈川",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://www.ntv.co.jp/hakone/backnumber/98/team_kukan/2.html"
+  },
+  {
+    "date": "2021-11-07",
+    "competition": "第53回全日本大学駅伝",
+    "event": "2区 11.1km",
+    "round": "F",
+    "place": 1,
+    "mark": "31:30",
+    "city": "愛知〜三重",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://daigaku-ekiden.com/datafile/files/2021result.pdf#page=4"
+  },
+  {
     "date": "2021-10-16",
     "competition": "9th Juntendo University Competition",
     "event": "10K",
@@ -830,6 +988,30 @@
     "indoor": false,
     "competitionId": 7162932,
     "category": "C"
+  },
+  {
+    "date": "2021-01-02",
+    "competition": "第97回箱根駅伝",
+    "event": "1区 21.3km",
+    "round": "F",
+    "place": 10,
+    "mark": "1:03:31",
+    "city": "東京〜神奈川",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://www.ntv.co.jp/hakone/backnumber/97/team/juntendo.html"
+  },
+  {
+    "date": "2020-11-01",
+    "competition": "第52回全日本大学駅伝",
+    "event": "1区 9.5km",
+    "round": "F",
+    "place": 1,
+    "mark": "27:07",
+    "city": "愛知〜三重",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://daigaku-ekiden.com/datafile/files/2020result.pdf#page=3"
   },
   {
     "date": "2020-10-17",

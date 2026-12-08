@@ -9,7 +9,7 @@
         <div><strong>{{ ekidenCount }}</strong><span>駅伝の出走</span></div>
         <div><strong>{{ firstYear }}–{{ latestYear }}</strong><span>収録期間</span></div>
       </div>
-      <p class="updated">最終確認：2026年11月2日（最新の収録結果：{{ results[0]?.date }}）</p>
+      <p class="updated">最終確認：2026年12月8日（最新の収録結果：{{ results[0]?.date }}）</p>
     </header>
 
     <AdsDisplay slot="6879016191" />

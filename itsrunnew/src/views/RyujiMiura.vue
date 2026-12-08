@@ -9,7 +9,7 @@
         <div><strong>{{ steepleCount }}</strong><span>3000m障害</span></div>
         <div><strong>2020–{{ latestYear }}</strong><span>収録期間</span></div>
       </div>
-      <p class="updated">最終確認：2026年9月20日（2026年シーズンは途中、9月5日までの結果）</p>
+      <p class="updated">最終確認：2026年12月8日（最新の収録結果：{{ results[0]?.date }}）</p>
     </header>
 
     <AdsDisplay slot="6879016191" />
@@ -18,7 +18,7 @@
       <h2>記録の見方</h2>
       <p>予選・決勝、同日の複数種目は別レースです。「地域・記録会」は、大学競技会、ホクレン、記念大会など、競技生活の流れが見える国内大会をまとめています。大会名をクリックすると、確認できるWorld Athleticsの結果ページを開けます。</p>
       <div class="legend">
-        <span class="tag tag-major">五輪・世界大会</span><span class="tag tag-local">地域・記録会</span><span class="tag tag-road">ロード・クロカン</span><span class="tag tag-international">海外主要</span>
+        <span class="tag tag-major">国際選手権</span><span class="tag tag-local">地域・記録会</span><span class="tag tag-road">ロード・クロカン</span><span class="tag tag-international">海外主要</span>
       </div>
     </section>
 
@@ -26,7 +26,7 @@
       <h2>記録を探す</h2>
       <div class="filter-grid">
         <label>年度<select v-model="selectedYear"><option value="all">全年度</option><option v-for="year in years" :key="year" :value="String(year)">{{ year }}年</option></select></label>
-        <label>種類<select v-model="selectedKind"><option value="all">すべて</option><option value="major">五輪・世界大会</option><option value="local">地域・記録会</option><option value="road">ロード・クロカン</option><option value="international">海外主要</option></select></label>
+        <label>種類<select v-model="selectedKind"><option value="all">すべて</option><option value="major">国際選手権</option><option value="local">地域・記録会</option><option value="road">ロード・クロカン</option><option value="international">海外主要</option></select></label>
         <label>大会名・種目<input v-model.trim="query" type="search" placeholder="例：ホクレン、5000、障害"></label>
       </div>
       <p>{{ filteredResults.length }}件を表示</p>
@@ -86,12 +86,13 @@ type Race = {
   indoor?: boolean;
   competitionId?: number;
   category?: string;
+  sourceUrl?: string;
 };
 
 const results = (rawResults as Race[]).map((race, index) => ({
   ...race,
   id: `${race.date}-${race.event}-${index}`,
-  sourceUrl: race.competitionId ? `https://worldathletics.org/competition/calendar-results/results/${race.competitionId}` : 'https://worldathletics.org/athletes/_/14860379',
+  sourceUrl: race.sourceUrl ?? (race.competitionId ? `https://worldathletics.org/competition/calendar-results/results/${race.competitionId}` : 'https://worldathletics.org/athletes/_/14860379'),
 })).sort((a, b) => b.date.localeCompare(a.date));
 
 const selectedYear = ref('all');
@@ -101,7 +102,7 @@ const years = [...new Set(results.map(race => Number(race.date.slice(0, 4))))].s
 const latestYear = years[0];
 const steepleCount = results.filter(race => race.event === '3KSC').length;
 
-const isMajor = (race: Race) => race.category === 'OW' || race.category === 'GL' || /Olympic|World Athletics Championships|Asian Cross Country Championships/.test(race.competition);
+const isMajor = (race: Race) => race.category === 'OW' || race.category === 'GL' || /Olympic|World Athletics Championships|Asian Cross Country Championships|アジア競技大会/.test(race.competition);
 const isRoad = (race: Race) => race.event === 'HMAR' || race.event === '10MR' || race.event === 'XSE' || /Road|Cross Country|Ekiden|駅伝/.test(race.competition);
 const isLocal = (race: Race) => !isMajor(race) && !isRoad(race) && race.country === 'JPN' && ['C', 'D', 'E', 'F'].includes(race.category ?? 'F');
 const isInternational = (race: Race) => race.country !== 'JPN' && !isMajor(race);
@@ -119,13 +120,13 @@ function eventLabel(race: Race) {
   return labels[race.event] ?? `${race.event}${/^\d+$/.test(race.event) ? 'm' : ''}`;
 }
 function roundLabel(round?: string) { if (!round || round === 'F' || /^F\d+$/.test(round)) return ''; if (round.startsWith('H')) return `予選 ${round}`; if (round.startsWith('SF')) return `準決勝 ${round}`; return round; }
-function placeLabel(race: Race) { return race.place ? `${race.place}位` : '—'; }
+function placeLabel(race: Race) { return race.place ? `${/^\d+区 /.test(race.event) ? '区間' : ''}${race.place}位` : '—'; }
 function locationLabel(race: Race) { return [race.city, race.country && race.country !== 'JPN' ? race.country : ''].filter(Boolean).join(' / '); }
 function tagsFor(race: Race) {
   const tags: Array<{ key: string; label: string }> = [];
-  if (isMajor(race)) tags.push({ key: 'major', label: '世界大会' });
+  if (isMajor(race)) tags.push({ key: 'major', label: '国際選手権' });
   if (isLocal(race)) tags.push({ key: 'local', label: '地域・記録会' });
-  if (isRoad(race)) tags.push({ key: 'road', label: race.event === 'XSE' ? 'クロカン' : 'ロード' });
+  if (isRoad(race)) tags.push({ key: 'road', label: /^\d+区 /.test(race.event) ? '駅伝' : race.event === 'XSE' ? 'クロカン' : 'ロード' });
   if (!tags.length) tags.push({ key: isInternational(race) ? 'international' : 'domestic', label: isInternational(race) ? '海外主要' : '国内主要' });
   return tags;
 }

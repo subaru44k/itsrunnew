@@ -620,6 +620,42 @@
         "rank": 1,
         "team": "鏡石中学校"
       }
+    },
+    {
+      "date": "2021-11-21",
+      "competition": "第33回市町村対抗福島県縦断駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "17:59",
+      "venue": "白河市〜福島市",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://gold.jaic.org/fukushima/kekka/2021/1121/20211121-r.pdf#page=4",
+      "ekiden": {
+        "section": 3,
+        "distanceKm": 5.8,
+        "rank": 5,
+        "team": "鏡石町"
+      }
+    },
+    {
+      "date": "2020-11-15",
+      "competition": "第32回市町村対抗福島県縦断駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "9:40",
+      "venue": "郡山市",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://gold.jaic.org/fukushima/kekka/2020/1115/rel001.html",
+      "ekiden": {
+        "section": 2,
+        "distanceKm": 3,
+        "rank": 5,
+        "team": "鏡石町"
+      }
     }
   ],
   "haruki-niizuma": [

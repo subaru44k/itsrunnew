@@ -766,5 +766,893 @@
         "notes": "公式大会ページからタイムテーブル→男子1500m予選。結果表示はPOST id=zha12023002@1@0@0@A1150@5、select_game_num=zha12023002。原本hashは公開結果応答HTML。選手氏名・学年・所属・組を照合。"
       }
     ]
+  },
+  {
+    "sourceId": "archive-dec26-2917a70d1741",
+    "url": "https://gold.jaic.org/fukushima/kekka/2022/0818/rel129.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "2917a70d1741c900b9b624e432b8473c255d1cb15e18e972a7f3db5d166a3a63",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2022-08-19",
+        "event": "3000 Metres",
+        "round": "F",
+        "mark": "8:18.49",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "鏡石中、bib 702。"
+      },
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2022-08-19",
+        "event": "3000 Metres",
+        "round": "F",
+        "mark": "8:20.60",
+        "place": "2",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "平岡中、bib 2830。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-021fa9823362",
+    "url": "https://gold.jaic.org/fukushima/kekka/2022/0818/rel034.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "021fa9823362b8b0f32eb5677585740c2106f1520f370f66c88748884fea05ef",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2022-08-18",
+        "event": "3000 Metres",
+        "round": "H4",
+        "mark": "8:38.47",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "鏡石中、bib 702。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-ad849675a07a",
+    "url": "https://gold.jaic.org/fukushima/kekka/2022/0705/rel120.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "ad849675a07a696a71b790da2df3bd8461abacea1d0008e051e9367e18d5fa9a",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2022-07-07",
+        "event": "3000 Metres",
+        "round": "F",
+        "mark": "8:21.12",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "鏡石中、bib 2409。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-f00eae3a7427",
+    "url": "https://gold.jaic.org/fukushima/kekka/2022/0705/rel029.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "f00eae3a7427760f700977188368ee64f910cbacd9a81d4e1de1d3deb94f3605",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2022-07-06",
+        "event": "3000 Metres",
+        "round": "H1",
+        "mark": "8:36.72",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "鏡石中、bib 2409。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-b1a4ee6280ed",
+    "url": "https://gold.jaic.org/fukushima/kekka/2022/0726/rel109.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "b1a4ee6280ed9fe2a3c4d667cc6c6499c044f373afe714e465c32575619e0a1a",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2022-07-28",
+        "event": "1500 Metres",
+        "round": "F",
+        "mark": "3:56.24",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "鏡石中、bib 3009。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-fe502456ad2e",
+    "url": "https://gold.jaic.org/fukushima/kekka/2022/0726/rel083.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "fe502456ad2e16321b81690fc5a44a85e03b267686f76414b00e243beed2e2a2",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2022-07-26",
+        "event": "1500 Metres",
+        "round": "H1",
+        "mark": "4:10.61",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "鏡石中、bib 3009。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-0ca115986d03",
+    "url": "https://gold.jaic.org/fukushima/kekka/2021/0724/rel088.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "0ca115986d034636883ba89f3c6c6459387c3b7ffec129f7034c9e8b467ef665",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2021-07-25",
+        "event": "3000 Metres",
+        "round": "F",
+        "mark": "9:08.92",
+        "place": "5",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "鏡石中、bib 3013。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-cb9123bf7780",
+    "url": "https://gold.jaic.org/fukushima/kekka/2021/0724/rel058.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "cb9123bf7780f964898b6737f95858594540a15b8a2d93b55706cf275e099609",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2021-07-24",
+        "event": "3000 Metres",
+        "round": "H1",
+        "mark": "9:12.42",
+        "place": "4",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "鏡石中、bib 3013。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-1930dea6479c",
+    "url": "https://gold.jaic.org/fukushima/kekka/2022/0818/rel032.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "1930dea6479ca6567938506df900b9ec95d0754fff6ce9cec4842a68336a13ac",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2022-08-18",
+        "event": "3000 Metres",
+        "round": "H2",
+        "mark": "8:41.32",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "平岡中、bib 2830。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-b794bf196f14",
+    "url": "https://www.oaaa.jp/cyutairen/img/220807-08_Kinki_result.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "b794bf196f144111fcba96c8fb7877a53b26508db96da6e07e4da7e0c4598b4e",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2022-08-08",
+        "event": "1500 Metres",
+        "round": "F",
+        "mark": "3:55.32",
+        "place": "1",
+        "page": 12,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-faea06e6002d",
+    "url": "http://www.haaa.jp/~tyuu/28hyogo/taikai/jouhou/R4nendo_2022/6%20soutai/ken_soutai/result/2022_ken_soutai_result_pro.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "faea06e6002d67dc6a7c28bc5d9606f4998fc30bc8a89f4c12466848e2d656a5",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2022-07-26",
+        "event": "1500 Metres",
+        "round": "F",
+        "mark": "3:57.33",
+        "place": "2",
+        "page": 22,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      },
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2022-07-26",
+        "event": "1500 Metres",
+        "round": "H2",
+        "mark": "4:06.81",
+        "place": "1",
+        "page": 21,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-301b18e285b7",
+    "url": "http://www.haaa.jp/~tyuu/28hyogo/taikai/jouhou/R4nendo_2022/5%20tsuushin/result/20220702_ken_tuushin_top8.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "301b18e285b7e56dc79a69f83fed63213356175d4a25549aace78414c2444bfd",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2022-07-02",
+        "event": "1500 Metres",
+        "round": "F",
+        "mark": "4:02.17",
+        "place": "2",
+        "page": 1,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      },
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2022-07-03",
+        "event": "3000 Metres",
+        "round": "F",
+        "mark": "8:38.27",
+        "place": "1",
+        "page": 1,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-37587214d206",
+    "url": "https://jaaf-tottori.com/cms/wp-content/uploads/2025/04/20250419%E6%9D%B1%E9%83%A8%E5%9C%9F%E6%9B%9C%E8%A8%98%E9%8C%B2%E4%BC%9A%E2%91%A0.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "37587214d2066e316df96f6c530ba1890a951d862b86f1a0f3868b0dcbf7a02d",
+    "records": [
+      {
+        "athlete": "ojiro-honda",
+        "date": "2025-04-19",
+        "event": "800 Metres",
+        "round": "F7",
+        "mark": "1:54.75",
+        "place": "1",
+        "page": 6,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      },
+      {
+        "athlete": "ojiro-honda",
+        "date": "2025-04-19",
+        "event": "1500 Metres",
+        "round": "F4",
+        "mark": "3:56.94",
+        "place": "1",
+        "page": 7,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-b7eb1cefc244",
+    "url": "https://jaaf-tottori.com/cms/wp-content/uploads/2025/05/20250504tottorikensen_result.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "b7eb1cefc2443b6b1416eafe7ef02cc14eeeaa7fc237ff659a85d4efef4d83d4",
+    "records": [
+      {
+        "athlete": "ojiro-honda",
+        "date": "2025-05-03",
+        "event": "1500 Metres",
+        "round": "F",
+        "mark": "3:48.64",
+        "place": "1",
+        "page": 12,
+        "section": null,
+        "sectionRank": null,
+        "notes": "大会新。"
+      },
+      {
+        "athlete": "ojiro-honda",
+        "date": "2025-05-03",
+        "event": "1500 Metres",
+        "round": "H3",
+        "mark": "4:12.09",
+        "place": "1",
+        "page": 11,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      },
+      {
+        "athlete": "ojiro-honda",
+        "date": "2025-05-04",
+        "event": "5000 Metres",
+        "round": "F2",
+        "mark": "DNS",
+        "place": "",
+        "page": 13,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-f744d569a832",
+    "url": "https://jaaf-tottori.com/cms/wp-content/uploads/2025/06/20250607results_tottori.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "f744d569a832edc28a1cbde6792e40b5fb66844031f7741e408a11d138cc657c",
+    "records": [
+      {
+        "athlete": "ojiro-honda",
+        "date": "2025-06-08",
+        "event": "1500 Metres",
+        "round": "F",
+        "mark": "3:50.92",
+        "place": "1",
+        "page": 7,
+        "section": null,
+        "sectionRank": null,
+        "notes": "大会新。タイムレースの組別と総合は1件。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-23681e56dc33",
+    "url": "https://www.go-tokai-ekiden.com/file/239_result.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "23681e56dc339989569664d10ef028a2dedabd3ba4fad48195c1ca3bbb5962e8",
+    "records": [
+      {
+        "athlete": "ojiro-honda",
+        "date": "2025-07-13",
+        "event": "1500 Metres",
+        "round": "F13",
+        "mark": "3:43.23",
+        "place": "1",
+        "page": 7,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      },
+      {
+        "athlete": "ojiro-honda",
+        "date": "2025-07-12",
+        "event": "3000 Metres",
+        "round": "F6",
+        "mark": "8:05.51",
+        "place": "1",
+        "page": 10,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-4cf51f4ed7b5",
+    "url": "http://www.haaa.jp/2024/field/web/rel034.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "4cf51f4ed7b589bb9867ecfc6b1c61fc63b360f99f9f931edfbeb4788d01c942",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2025-03-08",
+        "event": "5000 Metres",
+        "round": "F1",
+        "mark": "14:14.49",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "西脇工、bib 2924。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-570ec16b4842",
+    "url": "http://www.haaa.jp/~koukou/touban/2025/tikubetsu/html/rel100.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "570ec16b4842bf3846fd3285fe6d884168341602e8a994016a42631216e2a89d",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2025-04-05",
+        "event": "1500 Metres",
+        "round": "F",
+        "mark": "3:53.24",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "西脇工、bib 2924。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-99959bf62f3b",
+    "url": "http://www.haaa.jp/~koukou/touban/2025/IH/html/rel036.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "99959bf62f3b67c7d24f4fcf4142bd7758b280b5628a984045b06d5c0efb5fcf",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2025-05-10",
+        "event": "1500 Metres",
+        "round": "H3",
+        "mark": "3:56.68",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "西脇工、bib 2924。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-082c6bc693f7",
+    "url": "http://www.haaa.jp/~koukou/touban/2025/IH/html/rel127.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "082c6bc693f794c4b7e38f9b2d4152364fd43585041e9e5e42dfcdcab1946cdb",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2025-05-10",
+        "event": "1500 Metres",
+        "round": "F",
+        "mark": "3:49.89",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "西脇工、bib 2924。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-208fac82454b",
+    "url": "http://www.haaa.jp/~koukou/touban/2025/IH/html/rel039.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "208fac82454b2a84bce37f7468e6c6e40ec2704ada813043128d1648f5e12110",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2025-05-11",
+        "event": "5000 Metres",
+        "round": "F2",
+        "mark": "DNS",
+        "place": "",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "西脇工、bib 2924。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-23f14082767d",
+    "url": "http://www.haaa.jp/~koukou/touban/2024/IH/html/rel161.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "23f14082767d38978fd79efab6fd655089bb39bbb37b8d1a284e267b5af2bf9f",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2024-05-12",
+        "event": "5000 Metres",
+        "round": "F2",
+        "mark": "14:49.46",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "西脇工、bib 2924。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-84357b2b1651",
+    "url": "http://www.haaa.jp/~koukou/touban/2024/tikubetsu/html/rel090.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "84357b2b165117664c090f84addb64a7f09c4b6cd779ea2d932581f8d3239efb",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2024-04-06",
+        "event": "1500 Metres",
+        "round": "F",
+        "mark": "3:54.71",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "西脇工、bib 2924。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-f715c312733a",
+    "url": "http://www.haaa.jp/~koukou/touban/2023/IH/html/rel081.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "f715c312733ad4075f66dd079946077889b23cc6dbeb271bda9271df21789a2f",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2023-05-13",
+        "event": "1500 Metres",
+        "round": "H4",
+        "mark": "4:09.92",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "西脇工、bib 2924。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-2449bc8f430e",
+    "url": "http://www.haaa.jp/~koukou/touban/2023/IH/html/rel127.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "2449bc8f430e266892fe1c8b3dcc37ad9048f390dab1d82e83e97aaf158f0e93",
+    "records": [
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2023-05-13",
+        "event": "1500 Metres",
+        "round": "F",
+        "mark": "4:02.86",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "西脇工、bib 2924。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-a3e03d6f1597",
+    "url": "https://www.f-ctr.com/sub/pdf/2022touhokurikujyou_f-2210.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "a3e03d6f1597a10efdb638bac51fdbdcb9edd683d9f5bbc61cfc1837e71fb061",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2022-08-10",
+        "event": "3000 Metres",
+        "round": "F",
+        "mark": "8:15.04",
+        "place": "1",
+        "page": 1,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-964c55a9bca6",
+    "url": "https://gold.jaic.org/fukushima/kekka/2022/0726/rel092.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "964c55a9bca6780474081aaf877cf7468bcf4104d1b6738d795ccb1e5334c0c7",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2022-07-26",
+        "event": "3000 Metres",
+        "round": "H1",
+        "mark": "DNS",
+        "place": "",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-78e4a4aaf487",
+    "url": "https://gold.jaic.org/fukushima/kekka/2022/0604/rel038.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "78e4a4aaf487f85ac477a39f5ce8a8e0934327cdd344c11e9710cc904807ea83",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2022-06-04",
+        "event": "3000 Metres",
+        "round": "F3",
+        "mark": "8:24.81",
+        "place": "1",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-2a5d63ea86e4",
+    "url": "https://gold.jaic.org/fukushima/kekka/2022/20220403-r.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "2a5d63ea86e40791dc697d7fdc16e40f67fc367af7e31be66d898475d3a051e3",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2022-04-03",
+        "event": "1500 Metres",
+        "round": "F10",
+        "mark": "4:04.13",
+        "place": "1",
+        "page": 9,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-19be625b3f8d",
+    "url": "https://gold.jaic.org/fukushima/kekka/2021/20211127-r.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "19be625b3f8dd89ab5af4b91419356abd494ee765453c274069dc10c05e435c6",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2021-11-27",
+        "event": "3000 Metres",
+        "round": "F2",
+        "mark": "8:44.77",
+        "place": "2",
+        "page": 5,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-d54e59c998bc",
+    "url": "https://gold.jaic.org/fukushima/kekka/2022/2022-LD3-r.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "d54e59c998bc386e81604449d278ea4d4f8818e886aded1f26ffa8e6f270471a",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2022-11-26",
+        "event": "5000 Metres",
+        "round": "H3",
+        "mark": "DNS",
+        "place": "",
+        "page": 6,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-2d484aa412f4",
+    "url": "https://www.pref.saga.lg.jp/saga2024/5NS24/prefecture_40_010.html",
+    "verifiedAt": "2026-12-08",
+    "sha256": "2d484aa412f45e6e0fcbe249ad25cbc0cf1b737bdd229655827d3c58a7033566",
+    "records": [
+      {
+        "athlete": "ojiro-honda",
+        "date": "2024-10-14",
+        "event": "5000 Metres",
+        "round": "F",
+        "mark": "DNS",
+        "place": "",
+        "page": null,
+        "section": null,
+        "sectionRank": null,
+        "notes": "福岡・大牟田高。公式の「欠場」をDNSで表記。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-4e7e5bebcb4a",
+    "url": "https://jaaf-nagasaki.net/result/2024/24420304/results.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "4e7e5bebcb4ab508f34520f38734573ef6775a5ca3a61184b2fc75667b8403d0",
+    "records": [
+      {
+        "athlete": "ojiro-honda",
+        "date": "2024-06-23",
+        "event": "5000 Metres",
+        "round": "F7",
+        "mark": "14:03.45",
+        "place": "1",
+        "page": 10,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-6b9be2c79cb7",
+    "url": "https://jaaf-nagasaki.net/result/2023/23420306/results.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "6b9be2c79cb7b64b485f1f4f90f7a470222359c1eddc2ac0ae045fb537823e43",
+    "records": [
+      {
+        "athlete": "ojiro-honda",
+        "date": "2023-09-17",
+        "event": "3000 Metres",
+        "round": "F7",
+        "mark": "8:15.01",
+        "place": "3",
+        "page": 5,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-1ac2693226aa",
+    "url": "https://www.fukuriku.com/cms/wp-content/uploads/2023/06/20230603%E5%8C%97%E4%B9%9D%E5%B7%9E%E5%B8%82%E6%B0%91%E9%81%B8%E6%89%8B%E6%A8%A9%E9%9E%98.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "1ac2693226aa9a98f3615906826710b64b09e58ac2c0f23300f4fa2542a0ea73",
+    "records": [
+      {
+        "athlete": "ojiro-honda",
+        "date": "2023-06-03",
+        "event": "5000 Metres",
+        "round": "F6",
+        "mark": "15:23.01",
+        "place": "19",
+        "page": 11,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-636dcee9469b",
+    "url": "https://jaaf-tottori.com/cms/wp-content/uploads/2026/02/2025rank_kokokai.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "636dcee9469b6d68f275ca8b073f70192d8cf057c6b7fb3f77ac2bbcd5716753",
+    "records": [
+      {
+        "athlete": "ojiro-honda",
+        "date": "2025-09-20",
+        "event": "5000 Metres",
+        "round": "",
+        "mark": "13:43.59",
+        "place": "",
+        "page": 8,
+        "section": null,
+        "sectionRank": null,
+        "notes": "連盟公表記録で日付・大会・タイムを確認。順位欄はシーズンランキングのため、本大会の組・順位は未掲載。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-d18b9886d395",
+    "url": "https://gold.jaic.org/fukushima/kekka/2021/20210705-rV2.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "d18b9886d395e02de4eefbbeb36145129ca0dfb5f301aa55f5ee04906e51b81a",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2021-07-06",
+        "event": "3000 Metres",
+        "round": "H2",
+        "mark": "9:22.54",
+        "place": "2",
+        "page": 26,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      },
+      {
+        "athlete": "yota-mashiko",
+        "date": "2021-07-07",
+        "event": "3000 Metres",
+        "round": "F",
+        "mark": "9:01.50",
+        "place": "5",
+        "page": 26,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-4b3cf94107a7",
+    "url": "https://gold.jaic.org/fukushima/kekka/2021/20210606-r.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "4b3cf94107a7de8f749a52e9d0897a7ea9b3d6bae7f68d94ee4085cd38545363",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2021-06-06",
+        "event": "3000 Metres",
+        "round": "F2",
+        "mark": "9:18.07",
+        "place": "5",
+        "page": 5,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-f1b8b6655adb",
+    "url": "https://gold.jaic.org/fukushima/kekka/2021/20210404-r.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "f1b8b6655adb58cc22d6eadfb1c93b03695534b6df97aee2b210cc1ea865e3be",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2021-04-04",
+        "event": "1500 Metres",
+        "round": "F6",
+        "mark": "4:26.46",
+        "place": "5",
+        "page": 5,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      },
+      {
+        "athlete": "yota-mashiko",
+        "date": "2021-04-04",
+        "event": "3000 Metres",
+        "round": "F2",
+        "mark": "9:25.64",
+        "place": "8",
+        "page": 8,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
   }
 ]

@@ -3,6 +3,8 @@ export async function verifyArchives(page, baseUrl) {
     await page.goto(`${baseUrl}/nozomiantena/index`, { waitUntil: 'domcontentloaded' });
     await page.getByText('4:06.14', { exact: true }).waitFor();
     await page.getByText('32:41.54', { exact: true }).waitFor();
+    await page.getByText('30:38.82', { exact: true }).waitFor();
+    await page.getByText('15:11.65', { exact: true }).waitFor();
     await page.getByRole('link', { name: '2020', exact: true }).first().click();
     await page.waitForFunction(() => {
       const target = document.getElementById('2020');
@@ -12,6 +14,11 @@ export async function verifyArchives(page, baseUrl) {
 
     await page.goto(`${baseUrl}/ryuji-miura/index`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: '三浦龍司選手の記録集', exact: true }).waitFor();
+    await page.getByText('8:17.36', { exact: true }).waitFor();
+    const championship = page.locator('tbody tr').filter({ has: page.getByText('28:05.49', { exact: true }) });
+    await championship.getByText('10位', { exact: true }).waitFor();
+    if (!(await championship.getByRole('link').getAttribute('href')).endsWith('2031-7.pdf#page=3')) throw new Error('Miura: incorrect official final source');
+    await page.locator('tbody tr').filter({ hasText: '第100回箱根駅伝' }).getByText('区間10位', { exact: true }).waitFor();
     await page.getByRole('link', { name: '2020', exact: true }).first().click();
     await page.waitForFunction(() => {
       const target = document.getElementById('2020');
@@ -21,11 +28,13 @@ export async function verifyArchives(page, baseUrl) {
 
     for (const [slug, name, firstYear] of [
       ['ojiro-honda', '本田桜二郎', '2022'],
-      ['yota-mashiko', '増子陽太', '2022'],
+      ['yota-mashiko', '増子陽太', '2021'],
       ['haruki-niizuma', '新妻遼己', '2021'],
     ]) {
       await page.goto(`${baseUrl}/${slug}/index`, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: `${name}選手の記録集`, exact: true }).waitFor();
+      const addedMarks = { 'ojiro-honda': '3:43.23', 'yota-mashiko': '8:18.49', 'haruki-niizuma': '8:20.60' };
+      await page.locator('tbody').getByText(addedMarks[slug], { exact: true }).waitFor();
       if ((await page.locator('link[rel="canonical"]').getAttribute('href')) !== `https://itsrun.info/${slug}/index`) throw new Error(`${slug}: incorrect canonical`);
       await page.getByRole('link', { name: firstYear, exact: true }).click();
       await page.waitForFunction(year => {

@@ -9,7 +9,7 @@
         <div><strong>{{ localCount }}</strong><span>国内小規模・地域大会</span></div>
         <div><strong>2020–{{ latestYear }}</strong><span>収録期間</span></div>
       </div>
-      <p class="updated">最終確認：2026年9月27日（2026年シーズンは途中、9月26日までの結果）</p>
+      <p class="updated">最終確認：2026年12月8日（最新の収録結果：{{ results[0]?.date }}）</p>
     </header>
 
     <AdsDisplay slot="6879016191" />
@@ -77,6 +77,7 @@ import rawResults from '@/data/nozomi-results.json';
 type Race = { id?: string; date: string; competition: string; event: string; round?: string; place?: number | null; mark?: string; city?: string; country?: string; indoor?: boolean; competitionId?: number; category?: string; kind?: 'major'|'local'|'road'|'special'; role?: 'pacer'|'guest'|'relay'; note?: string; sourceUrl?: string };
 
 const extras: Race[] = [
+  { date:'2026-11-22',competition:'クイーンズ駅伝 in 宮城',event:'3区 10.6km',place:2,mark:'34:27',city:'宮城',country:'JPN',kind:'road',role:'relay',note:'豊田自動織機・区間2位、チーム3位',sourceUrl:'https://gold.jaic.org/jaic/res2026/queenseki/pcsp/rel001.html' },
   { date:'2026-09-26',competition:'愛知・名古屋2026アジア競技大会',event:'1500',place:3,mark:'4:06.14',city:'名古屋',country:'JPN',kind:'major',note:'銅メダル',sourceUrl:'https://www.jaaf.or.jp/asian-games/2026/news/article/24151/' },
   { date:'2026-09-24',competition:'愛知・名古屋2026アジア競技大会',event:'10000',place:2,mark:'32:41.54',city:'名古屋',country:'JPN',kind:'major',note:'銀メダル',sourceUrl:'https://www.jaaf.or.jp/asian-games/2026/news/article/24151/' },
   { date:'2026-09-13',competition:'74th All Japan Corporate Teams Athletics Championships',event:'800',place:1,mark:'2:02.18',city:'京都',country:'JPN',kind:'local',note:'大会新記録',sourceUrl:'https://gold.jaic.org/jaic/member/kyoto/zenjitsu2026/rel150.html' },

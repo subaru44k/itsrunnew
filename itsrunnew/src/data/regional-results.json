@@ -196,6 +196,32 @@
       "regionalSourceId": "archive-dec26-4e7e5bebcb4a"
     },
     {
+      "date": "2024-05-19",
+      "competition": "大牟田U18記録会",
+      "event": "400 Metres",
+      "round": "F",
+      "place": "4",
+      "mark": "54.04",
+      "venue": "大牟田市御大典記念グラウンド",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.fukuriku.com/cms/wp-content/uploads/2024/08/20240519%EF%BC%B5%EF%BC%91%EF%BC%98%E8%A8%98%E9%8C%B2%E4%BC%9A.pdf#page=2",
+      "regionalSourceId": "archive-dec26-bbaecac9f106"
+    },
+    {
+      "date": "2024-05-19",
+      "competition": "大牟田U18記録会",
+      "event": "1500 Metres",
+      "round": "F",
+      "place": "2",
+      "mark": "3:55.27",
+      "venue": "大牟田市御大典記念グラウンド",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.fukuriku.com/cms/wp-content/uploads/2024/08/20240519%EF%BC%B5%EF%BC%91%EF%BC%98%E8%A8%98%E9%8C%B2%E4%BC%9A.pdf#page=2",
+      "regionalSourceId": "archive-dec26-bbaecac9f106"
+    },
+    {
       "date": "2024-05-10",
       "competition": "全国高校陸上福岡県南部ブロック予選会",
       "event": "1500 Metres",
@@ -324,6 +350,19 @@
       "indoor": false,
       "sourceUrl": "https://www.fukuriku.com/cms/wp-content/uploads/2023/04/20230429納戸記念陸上久.pdf#page=1",
       "regionalSourceId": "fk23-27"
+    },
+    {
+      "date": "2022-06-02",
+      "competition": "第74回大牟田市中学陸上",
+      "event": "3000 Metres",
+      "round": "F1",
+      "place": "1",
+      "mark": "9:46.91",
+      "venue": "大牟田市御大典記念グラウンド",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.fukuriku.com/cms/wp-content/uploads/2022/06/20220602%E5%A4%A7%E7%89%9F%E7%94%B0%E5%B8%82%E4%B8%AD%E5%AD%A6%E5%BE%A1.pdf#page=6",
+      "regionalSourceId": "archive-dec26-0051becfa45c"
     }
   ],
   "yota-mashiko": [
@@ -547,6 +586,19 @@
       "indoor": false,
       "sourceUrl": "https://gold.jaic.org/fukushima/kekka/2021/20211127-r.pdf#page=5",
       "regionalSourceId": "archive-dec26-19be625b3f8d"
+    },
+    {
+      "date": "2021-10-10",
+      "competition": "福島民報杯2021福島県中学校新人陸上競技大会",
+      "event": "3000 Metres",
+      "round": "F",
+      "place": "2",
+      "mark": "9:37.64",
+      "venue": "郡山ヒロセ開成山陸上競技場",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://gold.jaic.org/fukushima/kekka/2021/20211009-r.pdf#page=8",
+      "regionalSourceId": "archive-dec26-de1c5c7d5d08"
     },
     {
       "date": "2021-07-25",

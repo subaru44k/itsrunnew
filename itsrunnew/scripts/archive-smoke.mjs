@@ -28,7 +28,7 @@ export async function verifyArchives(page, baseUrl) {
 
     for (const [slug, name, firstYear] of [
       ['ojiro-honda', '本田桜二郎', '2022'],
-      ['yota-mashiko', '増子陽太', '2021'],
+      ['yota-mashiko', '増子陽太', '2020'],
       ['haruki-niizuma', '新妻遼己', '2021'],
     ]) {
       await page.goto(`${baseUrl}/${slug}/index`, { waitUntil: 'domcontentloaded' });

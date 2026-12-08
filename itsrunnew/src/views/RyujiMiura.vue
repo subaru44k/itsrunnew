@@ -18,7 +18,7 @@
       <h2>記録の見方</h2>
       <p>予選・決勝、同日の複数種目は別レースです。「地域・記録会」は、大学競技会、ホクレン、記念大会など、競技生活の流れが見える国内大会をまとめています。大会名をクリックすると、確認できるWorld Athleticsの結果ページを開けます。</p>
       <div class="legend">
-        <span class="tag tag-major">五輪・世界大会</span><span class="tag tag-local">地域・記録会</span><span class="tag tag-road">ロード・クロカン</span><span class="tag tag-international">海外主要</span>
+        <span class="tag tag-major">国際選手権</span><span class="tag tag-local">地域・記録会</span><span class="tag tag-road">ロード・クロカン</span><span class="tag tag-international">海外主要</span>
       </div>
     </section>
 
@@ -26,7 +26,7 @@
       <h2>記録を探す</h2>
       <div class="filter-grid">
         <label>年度<select v-model="selectedYear"><option value="all">全年度</option><option v-for="year in years" :key="year" :value="String(year)">{{ year }}年</option></select></label>
-        <label>種類<select v-model="selectedKind"><option value="all">すべて</option><option value="major">五輪・世界大会</option><option value="local">地域・記録会</option><option value="road">ロード・クロカン</option><option value="international">海外主要</option></select></label>
+        <label>種類<select v-model="selectedKind"><option value="all">すべて</option><option value="major">国際選手権</option><option value="local">地域・記録会</option><option value="road">ロード・クロカン</option><option value="international">海外主要</option></select></label>
         <label>大会名・種目<input v-model.trim="query" type="search" placeholder="例：ホクレン、5000、障害"></label>
       </div>
       <p>{{ filteredResults.length }}件を表示</p>

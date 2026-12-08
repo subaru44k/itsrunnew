@@ -1654,5 +1654,77 @@
         "notes": ""
       }
     ]
+  },
+  {
+    "sourceId": "archive-dec26-bbaecac9f106",
+    "url": "https://www.fukuriku.com/cms/wp-content/uploads/2024/08/20240519%EF%BC%B5%EF%BC%91%EF%BC%98%E8%A8%98%E9%8C%B2%E4%BC%9A.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "bbaecac9f106a685c90ce0aee519199966e3432553c18582f5c269e940054b9a",
+    "records": [
+      {
+        "athlete": "ojiro-honda",
+        "date": "2024-05-19",
+        "event": "400 Metres",
+        "round": "F",
+        "mark": "54.04",
+        "place": "4",
+        "page": 2,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      },
+      {
+        "athlete": "ojiro-honda",
+        "date": "2024-05-19",
+        "event": "1500 Metres",
+        "round": "F",
+        "mark": "3:55.27",
+        "place": "2",
+        "page": 2,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-0051becfa45c",
+    "url": "https://www.fukuriku.com/cms/wp-content/uploads/2022/06/20220602%E5%A4%A7%E7%89%9F%E7%94%B0%E5%B8%82%E4%B8%AD%E5%AD%A6%E5%BE%A1.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "0051becfa45c908eb2375524c08b0b3ec8c53b496c749e0dd51453b2996b4c21",
+    "records": [
+      {
+        "athlete": "ojiro-honda",
+        "date": "2022-06-02",
+        "event": "3000 Metres",
+        "round": "F1",
+        "mark": "9:46.91",
+        "place": "1",
+        "page": 6,
+        "section": null,
+        "sectionRank": null,
+        "notes": "宅峰中3年。"
+      }
+    ]
+  },
+  {
+    "sourceId": "archive-dec26-de1c5c7d5d08",
+    "url": "https://gold.jaic.org/fukushima/kekka/2021/20211009-r.pdf",
+    "verifiedAt": "2026-12-08",
+    "sha256": "de1c5c7d5d0870671a1a8c6265cf0de18f74c07d5ad656c23fb7d473de7f74ad",
+    "records": [
+      {
+        "athlete": "yota-mashiko",
+        "date": "2021-10-10",
+        "event": "3000 Metres",
+        "round": "F",
+        "mark": "9:37.64",
+        "place": "2",
+        "page": 8,
+        "section": null,
+        "sectionRank": null,
+        "notes": ""
+      }
+    ]
   }
 ]

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "reviewedAt": "2026-12-07",
+  "reviewedAt": "2026-12-08",
   "courses": [
     {
       "id": "wako-jurin-jogging",
@@ -376,8 +376,20 @@
           "note": "10/12昆虫標本づくり。研修室と園内敷地での少人数催事で、コース占有・閉鎖の告知なし。"
         },
         "https://www.parks.or.jp/koshigaya/important/009/009075.html": {
-          "hash": "689b8b2deb1c97d1777f311433e7a75f3a224534a2c85d66539a4361dfa58d65",
-          "note": "ソフトボール場解体・仮設事務所工事。車両横断・敷鉄板はサイクリングコース。添付図の閉鎖箇所は直線スケートエリアであり、ジョギングコースではない。"
+          "hash": "03f6629888218c0b0e388df3c61b77bf337b461413b454b817593d41396ecdea",
+          "note": "ソフトボール場解体・仮設事務所工事。車両横断・敷鉄板はサイクリングコース。添付2画像の9/2・3・4・7の使用中止は直線スケートエリア。ジョギングコースの利用制限は告知されていない。"
+        },
+        "https://www.parks.or.jp/koshigaya/important/009/009464.html": {
+          "hash": "956b4842a0986f9be4b9cfb811b1ab54775385d6e8a9b07316ba4bda29ad8e5e",
+          "note": "再整備アンケート。添付の画像・PDFとも12/13は回答期限で、コース閉鎖の記載なし。"
+        },
+        "https://www.parks.or.jp/koshigaya/important/009/009473.html": {
+          "hash": "69472396ce44c8f8add73490f51d229d9e56622c94f4b7ac005476c7363cb13e",
+          "note": "共通の告知表示テスト。本文・添付に利用制限の情報なし。"
+        },
+        "https://www.parks.or.jp/koshigaya/important/009/009474.html": {
+          "hash": "b5f29a267a6040d3d35b6e39785eb388606a36803576406935a36d6a8d230e4c",
+          "note": "越谷公園の告知表示テスト。本文・添付に利用制限の情報なし。"
         },
         "https://www.parks.or.jp/koshigaya/important/009/009379.html": {
           "hash": "5fa9a2b3c9272b55a2ce28c2e02d69556b332d0b63332b1397d7d35c24f4979e",

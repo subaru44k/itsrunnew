@@ -24,6 +24,8 @@ export function readHiratsukaTable(packet: AiPacket) {
   if (!text.includes('不可\n大会・保守点検等によりご利用いただけません。') || !text.includes('可\nご利用できます。') || !text.includes('利用の可否については、当日お問い合わせください。') || !text.includes('12時から13時の開放時間帯は無料です。') || !text.includes('スパイクの使用、器具の貸出、シャワー・ロッカー・更衣室の利用はできません。')) return null;
   if (!text.includes('開放しています(陸上競技のみ)。') || !text.includes('共用利用には、以下の事務所で申請手続きが必要です。') || !text.includes('貸し出し器具は、午前・午後ともに利用終了時間の15分前を目安に返却してください。')) return null;
   let body = table.slice(header[0].length);
+  const nextUpdateNotice = '\n※次回更新は2月中旬を予定しています。';
+  if (hasRenovationNotice && body.endsWith(nextUpdateNotice)) body = body.slice(0, -nextUpdateNotice.length);
   // The reviewed correction explicitly labels a cell as unavailable, then
   // repeats that label in the note. Neither a stray marker nor a new note is safe.
   const correctionNote = '\n※不可\nに変更となりました。';
@@ -82,6 +84,18 @@ export function readHiratsukaTable(packet: AiPacket) {
   }
   if (JSON.stringify(months) !== JSON.stringify(header.slice(1).filter(Boolean).map(Number))) return null;
   const rows = new Map<string, AiRow>();
-  for (const date of packet.dates) rows.set(date, parsed.get(date) ?? { id: `hiratsuka-${date}`, date, status: 'unknown', periods: [], conditions: [], evidence: [], unknown_reason: 'outside_published_period' });
+  for (const date of packet.dates) {
+    const id = `hiratsuka-${date}`;
+    if (hasRenovationNotice && date >= '2026-12-14' && date <= '2027-02-19') {
+      rows.set(date, {
+        id, date, status: 'unavailable', periods: [],
+        conditions: ['競技場改修工事のため2026年12月14日〜2027年2月19日は利用不可。工事期間は予定で、変更される場合があります。'],
+        evidence: [{ source: source.name, location: '共用利用予定表 お知らせ', quote_or_symbol: renovationNotice.trim() }],
+        unknown_reason: null,
+      });
+    } else {
+      rows.set(date, parsed.get(date) ?? { id, date, status: 'unknown', periods: [], conditions: [], evidence: [], unknown_reason: 'outside_published_period' });
+    }
+  }
   return { rows, publishedAt, key: `structured-hiratsuka-${digest(source.content)}`, cacheHit: false, usage: null };
 }

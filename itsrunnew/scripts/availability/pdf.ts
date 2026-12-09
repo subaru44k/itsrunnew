@@ -472,20 +472,61 @@ export function parseKanagawaSportsCenterPdf(pdf: ExtractedPdf, date: string): P
     '「〇」が利用可能予定の日時です',
     '陸上競技場',
   ]);
-  const table = pageItems(pdf).filter(item => item.y < 800);
+  const items = pageItems(pdf);
+  const weekdayHeading = items.find(item => compact(item.text) === '曜日');
+  const morningHeading = items.find(item => compact(item.text) === '9時~12時');
+  const afternoonHeading = items.find(item => compact(item.text) === '13時~17時(~18時)');
+  if (!weekdayHeading || !morningHeading || !afternoonHeading ||
+      !(weekdayHeading.x < morningHeading.x && morningHeading.x < afternoonHeading.x) ||
+      Math.abs(weekdayHeading.y - morningHeading.y) > 2 || Math.abs(morningHeading.y - afternoonHeading.y) > 2) {
+    throw new PdfCollectorError('source_changed', 'Kanagawa Sports Center schedule columns changed');
+  }
+  const table = items.filter(item => item.y < Math.min(morningHeading.y, afternoonHeading.y));
   const rows = itemsForDay(table, day, text => {
     const match = /^(\d{1,2})(?:★)?$/.exec(text);
     return match ? Number(match[1]) : null;
-  }, 130);
+  }, weekdayHeading.x - 1);
   if (!rows) throw new PdfCollectorError('source_changed', 'Target date row missing from Kanagawa Sports Center schedule');
+  const weekdayCenter = weekdayHeading.x + weekdayHeading.width / 2;
+  const morningCenter = morningHeading.x + morningHeading.width / 2;
+  const afternoonCenter = afternoonHeading.x + afternoonHeading.width / 2;
+  const divider = (morningCenter + afternoonCenter) / 2;
+  const morning = cellText(rows, (weekdayCenter + morningCenter) / 2, divider);
+  const afternoon = cellText(rows, divider, afternoonCenter + (afternoonCenter - divider));
   const afternoonEnd = (month > 4 && month < 9) || (month === 4 && day >= 15) || (month === 9 && day <= 15) ? '18:00' : '17:00';
+  return kanagawaSportsCenterSlots(morning, afternoon, afternoonEnd);
+}
+
+const kanagawaJanuary2027Url = 'https://www.pref.kanagawa.jp/documents/65520/1gatureiwa9.pdf';
+const kanagawaJanuary2027Hash = 'sha256:692d79040082b268c724c467e240c38f9267d639cef04cc5919b7fb27247b840';
+
+// Full transcription of the raster-only official primary track table. Spaces are blank cells.
+const kanagawaJanuary2027Slots = [
+  '  ', '  ', '  ', '  ', '××', '××', '×〇', // 1–7
+  '〇〇', '××', '××', '××', '  ', '〇〇', '〇〇', // 8–14
+  '×〇', '××', '××', '  ', '〇〇', '〇〇', '〇〇', // 15–21
+  '〇〇', '××', '××', '  ', '〇〇', '〇〇', '〇〇', // 22–28
+  '〇〇', '××', '〇〇', // 29–31
+];
+
+function reviewedKanagawaSportsCenterPdf(url: string, hash: string, date: string): PdfParseResult | null {
+  if (url !== kanagawaJanuary2027Url || hash !== kanagawaJanuary2027Hash || !date.startsWith('2027-01-')) return null;
+  const slots = kanagawaJanuary2027Slots[dateParts(date).day - 1];
+  if (!slots) return null;
+  return {
+    ...kanagawaSportsCenterSlots(slots[0], slots[1], '17:00'),
+    publishedAt: '2026-12-08',
+  };
+}
+
+function kanagawaSportsCenterSlots(morning: string, afternoon: string, afternoonEnd: string): PdfParseResult {
   const slots = [
-    { from: '09:00', to: '12:00', value: cellText(rows, 250, 450) },
-    { from: '13:00', to: afternoonEnd, value: cellText(rows, 500, 700) },
+    { from: '09:00', to: '12:00', value: morning },
+    { from: '13:00', to: afternoonEnd, value: afternoon },
   ];
   const periods = slots.map(slot => {
-    if (/[○〇]/.test(slot.value)) return period(slot.from, slot.to, 'available', ['explicit_individual_or_small_group_availability', 'annual_pass_required_for_individual_use']);
-    if (slot.value.includes('×')) return period(slot.from, slot.to, 'unavailable', ['explicit_schedule_unavailable']);
+    if (/^[○〇]$/.test(slot.value)) return period(slot.from, slot.to, 'available', ['explicit_individual_or_small_group_availability', 'annual_pass_required_for_individual_use']);
+    if (slot.value === '×') return period(slot.from, slot.to, 'unavailable', ['explicit_schedule_unavailable']);
     return period(slot.from, slot.to, 'unknown', ['not_explicitly_published']);
   });
   const status = aggregate(periods);
@@ -689,7 +730,7 @@ export function parseBingoSportsParkPdf(pdf: ExtractedPdf, date: string): PdfPar
 }
 
 export const pdfSourceConfigs: PdfSourceConfig[] = [
-  { trackId: 'nerima-general-sports-park', name: '練馬総合運動場公園 陸上競技場', landingPageUrl: 'https://www.city.nerima.tokyo.jp/shisetsu/koen/undo/nerima.html', discovery: 'latest_pdf_discovery', parser: 'nerima-weekly-slots', parserVersion: '1.4.0' },
+  { trackId: 'nerima-general-sports-park', name: '練馬総合運動場公園 陸上競技場', landingPageUrl: 'https://www.city.nerima.tokyo.jp/shisetsu/koen/undo/nerima.html', discovery: 'latest_pdf_discovery', parser: 'nerima-weekly-slots', parserVersion: '1.5.0' },
   { trackId: 'toda-sports-center-track', name: '戸田市スポーツセンター 陸上競技場', landingPageUrl: 'https://toda-zaidan.org/sportscenter/shisetsu_sc/yoyaku_sc/', discovery: 'monthly_pdf_discovery', parser: 'toda-monthly-events', parserVersion: '1.2.0' },
   { trackId: 'fuchu-citizen-athletic-track', name: '府中市民陸上競技場', landingPageUrl: 'https://www.city.fuchu.tokyo.jp/shisetu/supotu/kyogi/shimin.html', discovery: 'annual_pdf_discovery', parser: 'fuchu-vector-calendar-guard', parserVersion: '1.0.0' },
   { trackId: 'wadabori-park-first-track', name: '和田堀公園 第一競技場', landingPageUrl: 'https://www.tokyo-park.or.jp/park/wadabori/news/index.html', discovery: 'monthly_pdf_discovery', parser: 'wadabori-half-day-first', parserVersion: '1.1.0' },
@@ -698,7 +739,7 @@ export const pdfSourceConfigs: PdfSourceConfig[] = [
   { trackId: 'ageo-athletic-stadium', name: '上尾運動公園 陸上競技場', landingPageUrl: 'https://www.parks.or.jp/saitamasuijo/guide/006/006231.html', discovery: 'monthly_pdf_discovery', parser: 'ageo-individual-use-list', parserVersion: '1.1.0' },
   { trackId: 'hachioji-fujimori-athletic-stadium', name: '東京フットボールセンター八王子富士森競技場', landingPageUrl: 'https://www.city.hachioji.tokyo.jp/life/010/002/003/004/p012068.html', discovery: 'latest_pdf_discovery', parser: 'fujimori-multi-month-matrix', parserVersion: '1.0.0' },
   { trackId: 'kamiyugi-park-athletic-stadium', name: '上柚木公園陸上競技場', landingPageUrl: 'https://kamiyugi-park.jp/facility/athletics-stadium/', discovery: 'latest_pdf_discovery', parser: 'kamiyugi-multi-month-matrix', parserVersion: '1.1.0' },
-  { trackId: 'kanagawa-prefectural-sports-center-track', name: '神奈川県立スポーツセンター陸上競技場', landingPageUrl: 'https://www.pref.kanagawa.jp/docs/ui6/kojineiyou.html', discovery: 'monthly_pdf_discovery', parser: 'kanagawa-sports-center-monthly', parserVersion: '1.0.0' },
+  { trackId: 'kanagawa-prefectural-sports-center-track', name: '神奈川県立スポーツセンター陸上競技場', landingPageUrl: 'https://www.pref.kanagawa.jp/docs/ui6/kojineiyou.html', discovery: 'monthly_pdf_discovery', parser: 'kanagawa-sports-center-monthly', parserVersion: '1.1.0' },
   { trackId: 'expo70-commemorative-stadium', name: '万博記念競技場', landingPageUrl: 'https://www.expo70-park.jp/sports/facility/arena/', discovery: 'monthly_pdf_discovery', parser: 'expo70-individual-use-monthly', parserVersion: '1.0.0' },
   { trackId: 'ichikawa-kohnodai-athletic-stadium', name: '国府台陸上競技場', landingPageUrl: 'https://www.city.ichikawa.lg.jp/page/4185.html', discovery: 'monthly_pdf_discovery', parser: 'ichikawa-kohnodai-monthly-events', parserVersion: '1.2.0' },
   { trackId: 'bingo-sports-park-athletic-stadium', name: 'こざかなくんスポーツパークびんご 陸上競技場', landingPageUrl: 'https://www.bingo-sportspark.com/news.php?c=topics_view&pk=1566461033', discovery: 'monthly_pdf_discovery', parser: 'bingo-individual-use-calendar', parserVersion: '1.0.0' },
@@ -847,7 +888,9 @@ export function createPdfCollector(fetchImpl: FetchLike = fetch, extractImpl: ty
         : config.trackId === 'kamiyugi-park-athletic-stadium'
           ? reviewedKamiyugiPdf(sourceHash, date)
         : config.trackId.startsWith('wadabori-park-')
-          ? reviewedWadaboriPdf(sourceHash, date, config.trackId === 'wadabori-park-first-track' ? 'first' : 'second') : null;
+          ? reviewedWadaboriPdf(sourceHash, date, config.trackId === 'wadabori-park-first-track' ? 'first' : 'second')
+          : config.trackId === 'kanagawa-prefectural-sports-center-track'
+            ? reviewedKanagawaSportsCenterPdf(source.finalUrl, sourceHash, date) : null;
       if (config.trackId.startsWith('wadabori-park-') && /^(2026-12|2027-01)-/.test(date) && !reviewedScan)
         throw new PdfCollectorError('source_changed', 'Wadabori reviewed monthly schedule changed; review required', pdfUrl);
       if (config.trackId === 'ichikawa-kohnodai-athletic-stadium' && !reviewedScan)

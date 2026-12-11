@@ -51,7 +51,7 @@ try {
     await loadedDate;
     await page.locator('.track-hero').waitFor();
     const expectedCount = day.facilities.filter(record => record.status !== 'unavailable' || Date.now() >= Date.parse(record.freshness.expiresAt)).length + candidateCourseCount;
-    await page.waitForFunction(expected => Number(document.querySelector('.track-controls .result-count')?.textContent?.match(/\d+/)?.[0]) === expected, expectedCount);
+    await page.waitForFunction(expected => Number(document.querySelector('.facility-heading > strong, .track-controls .result-count')?.textContent?.match(/\d+/)?.[0]) === expected, expectedCount);
     for (const prefix of ['', '/en']) {
       await page.goto(`${base}${prefix}/tracks/${track}`, { waitUntil: 'domcontentloaded' });
       await page.locator('.facility-schedule[aria-busy="false"]').waitFor();

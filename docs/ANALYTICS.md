@@ -38,7 +38,7 @@ CloudFrontが接続元IPから国を推定し、同一オリジンの `GET /priv
 | `search_origin_select` | 現在地または地図上の地点を距離基準にする | `origin_type`, `selected_date`, `locale` |
 | `search_origin_clear` | 距離基準を解除 | `origin_type`, `selected_date`, `locale` |
 | `show_unavailable_change` | 利用不可表示switchを変更 | `enabled`, `selected_date`, `locale` |
-| `prefecture_toggle` | 都道府県groupを開閉 | `prefecture`, `expanded`, `selected_date`, `locale` |
+| `prefecture_toggle` | 地点指定前の施設一覧で都道府県グループを開閉 | `prefecture`, `expanded`, `selected_date`, `locale` |
 | `no_results` | 選択条件の候補が0件 | `include_unavailable`, `selected_date`, `locale` |
 | `availability_source_click` | 公式予定を開く | `track_id`, `selected_date`, `availability_status`, `locale` |
 | `official_site_click` | 施設公式サイトを開く | `track_id`, `selected_date`, `availability_status`, `locale` |

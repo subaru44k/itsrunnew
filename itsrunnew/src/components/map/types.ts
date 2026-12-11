@@ -21,6 +21,7 @@ export interface TrackMapEngine {
   setView(point: MapPoint, zoom: number, animate?: boolean): void;
   fitBounds(points: MapPoint[], padding: number, maxZoom: number): void;
   getZoom(): number;
+  getCenter(): MapPoint;
   resize(): void;
   remove(): void;
 }

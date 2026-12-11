@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { hasGeneralOpening, trackScheduleHeading, trackSearchMetadata } from '../src/model/track-search-copy.ts';
 
 const root = process.cwd();
 const tracks = JSON.parse(await readFile(resolve(root, 'src/data/tracks.json'), 'utf8'));
@@ -22,10 +23,10 @@ const ODA_TRACK_ID = 'yoyogi-park-athletic-track';
 
 function staticHomeContent(locale) {
   const prefix = locale === 'en' ? '/en' : '';
-  const heading = locale === 'en' ? 'Find a training place near you' : '近くで走れる練習場所を探す';
+  const heading = locale === 'en' ? 'Find a training place near you' : '近くの陸上競技場を探す';
   const description = locale === 'en'
-    ? 'Compare athletic tracks and running courses by location.'
-    : '陸上トラックとランニングコースを、場所から探せます。';
+    ? 'Search for athletic tracks and running courses on the map. Check individual-use dates and hours before you go.'
+    : '陸上トラック・ランニングコースを地図で検索。個人利用の開放日や時間を確認できます。';
   const odaLinkLabel = locale === 'en' ? 'Oda Field closure and facility information' : '織田フィールドの利用情報';
   return `<div id="app"><main data-static-home><h1>${heading}</h1><p>${description}</p><p><a data-oda-discovery href="${prefix}/tracks/${ODA_TRACK_ID}">${odaLinkLabel}</a></p><ul>${courses.map(course => `<li><a href="${prefix}/courses/${course.id}">${escapeHtml(course.name[locale])}</a></li>`).join('')}</ul></main></div>`;
 }
@@ -55,22 +56,23 @@ function staticTrackDetailContent(track, locale) {
     .map(candidate => ({ track: candidate, distance: distanceKm(track.location, candidate.location) }))
     .sort((left, right) => left.distance - right.distance || left.track.id.localeCompare(right.track.id))
     .slice(0, 5);
-  const useHeading = locale === 'en' ? 'Individual-use schedule and confirmation' : '個人利用スケジュール・確認方法';
+  const isOda = track.id === ODA_TRACK_ID;
+  const useHeading = trackScheduleHeading(locale === 'en', hasGeneralOpening(track), 'both');
   const useAnswer = locale === 'en'
     ? 'Confirmed individual-use dates and periods are shown when available. If future dates cannot be confirmed, check the official schedule or contact the facility before visiting. Unconfirmed does not mean unavailable.'
     : '確認できた個人利用予定・時間帯を掲載します。今後の利用可否を確認できない場合は、訪問前に公式の予定や施設の問い合わせ先で確認してください。要確認は利用不可という意味ではありません。';
   const guidance = facilityGuidance[track.id]?.[locale];
   const guidanceContent = guidance ? `<section data-facility-guidance><h2>${locale === 'en' ? 'Before you visit' : '利用前の確認事項'}</h2>${guidance.paragraphs.map(text => `<p>${escapeHtml(text)}</p>`).join('')}<ul>${guidance.links.map(link => `<li><a href="${escapeHtml(link.url)}">${escapeHtml(link.label)}</a></li>`).join('')}</ul><p>${locale === 'en' ? 'Guidance checked' : '案内の確認日'}: ${facilityGuidance[track.id].verifiedAt}</p></section>` : '';
-  const useContent = `<section><h2>${useHeading}</h2><p>${useAnswer}</p>${track.individualUse.note ? `<p>${escapeHtml(track.individualUse.note)}</p>` : ''}<a href="${escapeHtml(track.urls.schedule || track.urls.individualUse || track.urls.official)}">${locale === 'en' ? 'Official schedule / contact information' : '公式の利用予定・問い合わせ先を確認'}</a></section>`;
+  const useUrl = (isOda && track.urls.individualUse) || track.urls.schedule || track.urls.individualUse || track.urls.official;
+  const useContent = `<section><h2>${useHeading}</h2><p>${useAnswer}</p>${track.individualUse.note ? `<p>${escapeHtml(track.individualUse.note)}</p>` : ''}<a href="${escapeHtml(useUrl)}">${locale === 'en' ? 'Official schedule / contact information' : '公式の利用予定・問い合わせ先を確認'}</a></section>`;
   const nearbyLinks = nearby.map(item => `<li><a data-static-nearby-track href="${prefix}/tracks/${escapeHtml(item.track.id)}">${escapeHtml(item.track.name[locale])}</a> <span>${item.distance.toFixed(1)} km</span></li>`).join('');
   const heading = locale === 'en' ? 'Nearby tracks' : '近くのトラック';
   const description = locale === 'en'
     ? 'Choose a date to compare nearby alternatives by availability and distance.'
     : '日付を選び、利用状況と距離から周辺の代替候補を比較できます。';
-  const isOda = track.id === ODA_TRACK_ID;
   const closure = locale === 'en'
-    ? '<h2>December reopening and temporary closure</h2><p>Individual use resumes in December 2026. The track closes again from December 11 through 17 for certification inspections and repairs.</p><p>Check the selected date and the latest official notice before visiting.</p>'
-    : '<h2>12月の一般利用再開と臨時休場</h2><p>2026年12月から一般利用を再開します。公認更新に伴う検査・改修のため、12月11〜17日は休場です。</p><p>訪問前に、利用日の開放時間と最新の公式案内をご確認ください。</p>';
+    ? '<h2>December 2026 temporary closure notice</h2><p>The official notice lists December 11–17, 2026 for certification inspections and repairs.</p>'
+    : '<h2>2026年12月の臨時休場</h2><p>12月11〜17日は公認更新に伴う検査・改修のため休場と公式に案内されています。</p>';
   const noticeLabel = locale === 'en' ? 'View official closure notice' : '公式の利用停止案内を見る';
   const odaLocale = localeMessages[locale].oda;
   const facilityHeading = locale === 'en' ? 'Facility and access' : '施設・アクセス';
@@ -168,12 +170,10 @@ for (const track of tracks) {
     const name = track.name[locale];
     const odaMetadata = track.id === ODA_TRACK_ID ? localeMessages[locale].oda : null;
     const guidance = facilityGuidance[track.id]?.[locale];
-    const title = guidance?.title ?? odaMetadata?.seo_title ?? (locale === 'en'
-      ? `${name} individual-use schedule and confirmation - ItsRun`
-      : `${name}の個人利用スケジュール・確認方法 - いつラン`);
-    const description = guidance?.description ?? odaMetadata?.seo_description ?? (locale === 'en'
-      ? `Check ${name}'s confirmed individual-use dates, available periods and how to confirm unpublished schedules. Compare nearby tracks for your chosen date.`
-      : `${name}の個人利用について、確認済みの予定・利用可能時間と、予定が分からない場合の確認方法を案内します。指定日の利用状況や周辺施設も確認できます。`);
+    const { title, description } = trackSearchMetadata(track, locale, {
+      title: guidance?.title ?? odaMetadata?.seo_title,
+      description: guidance?.description ?? odaMetadata?.seo_description,
+    });
     const canonical = `${origin}${path}`;
     const alternateJa = `${origin}/tracks/${track.id}`;
     const alternateEn = `${origin}/en/tracks/${track.id}`;

@@ -1,21 +1,19 @@
 <template>
   <div class="facility-schedule" :data-schedule-mode="loading ? 'loading' : summary.mode" :aria-busy="loading">
-    <h2>{{ !loading && !summary.known.length ? (english ? 'How to confirm individual use' : '個人利用の確認方法') : (english ? 'Individual-use schedule' : '個人利用スケジュール') }}</h2>
+    <div class="schedule-heading">
+      <h2>{{ scheduleHeading }}</h2>
+      <button v-if="!loading && selectedDate !== today" type="button" class="today-shortcut" @click="$emit('select', today)">{{ english ? 'Back to today' : '今日を見る' }}</button>
+    </div>
     <p v-if="loading" role="status">{{ english ? 'Loading the schedule…' : '予定を読み込み中…' }}</p>
-    <p v-if="!loading" class="today-use">
-      <strong>{{ english ? 'Today' : '今日' }} · {{ dateLabel(today) }}</strong>
-      <button type="button" @click="$emit('select', today)">{{ todaySummary }} · {{ english ? 'Details' : '詳細' }}</button>
-    </p>
-    <slot name="guidance" />
     <template v-if="summary.known.length">
       <p class="next-use" v-if="summary.next && !loading">
         <strong>{{ english ? 'Next confirmed use' : '次に使える日' }}</strong>
         <button type="button" @click="$emit('select', summary.next.date)">{{ dateLabel(summary.next.date) }} · {{ timeSummary(summary.next) }}</button>
       </p>
       <p v-else-if="!loading">{{ english ? 'No upcoming usable period is confirmed within this range.' : 'この範囲では、今後利用できる枠を確認できていません。' }}</p>
-      <p class="coverage">{{ dateLabel(visibleRecords[0].date) }} – {{ dateLabel(visibleRecords.at(-1)!.date) }} · {{ english ? 'Select a date for details' : '日付を選ぶと詳細' }}</p>
-      <p v-if="summary.gaps.length" class="coverage-gap">{{ english ? 'For other dates, check the official source.' : '掲載のない日程は公式情報をご確認ください。' }}</p>
-      <ul class="schedule-list">
+      <h3 v-if="visibleRecords.length">{{ english ? 'Upcoming dates' : '今後の予定' }}</h3>
+
+      <ul v-if="visibleRecords.length" class="schedule-list">
         <li v-for="record in visibleRecords" :key="record.date">
           <button type="button" :aria-pressed="detailOpen && selectedDate === record.date" aria-controls="selected-day-details" @click="$emit('select', record.date)">
             <strong>{{ dateLabel(record.date) }}</strong>
@@ -24,6 +22,7 @@
           </button>
         </li>
       </ul>
+      <p v-if="summary.gaps.length" class="coverage-gap">{{ english ? 'Check the official source for unlisted dates.' : '掲載のない日程は公式情報をご確認ください。' }}</p>
     </template>
     <template v-else-if="!loading">
       <h3>{{ english ? 'Confirm before individual use' : '個人利用には事前確認が必要です' }}</h3>
@@ -31,7 +30,7 @@
       <p v-if="checked" class="coverage">{{ english ? 'Source fetched / attempted (JST)' : '情報源の最終取得・取得試行（日本時間）' }}: {{ checked }}</p>
       <p v-else-if="facilityVerifiedAt !== '—'" class="coverage">{{ english ? 'Facility information checked' : '施設情報の確認日' }}: {{ facilityVerifiedAt }}</p>
     </template>
-    <button v-if="!loading && !expanded && summary.known.length > 14" type="button" class="expand-schedule" @click="expanded = true">{{ english ? 'Show more dates' : 'さらに日程を見る' }}</button>
+    <button v-if="!loading && !expanded && upcomingRecords.length > defaultDays" type="button" class="expand-schedule" @click="expanded = true">{{ english ? 'Show more dates' : 'さらに日程を見る' }}</button>
     <slot name="date-picker" />
     <slot />
     <p v-if="!loading && failures" class="coverage-gap">{{ english ? 'Some dates could not be loaded. Check the official source.' : '一部の日付情報を取得できませんでした。公式情報をご確認ください。' }}</p>
@@ -42,8 +41,9 @@
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import { availabilityForTrack, localDateKey, type TrackAvailability } from '../model/availability';
 import { availabilityManifest, availabilityManifestStatus, loadAvailabilityDate, loadAvailabilityTrack } from '../model/availability-range';
-import { availabilitySourceTimestamp, compactPeriodSummary, summarizeFacilitySchedule, todayUseSummary } from '../model/facility-schedule';
-const props = defineProps<{ trackId: string; english: boolean; selectedDate: string; detailOpen: boolean; selectedAvailability: TrackAvailability | null; facilityVerifiedAt: string }>();
+import { availabilitySourceTimestamp, compactPeriodSummary, summarizeFacilitySchedule } from '../model/facility-schedule';
+import { trackScheduleHeading } from '../model/track-search-copy';
+const props = defineProps<{ trackId: string; english: boolean; generalOpening: boolean; selectedDate: string; detailOpen: boolean; selectedAvailability: TrackAvailability | null; facilityVerifiedAt: string }>();
 defineEmits<{ select: [date: string] }>();
 const records = ref<TrackAvailability[]>([]);
 const loading = ref(true);
@@ -59,8 +59,12 @@ const currentRecords = computed(() => records.value.map(record => availabilityFo
   schemaVersion: 1, date: record.date, timezone: 'Asia/Tokyo', generatedAt: availabilityManifest.generatedAt, facilities: [record],
 })));
 const summary = computed(() => summarizeFacilitySchedule(currentRecords.value, dates.value, today.value, clock.value));
-const todaySummary = computed(() => todayUseSummary(currentRecords.value.find(record => record.date === today.value), today.value, clock.value, props.english));
-const visibleRecords = computed(() => summary.value.known.slice(0, expanded.value ? 31 : 14));
+const defaultDays = 4;
+const upcomingRecords = computed(() => summary.value.known.filter(record => record.date > today.value));
+const visibleRecords = computed(() => upcomingRecords.value.slice(0, expanded.value ? undefined : defaultDays));
+const scheduleHeading = computed(() => trackScheduleHeading(
+  props.english, props.generalOpening, !loading.value && !summary.value.known.length ? 'confirmation' : 'schedule',
+));
 let sequence = 0;
 let loadedKey = '';
 const readyWaiters = new Set<() => void>();
@@ -144,7 +148,7 @@ const confirmationText = computed(() => {
   if (reason === 'phone_confirmation_required') return props.english ? 'Future individual-use dates cannot be confirmed online. Contact the facility by phone before visiting; use the official site for contact details.' : '今後の個人利用予定はWebでは確認できません。訪問前に施設へ電話で確認してください。問い合わせ先は公式サイトで確認できます。';
   if (reason === 'schedule_not_published' || reason === 'web_schedule_unavailable') return props.english ? 'A usable daily schedule is not available online. Check individual-use dates and conditions directly with the facility.' : 'Webで確認できる日別の個人利用予定がありません。利用日と利用条件を施設へ直接ご確認ください。';
   if (reason === 'source_stale') return props.english ? 'The saved schedule is out of date. Future availability cannot currently be confirmed; check the latest official information.' : '保存されている予定情報の有効期限が切れています。現在、今後の利用可否を確認できません。最新の公式情報をご確認ください。';
-  return props.english ? 'Future individual-use availability cannot currently be confirmed. This does not mean the facility is closed. Check the official schedule or contact the facility.' : '現在、今後の個人利用可否を確認できません。利用不可という意味ではありません。公式の予定や問い合わせ先でご確認ください。';
+  return props.english ? 'Check the official schedule or contact the facility to confirm individual-use dates.' : '個人利用できる日は、公式の予定か施設への問い合わせでご確認ください。';
 });
 const checked = computed(() => {
   const timestamp = availabilitySourceTimestamp(representative.value);
@@ -153,30 +157,29 @@ const checked = computed(() => {
 });
 </script>
 <style scoped>
-h2 { margin: 0 0 10px; font-size: 22px; }
-h3 { font-size: 19px; margin: 8px 0; }
+.schedule-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+h2 { margin: 0; font-size: clamp(18px, 2.5vw, 22px); font-weight: 600; }
+h3 { margin: 14px 0 6px; font-size: 15px; font-weight: 600; }
 p { margin: 8px 0 12px; }
-.today-use { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; background: #eef1fa; border-radius: 8px; }
-.today-use button { min-height: 44px; color: #283593; text-align: left; font-weight: 700; }
-.next-use { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 12px; background: #e0f2f1; border-radius: 8px; }
-.next-use strong { font-size: 13px; }
-.next-use button { min-height: 44px; padding: 0; border: 0; background: transparent; color: #00695c; text-align: left; font-weight: 700; }
-.coverage,.coverage-gap { font-size: 12px; color: #45505d; }
-.schedule-list { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; list-style: none; padding: 0; margin: 8px 0; }
-.schedule-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 80px; padding: 8px; text-align: left; background: white; border: 1px solid #ccd6dd; border-radius: 6px; font-size: 13px; }
-.schedule-time { font-size: 12px; color: #45505d; }
-.schedule-list button[aria-pressed=true] { outline: 2px solid #283593; outline-offset: -2px; background: #e8eaf6; }
-@media(max-width:1000px) { .schedule-list { grid-template-columns: repeat(4,minmax(0,1fr)); } }
-@media(max-width:600px) {
+.today-shortcut { min-height: 36px; color: var(--run-blue); text-decoration: underline; text-underline-offset: .18em; }
+.next-use { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 0 10px; background: var(--run-bg); border-radius: 8px; }
+.next-use strong { font-size: 13px; font-weight: 600; }
+.next-use button { min-height: 44px; color: var(--run-blue); text-align: left; font-weight: 600; }
+.coverage,.coverage-gap { font-size: 12px; color: var(--run-muted); }
+.schedule-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; padding: 0; margin: 8px 0; list-style: none; }
+.schedule-list button { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; width: 100%; min-height: 44px; padding: 7px 9px; color: var(--run-ink); text-align: left; background: white; border: 1px solid var(--run-line); border-radius: 8px; font-size: 13px; }
+.schedule-list button strong { font-weight: 600; }
+.schedule-time { margin-inline-start: auto; color: var(--run-muted); font-size: 12px; }
+.schedule-list button[aria-pressed=true] { border-color: var(--run-blue); background: var(--run-bg); }
+@media (min-width: 700px) {
   .schedule-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .schedule-list button { display: grid; grid-template-columns: 1fr auto; column-gap: 4px; min-height: 64px; padding: 7px; font-size: 12px; }
-  .schedule-time { grid-column: 1 / -1; }
-  .schedule-status { font-size: 11px; }
+  .schedule-list button { min-height: 53px; }
 }
-button:focus-visible { outline: 3px solid #283593; }
-.schedule-status { font-weight: 700; }
-.schedule-status--available { color: #00695c; }
-.schedule-status--unavailable { color: #a51f1f; }
-.schedule-status--partially_available { color: #795000; }
-.expand-schedule { min-height: 44px; padding: 8px 12px; border: 1px solid #283593; border-radius: 6px; color: #283593; background: white; }
+.today-shortcut,.next-use button { padding: 0; border: 0; background: transparent; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--run-blue); outline-offset: 2px; }
+.schedule-status { padding: 2px 6px; border-radius: 5px; font-weight: 600; font-size: 12px; }
+.schedule-status--available { color: #006154; background: #dff4ec; }
+.schedule-status--unavailable { color: #9a2634; background: #fce8ed; }
+.schedule-status--partially_available { color: #704a02; background: #fff2cb; }
+.expand-schedule { min-height: 44px; padding: 7px 10px; margin-top: 4px; border: 1px solid var(--run-line); border-radius: 8px; color: var(--run-blue); background: white; }
 </style>

@@ -78,6 +78,12 @@ export function visitorConditions(conditions: string[], english: boolean) {
   }))];
 }
 
+export function confirmedPeriodsHaveEnded(record: TrackAvailability, now: Date) {
+  const periods = mergedAvailablePeriods(record);
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+  return periods.length > 0 && periods.every(period => period.to && period.to <= time);
+}
+
 // A day can have confirmed slots without being usable at the current time.
 export function todayUseSummary(record: TrackAvailability | null | undefined, today: string, now: Date, english: boolean) {
   if (!record || record.date !== today || record.status === 'unknown'
@@ -86,8 +92,7 @@ export function todayUseSummary(record: TrackAvailability | null | undefined, to
   }
   if (record.status === 'unavailable') return english ? 'Unavailable' : '利用不可';
   const periods = mergedAvailablePeriods(record);
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
-  if (periods.length && periods.every(period => period.to && period.to <= time)) return english ? "Today's confirmed periods have ended" : '本日の確認済み枠は終了';
+  if (confirmedPeriodsHaveEnded(record, now)) return english ? "Today's confirmed periods have ended" : '本日の確認済み枠は終了';
   return periods.length && periods.every(period => period.from && period.to)
     ? (english ? 'Confirmed periods today' : '本日の利用枠あり')
     : (english ? 'Opening date confirmed; check times' : '開放日確認済み・時間は要確認');

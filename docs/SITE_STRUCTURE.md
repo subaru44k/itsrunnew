@@ -6,7 +6,9 @@ ItsRunは、陸上トラック・ランニングコースの検索、個人利�
 
 [main.ts](../itsrunnew/src/main.ts) がVue Router・Pinia・Vue I18n・Vuetifyを登録し、[App.vue](../itsrunnew/src/App.vue) が共通ナビゲーションとレイアウトを提供します。公開ルートは [router.ts](../itsrunnew/src/router.ts)、固定ページのメタデータは [page-metadata.json](../itsrunnew/src/data/page-metadata.json) にあります。
 
-日英のホームは `/` と `/en/` です。旧 `/tracks` と `/en/tracks` は query・hash を維持して各言語のホームへリダイレクトし、`/manage` は `/` へ転送します。トラックとコースはそれぞれ `/tracks/:trackId` と `/courses/:courseId` に詳細ページを持ちます。ビルドは固定ページと詳細ページの静的HTMLを生成します。ルートを変えるときは、日英のリンク、メタデータ、静的HTML、Productionのリダイレクト・404も確認します。[静的HTML生成](../itsrunnew/scripts/generate-track-route-shells.mjs)
+日英のホームは `/` と `/en/` です。旧 `/tracks` と `/en/tracks` は query・hash を維持して各言語のホームへリダイレクトし、`/manage` は `/` へ転送します。トラックとコースはそれぞれ `/tracks/:trackId` と `/courses/:courseId` に詳細ページを持ちます。ビルドは固定ページと詳細ページの静的HTMLを生成します。トラックの見出し・検索向けメタデータは静的HTMLとブラウザで[共通の文言](../itsrunnew/src/model/track-search-copy.ts)を使います。施設データの時間・料金欄に一般開放の記載がある個人利用施設には「一般開放」も表示します。ルートを変えるときは、日英のリンク、メタデータ、静的HTML、Productionのリダイレクト・404も確認します。[静的HTML生成](../itsrunnew/scripts/generate-track-route-shells.mjs)
+
+トップは地点の指定前に、新宿周辺の地図の表示例と都道府県別の施設一覧を出します。検索日と施設種別は、地図と一覧の両方に反映します。現在地か地図上の地点を選ぶと、一覧を距離順に切り替えます。トラック詳細は選択日の利用判断と直近4件の確認済み日程を先に表示します。残りの日程、日付指定、近隣候補、現地レポート、施設情報は同じ詳細ページから確認できます。ランニングコース詳細は周回距離と利用状況を先に表示します。この画面スタイルは日英トップと施設詳細の本文に適用します。日英すべてのページで共通ヘッダーを使い、幅が狭いときはナビゲーションをメニューボタンにまとめます。ヘッダーのロゴにはfaviconから書き出した[PNG](../itsrunnew/src/assets/site-mark.png)を使います。[デザイン方針](DESIGN_POLICY.md)
 
 ## データの流れ
 

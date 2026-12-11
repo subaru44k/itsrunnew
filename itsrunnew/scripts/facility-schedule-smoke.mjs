@@ -50,10 +50,10 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
       const mode = state === 'complete' ? 'schedule' : state === 'partial' ? 'partial' : 'confirmation';
       await page.locator(`.facility-schedule[data-schedule-mode="${mode}"]`).waitFor();
       console.log(`Facility schedule ${locale || 'ja'} ${state}: ${mode}`);
-      await page.locator('.today-use').waitFor();
+      await page.locator('.today-use[aria-busy="false"]').waitFor();
       if (['stale', 'failed', 'phone'].includes(state) && !(await page.locator('.today-use').innerText()).includes(locale ? 'Needs confirmation' : '要確認')) throw new Error('Unconfirmed today was shown as usable');
       const rows = page.locator('.schedule-list li');
-      const expected = state === 'complete' ? 14 : state === 'partial' ? 3 : 0;
+      const expected = state === 'complete' ? 4 : state === 'partial' ? 2 : 0;
       if (await rows.count() !== expected) throw new Error(`${locale} ${state}: expected ${expected} known rows`);
       if (await page.locator('.availability-result').count()) throw new Error('Date details are duplicated in the initial view');
       await page.waitForFunction(expected => document.querySelector('.related-section').open === expected, !['complete', 'partial'].includes(state));
@@ -63,7 +63,7 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
         if ((await page.locator('.schedule-list').innerText()).includes('Test condition')) throw new Error('Detailed conditions leaked into decision cards');
         if (!(await page.locator('.date-picker input').isVisible())) throw new Error('Date input is hidden');
         if (await page.locator('.date-picker').getByRole('button').count()) throw new Error('Redundant today/tomorrow controls survived');
-        await rows.nth(1).getByRole('button').click();
+        await rows.nth(0).getByRole('button').click();
         await page.waitForURL(url => url.searchParams.get('date') === dates[1]);
         await page.locator('.availability-panel.availability--unavailable').waitFor();
         await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details summary'));
@@ -72,7 +72,7 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
         if (await page.locator('.related-date').getAttribute('datetime') !== dates[1]) throw new Error('Alternatives lost their date context');
         if (!(await page.locator('.related-section').evaluate(element => element.open))) throw new Error('Unavailable date did not open alternatives');
         if (!(await page.locator('.related-section').getAttribute('class')).includes('related-section--urgent')) throw new Error('Unavailable date did not emphasize alternatives');
-        await rows.nth(2).getByRole('button').click();
+        await rows.nth(1).getByRole('button').click();
         await page.waitForURL(url => url.searchParams.get('date') === dates[2]);
         await page.locator('.availability-result').getByText(/Test condition/).waitFor();
         if (await page.locator('.availability-result li').count() !== 1) throw new Error('Adjacent equivalent hourly slots did not merge');
@@ -82,14 +82,14 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
         if (!guidance.includes('受付は終了30分前まで')) throw new Error('Admission restriction was hidden');
         if (await page.locator('.related-section').evaluate(element => element.open)) throw new Error('Available date did not collapse alternatives');
         // Native selection is accessible while details are collapsed, including
-        // dates outside the initial fourteen decision cards.
+        // dates outside the initial four schedule cards.
         await page.locator('.date-panel summary').click();
         await page.locator('.availability-result').waitFor({ state: 'detached' });
         await page.locator('.date-picker input').fill(dates[20]);
         await page.locator('.date-picker input').dispatchEvent('change');
         await page.waitForURL(url => url.searchParams.get('date') === dates[20]);
         await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details summary'));
-        if (await rows.count() !== 14) throw new Error('Date selection unnecessarily expanded all days');
+        if (await rows.count() !== 4) throw new Error('Date selection unnecessarily expanded all days');
         // Expire the cache without spending a minute. A same-generation refresh
         // must keep the range; a changed generation must settle before focus.
         await page.evaluate(() => {
@@ -106,7 +106,7 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
           if (changed) generatedAt = new Date(Date.parse(generatedAt) + 1000).toISOString();
           await page.evaluate(() => { window.__itsrunClockOffset += 61000; });
           const beforeRequests = dateRequests;
-          await rows.nth(changed ? 4 : 3).getByRole('button').click();
+          await rows.nth(changed ? 3 : 2).getByRole('button').click();
           await page.waitForURL(url => url.searchParams.get('date') === dates[changed ? 4 : 3]);
           await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details summary'));
           await page.locator('.facility-schedule[data-schedule-mode="schedule"]').waitFor();
@@ -116,24 +116,24 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
           if (!changed && dateRequests - beforeRequests > 2) throw new Error('Unchanged manifest reloaded the full range');
           refreshDelay = false;
         }
+        await page.locator('.date-panel summary').click();
+        await page.locator('.expand-schedule').click();
+        if (await rows.count() !== 30) throw new Error('Full future confirmed range did not expand');
         refreshDelay = true;
         await page.evaluate(() => { window.__itsrunClockOffset += 61000; });
-        await rows.nth(6).getByRole('button').click();
         await rows.nth(5).getByRole('button').click();
+        await rows.nth(4).getByRole('button').click();
         await page.waitForURL(url => url.searchParams.get('date') === dates[5]);
         await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details summary'));
         if (await page.locator('.date-picker input').inputValue() !== dates[5]) throw new Error('Earlier selection overrode the latest date');
         refreshDelay = false;
-        await page.locator('.date-panel summary').click();
-        await page.locator('.expand-schedule').click();
-        if (await rows.count() !== 31) throw new Error('Full confirmed range did not expand');
         // Leave for another facility while an earlier date action is pending.
         // Reusing TrackDetail must not let the earlier action steal its focus.
         refreshDelay = true;
         manifestDelay = 800;
         await page.evaluate(() => { window.__itsrunClockOffset += 61000; });
         await page.locator('.related-section summary').click();
-        await rows.nth(7).getByRole('button').click();
+        await rows.nth(6).getByRole('button').click();
         await page.waitForURL(url => url.searchParams.get('date') === dates[7]);
         await page.locator('.related-section[data-availability-loaded="true"]').waitFor();
         const nextFacility = page.locator('.related-section .alternative-link').first();
@@ -153,7 +153,7 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
         await page.locator('.date-picker input').dispatchEvent('change');
         await page.locator('.availability-panel.availability--unknown').waitFor();
         await page.waitForFunction(() => document.querySelector('.related-section').open);
-        if (!(await page.locator('.related-intro').innerText()).includes(locale ? 'not unavailable' : '利用不可ではありません')) throw new Error('Unknown alternatives lost their uncertainty context');
+        if (!(await page.locator('.decision-card').innerText()).includes(locale ? 'Availability unconfirmed' : '利用できるか不明')) throw new Error('Unknown day lost its uncertainty context');
         if ((await page.locator('.related-section').getAttribute('class')).includes('related-section--urgent')) throw new Error('Unknown day was emphasized as closed');
       }
       if (state === 'phone') {

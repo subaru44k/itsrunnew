@@ -21,7 +21,7 @@ export async function checkRunningCourses(page, base, date) {
     await page.goto(`${base}${prefix}/?kind=course&date=${date}&lat=35.77740&lng=139.59868`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(count => document.querySelectorAll('.facility-row').length === count, courses.length-1);
     assert.equal(await page.locator('[data-place-id="komazawa-jogging"]').count(),0,'Explicitly closed courses are hidden by default');
-    await page.locator('.track-controls input[type="checkbox"]').check();
+    await page.locator('.unavailable-filter input[type="checkbox"]').check();
     await page.waitForFunction(count => document.querySelectorAll('.facility-row').length === count, courses.length);
     assert.equal(await page.locator('.date-controls').count(), 1);
     assert.equal(await page.getByLabel(language === 'en' ? 'Lap distance' : '一周の距離', { exact:true }).count(),0,'Lap distance filtering was removed');
@@ -52,7 +52,7 @@ export async function checkRunningCourses(page, base, date) {
     await page.waitForURL(url => url.pathname === `${prefix}/courses/${wako.id}` && url.searchParams.get('date') === date && url.searchParams.get('lat') === '35.77740');
     await page.getByRole('heading', { name: wako.name[language], exact: true }).waitFor();
     await page.locator('.course-status--available').waitFor();
-    assert.match(await page.locator('.course-facts').innerText(), /800 \/ 1,000 m/);
+    assert.match(await page.locator('.decision-card h2').innerText(), /800 \/ 1,000 m/);
     assert.equal(await page.locator('.facility-schedule, .availability-result, .field-reports').count(), 0);
     assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), `https://itsrun.info${prefix}/courses/${wako.id}`);
     const metadata = await page.locator('#track-structured-data').textContent();

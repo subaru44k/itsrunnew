@@ -10,6 +10,7 @@ import CourseDetail from './views/CourseDetail.vue';
 import { courseById } from './model/running-courses';
 import TrackGuide from './views/TrackGuide.vue';
 import { ODA_TRACK_ID, trackById } from './model/tracks';
+import { trackSearchMetadata } from './model/track-search-copy';
 import { isPublicProductionRuntime, PUBLIC_SITE_ORIGIN } from './services/deployment';
 import pageMetadata from './data/page-metadata.json';
 import jaMessages from './locales/ja.json';
@@ -101,16 +102,16 @@ router.beforeEach((to) => {
   if (to.params.trackId && !detailTrack) return locale === 'en' ? '/en/' : '/';
   const odaMetadata = detailTrack?.id === ODA_TRACK_ID ? (locale === 'en' ? enMessages.oda : jaMessages.oda) : null;
   const guidance = facilityGuidance[detailTrack?.id as keyof typeof facilityGuidance]?.[locale];
+  const detailMetadata = detailTrack ? trackSearchMetadata(detailTrack, locale, {
+    title: guidance && 'title' in guidance ? guidance.title : odaMetadata?.seo_title,
+    description: guidance && 'description' in guidance ? guidance.description : odaMetadata?.seo_description,
+  }) : null;
   const title = detailCourse
     ? (locale === 'en' ? `${detailCourse.name.en} | Running course - ItsRun` : `${detailCourse.name.ja}の距離・路面・利用条件 - いつラン`)
-    : detailTrack
-    ? (guidance && 'title' in guidance) ? guidance.title : odaMetadata?.seo_title ?? (locale === 'en' ? `${detailTrack.name.en} individual-use schedule and confirmation - ItsRun` : `${detailTrack.name.ja}の個人利用スケジュール・確認方法 - いつラン`)
-    : String(to.meta.title ?? 'いつラン');
+    : detailMetadata?.title ?? String(to.meta.title ?? 'いつラン');
   const description = detailCourse
     ? (locale === 'en' ? `Compare ${detailCourse.name.en}'s lap distance, surface and usual conditions. View the official map and nearby tracks.` : `${detailCourse.name.ja}の一周距離・路面・通常の利用条件を確認できます。公式コース図や近くの陸上トラックも探せます。`)
-    : detailTrack
-    ? (guidance && 'description' in guidance) ? guidance.description : odaMetadata?.seo_description ?? (locale === 'en' ? `Check ${detailTrack.name.en}'s confirmed individual-use dates, available periods and how to confirm unpublished schedules. Compare nearby tracks for your chosen date.` : `${detailTrack.name.ja}の個人利用について、確認済みの予定・利用可能時間と、予定が分からない場合の確認方法を案内します。指定日の利用状況や周辺施設も確認できます。`)
-    : String(to.meta.description ?? 'いつラン');
+    : detailMetadata?.description ?? String(to.meta.description ?? 'いつラン');
   const canonicalPath = detailCourse ? `${locale === 'en' ? '/en' : ''}/courses/${detailCourse.id}` : detailTrack ? `${locale === 'en' ? '/en' : ''}/tracks/${detailTrack.id}` : String(to.meta.canonicalPath ?? (locale === 'en' ? '/en/' : '/'));
   const canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`;
   const publicProduction = isPublicProductionRuntime();

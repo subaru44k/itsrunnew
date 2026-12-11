@@ -5,80 +5,97 @@
     </nav>
 
     <header class="detail-hero">
-      <div>
-        <p class="track-eyebrow">{{ isEnglish ? 'AVAILABILITY & FACILITY' : '利用予定・施設情報' }}</p>
-        <h1>{{ localizedName(track) }}</h1>
-        <p>{{ track.location.address }}</p>
-      </div>
+      <p class="track-eyebrow">{{ isEnglish ? 'Athletic track' : '陸上競技場' }}</p>
+      <h1>{{ localizedName(track) }}</h1>
+      <p>{{ track.location.address }}<template v-if="track.track.lengthMeters"> · {{ track.track.lengthMeters }} m</template><template v-if="track.track.lanes"> · {{ track.track.lanes }}{{ isEnglish ? ' lanes' : 'レーン' }}</template></p>
     </header>
 
-    <section v-if="isOda" class="oda-closure" aria-labelledby="oda-closure-heading">
-      <v-alert type="warning" variant="tonal" icon="mdi-hammer-wrench">
-        <h2 id="oda-closure-heading">{{ isEnglish ? 'December reopening and temporary closure' : '12月の一般利用再開と臨時休場' }}</h2>
-        <p>{{ isEnglish ? 'Individual use resumes in December 2026. The track closes again from December 11 through 17 for certification inspections and repairs.' : '2026年12月から一般利用を再開します。公認更新に伴う検査・改修のため、12月11〜17日は休場です。' }}</p>
-        <p>{{ isEnglish ? 'Check the selected date and the latest official notice before visiting.' : '訪問前に、利用日の開放時間と最新の公式案内をご確認ください。' }}</p>
-        <v-btn variant="outlined" color="deep-orange-darken-3" :href="odaNoticeUrl" target="_blank" rel="noopener" @click="trackDetailEvent('official_site_click', { source: 'closure_notice' })">
-          {{ isEnglish ? 'View official closure notice' : '公式の利用停止案内を見る' }}<LinkIcon />
-        </v-btn>
-      </v-alert>
-    </section>
-
-    <main class="detail-layout">
-      <section :class="['availability-panel', availabilityClass]">
-        <FacilitySchedule ref="facilitySchedule" :track-id="track.id" :english="isEnglish" :selected-date="selectedDate" :selected-availability="availability" :facility-verified-at="latestVerifiedAt" :detail-open="detailOpen" @select="chooseDate($event, 'schedule_list')">
-          <template #guidance>
-            <section v-if="facilityGuidance" class="facility-guidance" aria-labelledby="facility-guidance-heading">
-              <h3 id="facility-guidance-heading">{{ isEnglish ? 'Before you visit' : '利用前の確認事項' }}</h3>
-              <p v-for="paragraph in facilityGuidance.paragraphs" :key="paragraph">{{ paragraph }}</p>
-              <ul><li v-for="link in facilityGuidance.links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener" @click="trackDetailEvent('official_site_click', { source: 'facility_guidance' })">{{ link.label }}<LinkIcon /></a></li></ul>
-              <small>{{ isEnglish ? 'Guidance checked' : '案内の確認日' }}: {{ guidanceVerifiedAt }}</small>
-            </section>
-          </template>
-          <template #date-picker>
-            <div class="date-picker">
-              <label><span>{{ isEnglish ? 'Choose another date' : '別の日付を選ぶ' }}</span><input :value="selectedDate" type="date" :min="availabilityManifest.startDate" :max="availabilityManifest.endDate" @change="onDateInput" /></label>
-            </div>
-          </template>
-          <template #default>
-            <details id="selected-day-details" class="date-panel" :open="detailOpen" @toggle="detailOpen = ($event.target as HTMLDetailsElement).open">
-              <summary>{{ detailOpen ? selectedDateLabel : (isEnglish ? 'View times and conditions' : '利用時間・条件を見る') }}</summary>
-              <div v-if="detailOpen" :class="['availability-result', availabilityClass]" aria-live="polite">
-                <small class="official-information-label availability-source-label">{{ scheduleSupplements.length ? (isEnglish ? 'Official schedule and Instagram' : '公式予定・Instagram補足') : (isEnglish ? 'Official information' : '公式情報') }}</small>
-                <h2><v-icon :icon="statusIcon" size="22" /> {{ statusLabel }}</h2>
-                <p>{{ statusDescription }}</p>
-                <ul v-if="availablePeriods.length"><li v-for="period in availablePeriods" :key="period">{{ period }}</li></ul>
-                <p v-if="displayWarnings.length" class="availability-caution">{{ displayWarnings.join(' / ') }}</p>
-                <p v-for="source in scheduleSupplements" :key="source.url"><a :href="source.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule (Instagram)' : '補足の利用予定（Instagram）' }}<LinkIcon /></a></p>
-                <small>{{ freshnessLabel }}</small>
+    <div class="detail-layout">
+      <div class="detail-primary">
+        <section :class="['decision-card', { 'oda-closure': odaClosure, 'today-use': selectedDate === today }]" :aria-busy="selectedLoading" aria-live="polite">
+          <p class="decision-date"><span v-if="selectedDate === today">{{ isEnglish ? 'Today' : '本日' }} · </span><time :datetime="selectedDate">{{ selectedDateLabel }}</time></p>
+          <span v-if="!selectedLoading" :class="['decision-status', availabilityClass]"><v-icon :icon="statusIcon" size="16" aria-hidden="true" />{{ odaClosure ? (isEnglish ? 'Closed' : '休場') : statusLabel }}</span>
+          <div>
+            <h2>{{ decisionTitle }}</h2>
+            <p v-if="decisionNote">{{ decisionNote }}</p>
+          </div>
+          <div v-if="!selectedLoading" class="decision-actions">
+            <v-btn v-if="odaClosure" variant="flat" :href="track.urls.schedule ?? track.urls.official" target="_blank" rel="noopener" @click="trackDetailEvent('official_site_click', { source: 'closure_notice' })">
+              {{ isEnglish ? 'Official closure notice' : '公式の休場案内' }}<LinkIcon />
+            </v-btn>
+            <v-btn v-else-if="hasUse && !useEnded" variant="flat" :href="directionsUrl(track)" target="_blank" rel="noopener" @click="trackDetailEvent('directions_click', { source: 'selected_date' })">
+              {{ isEnglish ? 'Directions' : '経路を見る' }}<LinkIcon />
+            </v-btn>
+            <v-btn v-else variant="flat" :href="availabilityUrl || track.urls.official" target="_blank" rel="noopener" @click="trackDetailEvent('availability_source_click', { source: 'selected_date' })">
+              {{ isEnglish ? 'Check official information' : '公式情報を確認する' }}<LinkIcon />
+            </v-btn>
+            <a v-if="!hasUse || useEnded" href="#nearby-facilities" @click.prevent="showNearby">
+              {{ isEnglish ? 'See nearby options' : '近くの候補を見る' }}
+            </a>
+            <a v-else href="#selected-day-details" @click.prevent="showSelectedDetails">
+              {{ isEnglish ? 'See use conditions' : '利用条件を見る' }}
+            </a>
+          </div>
+        </section>
+        <section :class="['availability-panel', availabilityClass]">
+          <FacilitySchedule ref="facilitySchedule" :track-id="track.id" :english="isEnglish" :general-opening="hasGeneralOpening(track)" :selected-date="selectedDate" :selected-availability="availability" :facility-verified-at="latestVerifiedAt" :detail-open="detailOpen" @select="chooseDate($event, 'schedule_list')">
+            <template #date-picker>
+              <div class="date-picker">
+                <label><span>{{ isEnglish ? 'Choose another date' : '別の日付を選ぶ' }}</span><input :value="selectedDate" type="date" :min="availabilityManifest.startDate" :max="availabilityManifest.endDate" @change="onDateInput" /></label>
               </div>
-            </details>
-          </template>
-        </FacilitySchedule>
-        <div class="availability-actions">
-          <v-btn v-if="availabilityUrl" color="amber-lighten-4" class="schedule-action" variant="flat" prepend-icon="mdi-calendar-check" :href="availabilityUrl" target="_blank" rel="noopener" @click="trackDetailEvent('availability_source_click')">{{ isEnglish ? 'Official schedule / contact information' : '公式の利用予定・問い合わせ先を確認' }}</v-btn>
-          <v-btn color="indigo" class="white-text map-nearby-action" variant="flat" prepend-icon="mdi-map-search" :to="nearbySearchPath" @click="trackDetailEvent('view_on_map_click', { source: 'detail_primary_map' })">
-            {{ isEnglish ? 'View this track and nearby tracks on map' : 'この施設と周辺を地図で見る' }}
-          </v-btn>
-        </div>
-        <p class="availability-caution">{{ isEnglish ? 'Schedules can change. Check the official information before visiting.' : '予定は変更されることがあります。訪問前に公式情報をご確認ください。' }}</p>
-      </section>
+            </template>
+            <template #default>
+              <details id="selected-day-details" class="date-panel" :open="detailOpen" @toggle="detailOpen = ($event.target as HTMLDetailsElement).open">
+                <summary>{{ detailOpen ? selectedDateLabel : (isEnglish ? 'View times and conditions' : '利用時間・条件を見る') }}</summary>
+                <div v-if="detailOpen" :class="['availability-result', availabilityClass]" aria-live="polite">
+                  <small class="official-information-label availability-source-label">{{ scheduleSupplements.length ? (isEnglish ? 'Official schedule and Instagram' : '公式予定・Instagram補足') : (isEnglish ? 'Official information' : '公式情報') }}</small>
+                  <h2><v-icon :icon="statusIcon" size="22" /> {{ statusLabel }}</h2>
+                  <p>{{ statusDescription }}</p>
+                  <ul v-if="availablePeriods.length"><li v-for="period in availablePeriods" :key="period">{{ period }}</li></ul>
+                  <p v-if="displayWarnings.length" class="availability-caution">{{ displayWarnings.join(' / ') }}</p>
+                  <p v-for="source in scheduleSupplements" :key="source.url"><a :href="source.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule (Instagram)' : '補足の利用予定（Instagram）' }}<LinkIcon /></a></p>
+                  <small>{{ freshnessLabel }}</small>
+                </div>
+              </details>
+            </template>
+          </FacilitySchedule>
+          <div v-if="availabilityUrl" class="availability-actions">
+            <a :href="availabilityUrl" target="_blank" rel="noopener" @click="trackDetailEvent('availability_source_click')">{{ isEnglish ? 'Official schedule / contact information' : '公式の利用予定・問い合わせ先を確認' }}<LinkIcon /></a>
+          </div>
+        </section>
+      </div>
 
-      <details :open="!selectedLoading && (availability?.status === 'unavailable' || availability?.status === 'unknown')" :class="['related-section', { 'related-section--urgent': availability?.status === 'unavailable' }]" :data-availability-loaded="dataset.date === selectedDate && dataset.facilities.length > 0">
-        <summary><h2>{{ relatedHeading }}</h2></summary>
-        <time class="related-date" :datetime="selectedDate">{{ selectedDateLabel }}</time>
-        <p class="related-intro">{{ relatedDescription }}</p>
-        <CanonicalLink v-for="item in related" :key="item.track.id" class="alternative-link" :to="candidateDetailPath(item.track)" @click="trackRelatedFacility(item.track)">
-          <span class="alternative-main">
-            <strong>{{ localizedName(item.track) }}</strong>
-            <span :class="['availability-badge', `availability--${item.availability.status.replace('_', '-')}`]">
-              <v-icon :icon="statusIconFor(item.availability.status)" size="14" />{{ statusLabelFor(item.availability.status) }}
+      <aside class="detail-sidebar">
+        <details id="nearby-facilities" ref="nearbyElement" :open="!selectedLoading && (availability?.status === 'unavailable' || availability?.status === 'unknown')" :class="['related-section', { 'related-section--urgent': availability?.status === 'unavailable' }]" :data-availability-loaded="dataset.date === selectedDate && dataset.facilities.length > 0">
+          <summary><h2>{{ relatedHeading }}</h2></summary>
+          <time class="related-date" :datetime="selectedDate">{{ selectedDateLabel }}</time>
+          <p class="related-intro">{{ relatedDescription }}</p>
+          <CanonicalLink v-for="item in related" :key="item.track.id" class="alternative-link" :to="candidateDetailPath(item.track)" @click="trackRelatedFacility(item.track)">
+            <span class="alternative-main">
+              <strong>{{ localizedName(item.track) }}</strong>
+              <span :class="['availability-badge', `availability--${item.availability.status.replace('_', '-')}`]">
+                <v-icon :icon="statusIconFor(item.availability.status)" size="14" />{{ statusLabelFor(item.availability.status) }}
+              </span>
             </span>
-          </span>
-          <span class="alternative-distance">{{ formatDistance(item.distance) }}</span>
-        </CanonicalLink>
-        <p class="related-note">{{ isEnglish ? '“Needs confirmation” is not the same as unavailable. Check the official information before visiting.' : '「要確認」は利用不可ではありません。訪問前に公式情報をご確認ください。' }}</p>
-        <NearbyCourses :origin="track.location" :english="isEnglish" :date="selectedDate" />
-      </details>
+            <span class="alternative-distance">{{ formatDistance(item.distance) }}</span>
+          </CanonicalLink>
+
+          <NearbyCourses :origin="track.location" :english="isEnglish" :date="selectedDate" />
+        </details>
+        <section class="info-section access-section">
+          <h2>{{ isEnglish ? 'Access' : 'アクセス' }}</h2>
+          <p>{{ track.location.address }}</p>
+          <ul v-if="isOda"><li>{{ $t('oda.access_1') }}</li><li>{{ $t('oda.access_2') }}</li></ul>
+          <p v-else-if="legacyGuide">{{ legacyText('access_1') }}</p>
+          <RouterLink class="map-nearby-action" :to="nearbySearchPath" @click="trackDetailEvent('view_on_map_click', { source: 'detail_primary_map' })">
+            {{ isEnglish ? 'View this track and nearby tracks on map' : 'この施設と周辺を地図で見る' }}
+          </RouterLink>
+          <div class="primary-actions">
+            <v-btn variant="outlined" class="directions-action" :href="directionsUrl(track)" target="_blank" rel="noopener" @click="trackDetailEvent('directions_click')">{{ isEnglish ? 'Directions' : '経路を見る' }}<LinkIcon /></v-btn>
+            <v-btn variant="text" :href="track.urls.official" target="_blank" rel="noopener" @click="trackDetailEvent('official_site_click')">{{ isEnglish ? 'Official site' : '公式サイト' }}<LinkIcon /></v-btn>
+          </div>
+        </section>
+      </aside>
 
       <div class="detail-content">
         <FieldReports
@@ -88,6 +105,12 @@
           :locale="isEnglish ? 'en' : 'ja'"
           @select-today="selectTodayForReports"
         />
+        <section v-if="facilityGuidance" class="facility-guidance" aria-labelledby="facility-guidance-heading">
+          <h3 id="facility-guidance-heading">{{ isEnglish ? 'Before you visit' : '利用前の確認事項' }}</h3>
+          <p v-for="paragraph in facilityGuidance.paragraphs" :key="paragraph">{{ paragraph }}</p>
+          <ul><li v-for="link in facilityGuidance.links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener" @click="trackDetailEvent('official_site_click', { source: 'facility_guidance' })">{{ link.label }}<LinkIcon /></a></li></ul>
+          <small>{{ isEnglish ? 'Guidance checked' : '案内の確認日' }}: {{ guidanceVerifiedAt }}</small>
+        </section>
         <section class="info-section">
           <h2>{{ isOda ? (isEnglish ? 'Facility and track information' : '施設・トラック情報') : (isEnglish ? 'Track information' : 'トラック情報') }}</h2>
           <dl class="facts">
@@ -100,13 +123,14 @@
             <div><dt>{{ isEnglish ? 'Fee' : '料金' }}</dt><dd>{{ feeLabel }}</dd></div>
             <div><dt>{{ isEnglish ? 'Facility info checked' : '施設情報の確認日' }}</dt><dd>{{ latestVerifiedAt }}</dd></div>
           </dl>
-          <p v-if="track.individualUse.note" class="track-note">{{ track.individualUse.note }}</p>
+          <p v-if="hasGeneralOpening(track) && track.urls.individualUse"><a :href="track.urls.individualUse" target="_blank" rel="noopener" @click="trackDetailEvent('official_site_click', { source: 'facility_rules' })">{{ isEnglish ? 'General opening times and facility rules' : '一般開放の時間と利用ルール' }}<LinkIcon /></a></p>
+          <p v-if="!isOda && track.individualUse.note" class="track-note">{{ track.individualUse.note }}</p>
         </section>
 
         <section class="info-section pace-discovery" aria-labelledby="training-pace-heading">
           <h2 id="training-pace-heading">{{ isEnglish ? 'Plan your training pace' : '練習のペースを確認する' }}</h2>
           <p>{{ isEnglish ? 'Use a marathon goal or pace per km to check times for 300 m, 400 m, 1 km and longer runs.' : 'マラソンの目標タイムや1kmペースから、300m・400m・1kmなどの練習での所要時間を確認できます。' }}</p>
-          <router-link class="pace-discovery-link" :to="`${isEnglish ? '/en' : ''}/pace/marathon#pace-detail`">{{ isEnglish ? 'Check the marathon pace table' : 'マラソンペース表で確認する' }}<LinkIcon kind="next" /></router-link>
+          <router-link class="pace-discovery-link" :to="`${isEnglish ? '/en' : ''}/pace/marathon#pace-detail`">{{ isEnglish ? 'Check the marathon pace table' : 'マラソンペース表で確認する' }}</router-link>
         </section>
 
         <template v-if="isOda">
@@ -114,9 +138,6 @@
             <h2>{{ $t('oda.info_title') }}</h2>
             <p class="oda-official-name">{{ $t('oda.official_name') }}</p>
             <FacilityGoogleMap :key="track.id" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3241.4061911644067!2d139.69173161501527!3d35.66699913836023!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x60188cad8ba1d227%3A0x8b5756b02932d0b1!2z5Luj44CF5pyo5YWs5ZySIOmZuOS4iuertuaKgOWgtA!5e0!3m2!1sja!2sjp!4v1526609293873" :title="isEnglish ? 'Oda Field map' : '織田フィールドの地図'" />
-            <h3>{{ $t('oda.access_title') }}</h3>
-            <p>{{ $t('oda.access_1') }}</p>
-            <p>{{ $t('oda.access_2') }}</p>
             <h3>{{ $t('oda.contact') }}</h3>
             <p>{{ $t('oda.contact_1') }}</p>
             <p>{{ $t('oda.tel') }}</p>
@@ -134,8 +155,6 @@
             <h2>{{ isEnglish ? 'Facility and access' : '施設・アクセス' }}</h2>
             <p class="oda-official-name">{{ legacyText('official_name') }}</p>
             <FacilityGoogleMap :key="track.id" :src="legacyGuide.mapUrl" :title="`${localizedName(track)} ${isEnglish ? 'map' : 'の地図'}`" />
-            <h3>{{ legacyText('access_title') }}</h3>
-            <p>{{ legacyText('access_1') }}</p>
             <template v-if="legacyGuide.localeKey !== 'todoroki'">
               <h3>{{ legacyText('contact') }}</h3>
               <p>{{ legacyText('contact_1') }}</p>
@@ -149,16 +168,8 @@
           </section>
         </template>
 
-        <section class="source-section">
-          <h2>{{ isEnglish ? 'Official site and directions' : '公式サイト・経路' }}</h2>
-          <p>{{ isEnglish ? 'Check the facility rules and directions before visiting.' : '施設の利用条件や行き方を確認できます。' }}</p>
-          <div class="primary-actions">
-            <v-btn color="indigo" variant="flat" class="white-text" :href="track.urls.official" target="_blank" rel="noopener" @click="trackDetailEvent('official_site_click')">{{ isEnglish ? 'Official site' : '公式サイト' }}<LinkIcon /></v-btn>
-            <v-btn color="teal-darken-2" variant="outlined" class="directions-action" prepend-icon="mdi-directions" :href="directionsUrl(track)" target="_blank" rel="noopener" @click="trackDetailEvent('directions_click')">{{ isEnglish ? 'Directions' : '経路を見る' }}</v-btn>
-          </div>
-        </section>
       </div>
-    </main>
+    </div>
   </v-container>
 </template>
 
@@ -172,10 +183,11 @@ import guidance from '../data/facility-guidance.json';
 import NearbyCourses from '../components/NearbyCourses.vue';
 import FieldReports from '../components/FieldReports.vue';
 import FacilitySchedule from '../components/FacilitySchedule.vue';
+import { hasGeneralOpening } from '../model/track-search-copy';
 import FacilityGoogleMap from '../components/FacilityGoogleMap.vue';
 import CanonicalLink from '../components/CanonicalLink.vue';
 import { availabilityDataset, availabilityForTrack, localDateKey, type AvailabilityDataset, type AvailabilityStatus } from '../model/availability';
-import { availabilitySourceTimestamp, mergedAvailablePeriods, visitorConditions, scheduleWarnings } from '../model/facility-schedule';
+import { availabilitySourceTimestamp, compactPeriodSummary, mergedAvailablePeriods, visitorConditions, scheduleWarnings, confirmedPeriodsHaveEnded } from '../model/facility-schedule';
 import { availabilityActionUrl } from '../model/availability-link';
 import { availabilityManifest, availabilityManifestStatus, loadAvailabilityDate, loadAvailabilityManifest, normalizeSelectedDate } from '../model/availability-range';
 import { rankTrackAlternatives } from '../model/track-alternatives';
@@ -194,13 +206,17 @@ const isOda = computed(() => track.value?.id === ODA_TRACK_ID);
 const legacyGuide = computed(() => legacyFacilityGuides[track.value?.id as keyof typeof legacyFacilityGuides]);
 const legacyText = (key: string) => t(`${legacyGuide.value?.localeKey}.${key}`);
 const legacyOpinionIndexes = computed(() => legacyGuide.value?.localeKey === 'yume' ? [1, 2, 3] : legacyGuide.value?.localeKey === 'todoroki' ? [1, 2] : []);
-const today = localDateKey();
+const clock = ref(new Date());
+const today = computed(() => localDateKey(clock.value));
+const clockTimer = setInterval(() => { clock.value = new Date(); }, 60_000);
+onScopeDispose(() => clearInterval(clockTimer));
+const nearbyElement = ref<HTMLDetailsElement | null>(null);
 const facilitySchedule = ref<InstanceType<typeof FacilitySchedule> | null>(null);
 let selectionSequence = 0;
 onScopeDispose(() => { selectionSequence++; });
 watch(() => track.value?.id, () => { selectionSequence++; }, { flush: 'sync' });
 const detailOpen = ref(route.query.date != null);
-const selectedDate = ref(normalizeSelectedDate(route.query.date, today));
+const selectedDate = ref(normalizeSelectedDate(route.query.date, today.value));
 const selectedLoading = ref(true);
 const dataset = ref<AvailabilityDataset>(availabilityDataset);
 const mapSectionHash = '#track-map-section';
@@ -219,21 +235,21 @@ const nearbySearchPath = computed(() => trackFinderRoute({
   lat: track.value?.location.latitude.toFixed(4),
   lng: track.value?.location.longitude.toFixed(4),
 }, mapSectionHash));
-const availability = computed(() => track.value ? availabilityForTrack(track.value.id, selectedDate.value, new Date(), dataset.value) : null);
+const availability = computed(() => track.value ? availabilityForTrack(track.value.id, selectedDate.value, clock.value, dataset.value) : null);
 const related = computed(() => !track.value ? [] : rankTrackAlternatives(tracks
   .filter(item => item.id !== track.value?.id)
   .map(item => ({
     track: item,
     distance: distanceKm(track.value!.location, item.location),
-    availability: availabilityForTrack(item.id, selectedDate.value, new Date(), dataset.value),
+    availability: availabilityForTrack(item.id, selectedDate.value, clock.value, dataset.value),
   }))));
 let lastDetailView = '';
 let loadSequence = 0;
 
-watch([() => route.query.date, () => availabilityManifest.generatedAt, availabilityManifestStatus], async ([value]) => {
+watch([() => route.query.date, () => availabilityManifest.generatedAt, availabilityManifestStatus, today], async ([value]) => {
   const sequence = ++loadSequence;
   selectedLoading.value = true;
-  selectedDate.value = normalizeSelectedDate(value, today);
+  selectedDate.value = normalizeSelectedDate(value, today.value);
   const date = selectedDate.value;
   try {
     const loaded = await loadAvailabilityDate(date);
@@ -285,9 +301,24 @@ async function chooseDate(date: string, source = 'native_date_input') {
   await nextTick();
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
   if (selection !== selectionSequence || !detailOpen.value) return;
-  const detail = document.getElementById('selected-day-details');
-  detail?.scrollIntoView({ block: 'start' });
-  detail?.querySelector('summary')?.focus({ preventScroll: true });
+  focusSection(document.getElementById('selected-day-details'));
+}
+
+function focusSection(section: HTMLElement | null) {
+  section?.scrollIntoView({ block: 'start' });
+  section?.querySelector('summary')?.focus({ preventScroll: true });
+}
+
+function showNearby() {
+  const section = nearbyElement.value;
+  if (section) section.open = true;
+  focusSection(section);
+}
+
+async function showSelectedDetails() {
+  detailOpen.value = true;
+  await nextTick();
+  focusSection(document.getElementById('selected-day-details'));
 }
 
 function onDateInput(event: Event) { chooseDate((event.target as HTMLInputElement).value); }
@@ -323,21 +354,22 @@ const statusDescription = computed(() => {
   if (scheduleSupplements.value.length) return isEnglish.value ? 'The periods below include information from reviewed Instagram posts. Check the official source before visiting.' : 'Instagramの投稿で確認した開放枠を含みます。利用前に公式情報をご確認ください。';
   if (availability.value.status === 'partially_available') return isEnglish.value ? 'Only the periods below are confirmed.' : '下記の時間帯のみ利用可能と確認できています。';
   if (availability.value.status === 'unavailable' && track.value?.individualUse.status === 'unavailable') return isEnglish.value ? 'Official facility rules do not accept individual use.' : '公式の施設規則で個人利用を受け付けていません。';
-  if (availability.value.status === 'unavailable') return isEnglish.value ? 'An official closure or unavailable notice applies.' : '公式情報で休場・利用休止を確認しています。';
+  if (availability.value.status === 'unavailable') return isEnglish.value ? 'No individual use on the selected date.' : '選択日は個人利用できません。';
   return isEnglish.value ? 'Official information confirms an individual-use period.' : '公式情報から個人利用枠を確認できています。';
 });
 const displayWarnings = computed(() => scheduleWarnings(availability.value, isEnglish.value));
-const availablePeriods = computed(() => (availability.value ? mergedAvailablePeriods(availability.value) : []).map(period => [period.from && period.to ? `${period.from}〜${period.to}` : (isEnglish.value ? 'During opening hours' : '開場時間内'), period.scope === 'jogging_course_only' ? (isEnglish.value ? 'Jogging course only' : 'ジョギングコースのみ') : period.scope === 'lane_subset' ? (isEnglish.value ? 'Limited lanes' : '一部レーンのみ') : '', period.eligibility === 'local_resident_worker_student' ? (isEnglish.value ? 'Local residents, workers or students only' : '在住・在勤・在学者対象') : '', ...visitorConditions(period.conditions, isEnglish.value)].filter(Boolean).join(' / ')) ?? []);
+const mergedPeriods = computed(() => availability.value ? mergedAvailablePeriods(availability.value) : []);
+const availablePeriods = computed(() => mergedPeriods.value.map(period => [period.from && period.to ? `${period.from}〜${period.to}` : (isEnglish.value ? 'During opening hours' : '開場時間内'), period.scope === 'jogging_course_only' ? (isEnglish.value ? 'Jogging course only' : 'ジョギングコースのみ') : period.scope === 'lane_subset' ? (isEnglish.value ? 'Limited lanes' : '一部レーンのみ') : '', period.eligibility === 'local_resident_worker_student' ? (isEnglish.value ? 'Local residents, workers or students only' : '在住・在勤・在学者対象') : '', ...visitorConditions(period.conditions, isEnglish.value)].filter(Boolean).join(' / ')) ?? []);
 const relatedHeading = computed(() => availability.value?.status === 'unavailable'
   ? (isEnglish.value ? 'Nearby alternatives for this date' : 'この日の代替候補')
   : availability.value?.status === 'unknown'
     ? (isEnglish.value ? 'Nearby options while availability is unconfirmed' : '利用可否が不明な日の近隣候補')
     : (isEnglish.value ? 'Compare nearby tracks' : '近隣施設を比較する'));
 const relatedDescription = computed(() => availability.value?.status === 'unavailable'
-  ? (isEnglish.value ? 'This facility is unavailable on the selected date. Alternatives are ranked using both availability and distance.' : 'この競技場は選択日に利用できません。利用状況と距離を組み合わせ、役に立つ順に候補を表示しています。')
+  ? (isEnglish.value ? 'Compare alternatives by availability and distance.' : '選択日の利用状況と距離で候補を比較できます。')
   : availability.value?.status === 'unknown'
-    ? (isEnglish.value ? 'This facility’s availability is unconfirmed, not unavailable. Confirmed use is prioritized alongside distance; check each candidate’s status.' : 'この施設は利用可否が不明で、利用不可ではありません。近隣で利用枠を確認できる施設を優先しています。各候補の状態をご確認ください。')
-    : (isEnglish.value ? 'Compare nearby facilities ranked using both availability and distance for the selected date.' : '選択日の利用状況と距離を組み合わせ、周辺施設を役に立つ順に表示しています。'));
+    ? (isEnglish.value ? 'Options with confirmed hours appear first. Check each option’s availability.' : '近隣で利用枠を確認できる施設を優先しています。')
+    : (isEnglish.value ? 'Compare availability and distance for the selected date.' : '選択日の利用状況と距離で候補を比較できます。'));
 const freshnessLabel = computed(() => {
   const timestamp = availabilitySourceTimestamp(availability.value);
   if (!timestamp) return '';
@@ -357,101 +389,116 @@ const individualUseLabel = computed(() => {
 const spikesLabel = computed(() => track.value?.individualUse.spikesAllowed === true ? (isEnglish.value ? 'Allowed' : '利用可') : track.value?.individualUse.spikesAllowed === false ? (isEnglish.value ? 'Not allowed' : '利用不可') : (isEnglish.value ? 'Not confirmed' : '未確認'));
 const feeLabel = computed(() => track.value?.individualUse.feeYen == null ? (isEnglish.value ? 'Check official site' : '公式サイトで確認') : track.value.individualUse.feeYen === 0 ? (isEnglish.value ? 'Free' : '無料') : `¥${track.value.individualUse.feeYen.toLocaleString()}${track.value.individualUse.feeUnit ? ` / ${track.value.individualUse.feeUnit}` : ''}`);
 const latestVerifiedAt = computed(() => track.value ? track.value.sources.map(source => source.verifiedAt).sort().at(-1) ?? '—' : '—');
-const availabilityUrl = computed(() => track.value ? availabilityActionUrl(track.value, availability.value) : '');
-const odaNoticeUrl = computed(() => track.value?.urls.schedule ?? track.value?.urls.official ?? '');
+const availabilityUrl = computed(() => {
+  if (!track.value) return '';
+  return (isOda.value && track.value.urls.individualUse) || availabilityActionUrl(track.value, availability.value);
+});
+const hasUse = computed(() => availability.value?.status === 'available' || availability.value?.status === 'partially_available');
+// The date range comes from the reviewed closure notice. The selected day's
+// fresh record must also confirm that closure before it is shown as fact.
+const odaClosure = computed(() => isOda.value && availability.value?.status === 'unavailable'
+  && selectedDate.value >= '2026-12-11' && selectedDate.value <= '2026-12-17'
+  && availability.value.periods.some(period => period.conditions.includes('certification_renewal_construction')));
+const useEnded = computed(() => {
+  return !!availability.value && hasUse.value && selectedDate.value === today.value && confirmedPeriodsHaveEnded(availability.value, clock.value);
+});
+const decisionTitle = computed(() => {
+  if (selectedLoading.value) return isEnglish.value ? 'Checking availability…' : '利用予定を確認中';
+  if (odaClosure.value) return isEnglish.value ? 'Closed Dec 11–17' : '12月11〜17日は休場';
+  if (availability.value?.status === 'unavailable') {
+    return selectedDate.value === today.value
+      ? (isEnglish.value ? 'No individual use today' : '本日は個人利用不可')
+      : (isEnglish.value ? 'No individual use' : '個人利用不可');
+  }
+  if (!hasUse.value || !availability.value) return isEnglish.value ? 'Availability unconfirmed' : '利用できるか不明';
+  if (useEnded.value) return isEnglish.value ? 'Today’s confirmed hours have ended' : '本日の確認済み枠は終了';
+  const first = mergedPeriods.value[0];
+  return first?.from && first.to ? `${first.from}–${first.to}` : compactPeriodSummary(availability.value, isEnglish.value);
+});
+const decisionNote = computed(() => {
+  if (selectedLoading.value) return '';
+  if (odaClosure.value) return isEnglish.value ? 'Certification inspections and repairs.' : '公認更新に伴う検査・改修のため';
+  if (!hasUse.value && availability.value?.status !== 'unavailable') {
+    return availability.value?.unknownReason === 'phone_confirmation_required'
+      ? (isEnglish.value ? 'Call the facility to confirm.' : '施設へ電話で確認してください。')
+      : (isEnglish.value ? 'Check the official schedule before visiting.' : 'お出かけ前に公式の予定をご確認ください。');
+  }
+  if (availability.value?.status === 'unavailable') {
+    return track.value?.individualUse.status === 'unavailable' ? statusDescription.value : '';
+  }
+  if (useEnded.value) return '';
+  const remainingSlots = mergedPeriods.value.length - 1;
+  if (remainingSlots > 0) return isEnglish.value ? `+${remainingSlots} more time ${remainingSlots === 1 ? 'slot' : 'slots'}` : `ほか${remainingSlots}枠`;
+  return displayWarnings.value[0] || (isOda.value ? (isEnglish.value ? 'Free during general opening.' : '一般開放の個人利用は無料') : '');
+});
 </script>
 
 <style scoped>
-.facility-guidance { margin: 12px 0; padding: 12px; border-left: 3px solid #607d8b; background: #f6f8fa; font-size: 13px; }
-.facility-guidance h3 { font-size: 16px; margin-bottom: 8px; }
-.facility-guidance p { margin: 6px 0; }
-.facility-guidance ul { padding-left: 20px; }
-.facility-guidance a { display: inline-flex; align-items: center; min-height: 44px; color: #283593; }
-.facility-guidance small { color: #45505d; }
-
-.track-detail-page { max-width: 1080px; padding-block: 24px 56px; }
-.pace-discovery { background: #f4f6fc; }
-.pace-discovery-link { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: #304397; font-weight: 700; }
-.pace-discovery-link:focus-visible { outline: 3px solid #5576d8; outline-offset: 3px; }
-.breadcrumbs { display: flex; gap: 8px; margin-bottom: 12px; color: #666; font-size: 13px; }
-.detail-hero { padding: 20px 24px; color: white; background: linear-gradient(135deg,#283593,#00897b); border-radius: 12px; }
-.detail-hero h1 { margin: 3px 0 8px; font-size: clamp(27px,5vw,40px); }
-.detail-hero p { margin: 0; }
-.track-eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .08em; }
-.oda-closure { margin-top: 16px; }
-.oda-closure .v-alert { padding: 18px; color: #6d3e00!important; }
-.oda-closure .v-alert :deep(.v-alert__content), .oda-closure .v-alert :deep(.v-alert-title) { color: #6d3e00!important; }
-.oda-closure h2 { margin: 0 0 8px; font-size: 22px; }
-.oda-closure p { margin: 0 0 10px; }
-.oda-closure .v-btn { min-height: 44px; }
-.detail-layout { display: grid; grid-template-areas: 'availability' 'related' 'content'; grid-template-columns: minmax(0,1fr); margin-top: 14px; }
-.availability-panel,.info-section,.source-section,.related-section { padding: 20px; margin-bottom: 16px; border: 1px solid #d9dce8; border-radius: 12px; background: white; }
-.availability-panel.availability-panel { grid-area: availability; border-left: 4px solid #283593; background: white; }
-.date-panel { scroll-margin-top: 85px; margin-top: 14px; border-top: 1px solid #cbd3dc; }
-.date-panel summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 700; font-size: 14px; }
-.date-panel[open] summary { color: #283593; }
-.date-picker { display: flex; justify-content: flex-end; margin-top: 12px; }
-.date-picker label { display: flex; gap: 8px; align-items: center; color: #46505b; font-size: 13px; }
-.date-picker input { min-height: 44px; padding: 5px 9px; border: 1px solid #7c8799; border-radius: 5px; background: white; }
-.availability-source-label { display: block; margin-bottom: 4px; color: #4e5668; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-.availability-result { padding: 12px; margin-top: 12px; border-radius: 8px; }
-.availability-result h2 { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
+.track-detail-page { padding-block: 20px 48px; }
+.breadcrumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; color: var(--run-muted); font-size: 13px; }
+.detail-hero { margin-bottom: 17px; }
+.detail-hero h1 { margin: 4px 0 8px; font-size: clamp(25px, 4.4vw, 42px); font-weight: 650; line-height: 1.25; }
+.detail-hero p { margin: 0; color: var(--run-muted); }
+.detail-hero .track-eyebrow { color: var(--run-blue); font-size: 13px; font-weight: 600; }
+.detail-layout,.detail-primary,.detail-sidebar { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; align-content: start; min-width: 0; }
+.detail-layout { grid-template-areas: 'primary' 'sidebar' 'content'; }
+.detail-primary { grid-area: primary; }
+.detail-sidebar { grid-area: sidebar; }
+.detail-content { grid-area: content; min-width: 0; display: grid; gap: 14px; align-content: start; }
+@media (min-width: 1000px) {
+  .detail-layout { grid-template-areas: 'primary sidebar' 'content sidebar'; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 16px 20px; }
+}
+.decision-date { color: #eaf1ff; font-size: 13px; }
+.decision-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+.availability-panel,.info-section,.related-section,.facility-guidance { min-width: 0; padding: clamp(14px, 2.15vw, 21px); border: 1px solid var(--run-line); border-radius: 15px; background: white; }
+.availability-panel.availability-panel { color: var(--run-ink); background: white; }
+.info-section h2,.facility-guidance h3 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
+.pace-discovery p,.access-section p,.facility-guidance p { margin: 0 0 8px; }
+.pace-discovery-link,.map-nearby-action,.availability-actions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--run-blue); text-decoration: underline; }
+.facility-guidance ul,.access-section ul { padding-left: 20px; margin-bottom: 8px; }
+.facility-guidance a { display: inline-flex; align-items: center; min-height: 38px; }
+.facility-guidance small,.access-section p,.access-section ul { color: var(--run-muted); }
+.date-panel { scroll-margin-top: 86px; margin-top: 8px; border-top: 1px solid var(--run-line); }
+.date-panel summary { cursor: pointer; min-height: 44px; padding: 12px 0; color: var(--run-blue); font-weight: 600; }
+.date-picker { display: flex; margin-top: 12px; }
+.date-picker label { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; color: var(--run-muted); font-size: 13px; }
+.date-picker input { min-height: 44px; max-width: 100%; padding: 5px 9px; color: var(--run-ink); border: 1px solid #9caec9; border-radius: 7px; background: white; }
+.availability-source-label { display: block; color: var(--run-muted); font-size: 12px; font-weight: 600; }
+.availability-result { padding: 12px; border-radius: 8px; }
+.availability-result h2 { display: flex; align-items: center; gap: 6px; margin: 5px 0; font-size: 19px; font-weight: 600; }
 .availability-result p { margin: 4px 0 8px; }
-.availability-result ul { margin: 6px 0 8px; padding-left: 22px; }
+.availability-result ul { margin: 6px 0 8px; padding-left: 20px; }
 .availability-result small:last-child { display: block; }
-.availability-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.availability-actions .v-btn { min-height: 44px; height: auto!important; padding-block: 8px; white-space: normal; }
-.availability-actions :deep(.v-btn__content) { white-space: normal; text-align: center; }
-.schedule-action { color: #4e342e!important; border: 1px solid #d99000; }
-.availability-caution { margin: 10px 0 0; color: #45505d; font-size: 12px; line-height: 1.5; }
-.map-nearby-action { min-width: 220px; }
-.detail-content { grid-area: content; }
-.availability--available { border-left-color:#00897b; background:#e0f2f1; }
-.availability--partially-available { border-left-color:#f9a825; background:#fff8e1; }
-.availability--unknown { border-left-color:#78909c; background:#eceff1; }
-.availability--unavailable { border-left-color:#c62828; background:#ffebee; }
-.facts { margin: 0; }
-.facts div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid #eceef3; }
-.facts dt { color: #666; }
-.facts dd { margin: 0; font-weight: 600; }
-.track-note { padding: 10px; background: #fff8e1; border-radius: 6px; }
-.primary-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.primary-actions .v-btn { min-height: 44px; }
-.white-text { color: white!important; }
-.directions-action { color: #00695c!important; }
-.related-section { grid-area: related; }
-.related-section summary { cursor: pointer; min-height: 44px; padding-block: 8px; }
-.related-section:not([open]) { padding-block: 4px; }
-.related-section summary h2 { display: inline; font-size: 16px; }
-.related-date { display: block; margin-bottom: 8px; color: #45505d; font-size: 13px; font-weight: 700; }
-.related-section--urgent { border: 2px solid #c62828; background: #fff8f7; box-shadow: 0 4px 16px rgba(120,20,20,.12); }
-.related-section h2 { margin: 0 0 8px; font-size: 21px; }
-.related-intro { margin: 0 0 10px; color: #555; }
-.alternative-link { display: flex; min-height: 64px; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 12px 2px; border-bottom: 1px solid #dfe2eb; text-decoration: none; }
-.alternative-main { display: flex; min-width: 0; align-items: flex-start; flex-direction: column; gap: 6px; }
-.alternative-main strong { color: #283593; line-height: 1.35; }
-.availability-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
-.availability-badge.availability--available { color: #00695c; background: #e0f2f1; }
-.availability-badge.availability--partially-available { color: #7a4d00; background: #fff3cd; }
-.availability-badge.availability--unknown { color: #455a64; background: #eceff1; }
-.availability-badge.availability--unavailable { color: #8e1717; background: #ffebee; }
-.alternative-distance { color: #555; white-space: nowrap; }
-.related-note { margin: 10px 0 0; color: #666; font-size: 12px; line-height: 1.5; }
-.oda-official-name { margin: 0 0 12px; font-weight: 700; }
-.oda-facility-section h3 { margin: 14px 0 4px; font-size: 17px; }
+.availability-caution { font-size: 13px; line-height: 1.5; }
+.availability--available { color: #006154; background: #dff4ec; }
+.availability--partially-available { color: #704a02; background: #fff2cb; }
+.availability--unknown { color: #3a4d68; background: #e8eef7; }
+.availability--unavailable { color: #9a2634; background: #fce8ed; }
+.facts { margin: 0 0 8px; }
+.facts div { display: grid; grid-template-columns: minmax(80px, .75fr) minmax(0, 2fr); gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--run-line); }
+.facts dt { color: var(--run-muted); }
+.facts dd { margin: 0; font-weight: 500; }
+.track-note { padding: 8px; background: var(--run-bg); border-radius: 6px; }
+.primary-actions { display: flex; flex-wrap: wrap; gap: 5px 8px; }
+.primary-actions .v-btn { min-height: 44px; max-width: 100%; color: var(--run-blue); letter-spacing: 0; }
+.related-section { scroll-margin-top: 75px; }
+.related-section summary { cursor: pointer; min-height: 40px; padding-block: 7px; }
+.related-section summary h2 { display: inline; font-size: 17px; font-weight: 600; }
+.related-date { display: block; margin-bottom: 6px; color: var(--run-muted); font-size: 13px; }
+.related-section--urgent { border-color: #e4bdc7; }
+.related-intro { margin: 0 0 8px; color: var(--run-muted); font-size: 13px; }
+.alternative-link { display: flex; min-height: 53px; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--run-line); }
+.alternative-main { display: flex; min-width: 0; align-items: start; flex-direction: column; gap: 5px; }
+.alternative-main strong { color: var(--run-ink); font-weight: 600; line-height: 1.35; }
+.availability-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.alternative-distance { color: var(--run-muted); font-size: 13px; white-space: nowrap; }
+.oda-official-name { margin: 0 0 10px; font-weight: 600; }
+.oda-facility-section h3 { margin: 12px 0 4px; font-size: 16px; font-weight: 600; }
 .oda-facility-section h3 + p { margin: 0 0 5px; }
-.oda-opinions-section p,.legacy-opinions-section p { margin: 0 0 12px; }
-.oda-opinions-section .experience-note,.legacy-opinions-section .experience-note { padding: 10px 12px; color: #5d4037; background: #fff8e1; border-radius: 6px; }
-@media(max-width:700px) {
-  .track-detail-page { padding: 12px 10px 40px; }
-  .detail-hero { padding: 12px 16px; }
-  .detail-hero h1 { font-size: 26px; margin-bottom: 4px; }
-  .detail-hero p { font-size: 12px; }
-  .track-eyebrow { display: none; }
-  .detail-layout { grid-template-areas: 'availability' 'related' 'content'; grid-template-columns: 1fr; }
-  .availability-panel,.related-section { padding: 12px; }
-  .availability-actions { flex-direction: column; }
-  .availability-actions .v-btn { width: 100%; }
-  .facts div { grid-template-columns: 110px 1fr; }
+.oda-opinions-section p,.legacy-opinions-section p { margin: 0 0 10px; }
+.experience-note { padding: 8px 10px; color: var(--run-muted); background: var(--run-bg); border-radius: 6px; }
+@media (max-width: 699px) {
+  .track-detail-page { padding: 14px 12px 34px; }
+  .detail-hero p { font-size: 13px; }
 }
 </style>

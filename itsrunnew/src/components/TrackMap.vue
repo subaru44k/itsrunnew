@@ -2,7 +2,7 @@
   <div class="track-map-container">
     <div ref="element" id="track-map" class="track-map" data-engine="leaflet" :data-zoom="zoom" :data-facility-count="state.facilities.length" :aria-label="state.english ? 'Training places map' : '練習場所の地図'" />
     <div v-if="loading || failed" class="map-message" role="status">
-      <span>{{ loading ? (state.english ? 'Loading map…' : '地図を読み込んでいます…') : (state.english ? 'The map could not be fully loaded. You can still use the facility list and date search.' : '地図を正常に読み込めませんでした。施設一覧・日付検索は引き続き利用できます。') }}</span>
+      <span>{{ loading ? (state.english ? 'Loading map…' : '地図を読み込んでいます…') : (state.english ? 'The map could not be fully loaded. Try again or use your current location.' : '地図を正常に読み込めませんでした。再読み込みするか、現在地から探してください。') }}</span>
       <button v-if="failed" type="button" @click="initialize">{{ state.english ? 'Retry map' : '地図を再読み込み' }}</button>
     </div>
   </div>
@@ -42,6 +42,7 @@ onBeforeUnmount(() => { controller?.abort(); controller = undefined; clearTimeou
 defineExpose({
   setView(point: MapPoint, level: number, animate = false) { pendingView = map => map.setView(point, level, animate); if (engine) pendingView(engine); },
   fitBounds(points: MapPoint[], padding: number, maxZoom: number) { pendingView = map => map.fitBounds(points, padding, maxZoom); if (engine) pendingView(engine); },
+  chooseCenter() { if (engine && props.state.selecting) emit('point', engine.getCenter()); },
   getZoom: () => engine?.getZoom() ?? zoom.value,
 });
 </script>

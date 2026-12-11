@@ -22,11 +22,12 @@ try {
     await page.locator('.prefecture-groups .facility-row .availability--unknown').first().waitFor();
     assert.equal(await page.locator('.availability--unavailable, .availability--available, .availability--partially-available').count(), 0);
     const generalOpeningId = 'nerima-general-sports-park';
-    const loadedSchedule = page.waitForResponse(response => response.url().includes(`/tracks/${generalOpeningId}.json`) && response.ok());
-    const response = await page.goto(`${base}${prefix}/tracks/${generalOpeningId}`, { waitUntil: 'domcontentloaded' });
+    const generalOpeningUrl = `${base}${prefix}/tracks/${generalOpeningId}`;
     const seoTerm = prefix ? 'General opening and individual-use schedule' : '一般開放・個人利用スケジュール';
-    const html = await response.text();
-    assert(html.includes(seoTerm), 'Track shell must contain the general opening heading');
+    const shell = await page.request.get(`${generalOpeningUrl}/index.html`);
+    assert(shell.ok() && (await shell.text()).includes(`<h2>${seoTerm}`), 'Track shell must contain the general opening heading');
+    const loadedSchedule = page.waitForResponse(response => response.url().includes(`/tracks/${generalOpeningId}.json`) && response.ok());
+    await page.goto(generalOpeningUrl, { waitUntil: 'domcontentloaded' });
     await loadedSchedule;
     await page.locator('.facility-schedule[data-schedule-mode="confirmation"][aria-busy="false"]').waitFor();
     await page.getByRole('heading', { name: prefix ? 'How to confirm general opening and individual use' : '一般開放・個人利用の確認方法', exact: true }).waitFor();

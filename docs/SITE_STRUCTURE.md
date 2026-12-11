@@ -20,6 +20,7 @@ ItsRunは、陸上トラック・ランニングコースの検索、個人利�
 
 | 作業 | 主な参照先 |
 |---|---|
+| サイトの利用価値、提供方針、再編の判断根拠 | [2026年12月12日時点の記録](../research/product/2026-12-12-site-value.md) |
 | 検索、地図、施設詳細、日付・予定表示 | [views](../itsrunnew/src/views/)、[components](../itsrunnew/src/components/)、[model](../itsrunnew/src/model/)、[予定データ](AVAILABILITY.md) |
 | 日英URL、ページの外観、共通ナビゲーション | [router.ts](../itsrunnew/src/router.ts)、[locales](../itsrunnew/src/locales/)、[styles.css](../itsrunnew/src/styles.css)、[公開時の確認](PUBLIC_LAUNCH.md) |
 | ペース表・選手の記録集 | [views](../itsrunnew/src/views/)、[ペース計算](../itsrunnew/src/model/marathon.ts)、[記録データ](../itsrunnew/src/data/)、[記録集の調査資料](../research/athlete-archives/) |

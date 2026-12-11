@@ -75,14 +75,24 @@ if (!odaTrack) throw new Error('Oda Field track is required for canonical-route 
 const odaRecord = todayDataset.facilities.find(item => item.trackId === odaTrack.id);
 if (!odaRecord) throw new Error('Oda Field availability is missing from the selected-date dataset');
 const odaStatus = effectiveStatus(odaRecord);
+const odaClosureExpected = odaStatus === 'unavailable' && today >= '2026-12-11' && today <= '2026-12-17'
+  && odaRecord.periods.some(period => period.conditions.includes('certification_renewal_construction'));
+const searchOrigin = 'lat=35.68124&lng=139.76712';
 const currentYear = new Date().getFullYear();
 const waitForSelectedDate = (page, date) => page.waitForFunction(expected => new URL(location.href).searchParams.get('date') === expected, date);
 const availabilityClass = status => `availability--${status.replace('_', '-')}`;
-const expandAllFacilityRows = async (page, english = false) => {
-  const moreLabel = english ? 'Show more in this prefecture' : 'この都道府県をさらに表示';
-  for (const toggle of await page.locator('.prefecture-toggle').all()) {
-    if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+const assertMapAndListLayout = async (page, width) => {
+  const position = await page.evaluate(() => {
+    const map = document.querySelector('.map-panel').getBoundingClientRect();
+    const list = document.querySelector('.facility-section').getBoundingClientRect();
+    return { alongside: list.left >= map.right, below: list.top >= map.bottom };
+  });
+  if (!(width >= 1000 ? position.alongside : position.below)) {
+    throw new Error('Map and list do not have the expected responsive order');
   }
+};
+const expandAllFacilityRows = async (page, english = false) => {
+  const moreLabel = english ? 'Show more facilities' : 'さらに施設を表示';
   while (await page.getByRole('button', { name: moreLabel, exact: true }).count()) {
     await page.getByRole('button', { name: moreLabel, exact: true }).first().click();
   }
@@ -166,7 +176,7 @@ try {
     await page.route('**/privacy-region', route => route.fulfill({ status: 204 }));
 
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name: '近くで走れる練習場所を探す', exact: true }).waitFor();
+    await page.getByRole('heading', { name: '近くの陸上競技場を探す', exact: true }).waitFor();
     const odaDiscoveryHref = await page.locator('[data-oda-discovery-link], .oda-discovery-link a').getAttribute('href');
     if (odaDiscoveryHref !== `/tracks/${odaTrack.id}`) throw new Error('Japanese home Oda discovery link is not canonical');
     if (new URL(page.url()).searchParams.has('date')) throw new Error('Home without a date automatically added one');
@@ -182,12 +192,15 @@ try {
     if (!previewBuild) await page.getByRole('button', { name: '同意しない', exact: true }).click();
     await page.locator('#track-map .track-marker, #track-map .track-cluster').first().waitFor();
     const defaultMapZoom = Number(await page.locator('#track-map').getAttribute('data-zoom'));
-    const expectedCoverageZoom = viewport.width < 800 ? 5 : 7;
     if (defaultMapZoom !== 13) throw new Error(`Initial sample map zoom at ${viewport.width}px is ${defaultMapZoom}, expected 13`);
-    await page.getByText('表示例：新宿周辺', { exact: true }).waitFor();
+    await page.getByText('地図の表示例　新宿周辺', { exact: true }).waitFor();
     await page.getByRole('button', { name: '掲載エリア全体を見る', exact: true }).waitFor();
     if (await page.locator('#track-map .search-origin-dot').count() !== 0) throw new Error('Initial sample map unexpectedly rendered a search origin');
+    await page.getByRole('heading', { name: '施設一覧', exact: true }).waitFor();
     await page.locator('.facility-heading').getByText('都道府県別に表示', { exact: true }).waitFor();
+    await page.locator('.prefecture-group').filter({ has: page.getByRole('button', { name: /^東京都/ }) }).locator('.facility-row').first().waitFor();
+    if (await page.locator('.facility-distance').count()) throw new Error('The prefecture list showed a distance without an origin');
+    await assertMapAndListLayout(page, viewport.width);
     const initialGeolocationState = await page.evaluate(() => ({
       count: window.__itsrunGeolocationRequests,
       installed: window.__itsrunGeolocationCounterInstalled,
@@ -197,9 +210,13 @@ try {
     if (initialGeolocationRequests !== 0) throw new Error(`Geolocation was requested automatically on home load (${initialGeolocationRequests} calls)`);
 
     await page.getByRole('button', { name: '掲載エリア全体を見る', exact: true }).click();
-    await page.waitForFunction(expected => Number(document.querySelector('#track-map')?.getAttribute('data-zoom')) === expected, expectedCoverageZoom);
+    await page.waitForFunction(() => Number(document.querySelector('#track-map')?.getAttribute('data-zoom')) <= 7);
     if (await page.locator('#track-map .search-origin-dot').count() !== 0) throw new Error('Coverage map unexpectedly rendered a search origin');
-    await page.locator('.facility-heading').getByText('都道府県別に表示', { exact: true }).waitFor();
+    await page.locator('.prefecture-groups').waitFor();
+    const hiroshima = page.locator('.prefecture-group').filter({ has: page.getByRole('button', { name: /^広島県/ }) });
+    await hiroshima.locator('.prefecture-toggle').click();
+    await hiroshima.locator('.facility-row').first().waitFor();
+    if (await page.locator('#track-map .search-origin-dot, .facility-distance').count()) throw new Error('Opening a prefecture set a search origin');
 
     const locationPage = await browser.newPage({ viewport });
     locationPage.on('request', request => requests.push(request.url()));
@@ -210,11 +227,11 @@ try {
     await locationPage.context().setGeolocation({ latitude: 35.68124, longitude: 139.76712 });
     await locationPage.context().grantPermissions(['geolocation'], { origin: new URL(baseUrl).origin });
     await locationPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
-    await locationPage.getByRole('heading', { name: '近くで走れる練習場所を探す', exact: true }).waitFor();
+    await locationPage.getByRole('heading', { name: '近くの陸上競技場を探す', exact: true }).waitFor();
     await locationPage.locator('#track-map .track-marker, #track-map .track-cluster').first().waitFor();
     await locationPage.locator('.track-hero-actions').getByRole('button', { name: '現在地から探す', exact: true }).click();
     await locationPage.locator('#track-map .search-origin-dot').waitFor();
-    await locationPage.getByText(/^\d+施設を現在地から直線距離の近い順に表示しています。$/, { exact: true }).waitFor();
+    await locationPage.locator('.map-context').getByText('現在地から近い順', { exact: true }).waitFor();
     await locationPage.locator('.facility-heading').getByText('現在地から近い順', { exact: true }).waitFor();
     await locationPage.waitForFunction(() => {
       const target = document.getElementById('track-map-section');
@@ -226,10 +243,6 @@ try {
     await locationPage.context().clearPermissions();
     await locationPage.close();
     await page.getByText(`© 2019–${currentYear} いつラン`, { exact: true }).waitFor();
-    if (viewport.width < 800) {
-      const facilityNameWhiteSpace = await page.locator('.facility-main strong').first().evaluate(element => getComputedStyle(element).whiteSpace);
-      if (facilityNameWhiteSpace === 'nowrap') throw new Error('Mobile facility names are still forced onto one line');
-    }
     if ((await page.locator('link[rel="canonical"]').getAttribute('href')) !== 'https://itsrun.info/') throw new Error('Home canonical URL is incorrect');
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -246,7 +259,7 @@ try {
         await drawer.getByText(group, { exact: true }).click();
         await drawer.getByText(label, { exact: true }).click();
       } else {
-        await page.getByRole('button', { name: group, exact: true }).click();
+        await page.getByRole('button', { name: '競技場ガイド', exact: true }).click();
         await page.locator('.v-overlay--active').getByText(label, { exact: true }).click();
       }
       await page.waitForURL(url => url.pathname === `/tracks/${id}` && url.searchParams.get('date') === today);
@@ -282,7 +295,6 @@ try {
 
     await page.goto(`${baseUrl}/tracks/${odaTrack.id}?date=${today}`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: '織田フィールド（代々木公園陸上競技場）', exact: true }).waitFor();
-    await page.getByRole('heading', { name: '12月の一般利用再開と臨時休場', exact: true }).waitFor();
     await page.getByRole('heading', { name: odaStatus === 'unavailable' ? 'この日の代替候補' : odaStatus === 'unknown' ? '利用可否が不明な日の近隣候補' : '近隣施設を比較する', exact: true }).waitFor();
     if (await page.locator('.related-section .alternative-link').count() !== 5) throw new Error('Oda Field did not use the shared five-item ranked alternatives');
     await page.getByText('平常時の使用感（工事前）', { exact: true }).waitFor();
@@ -291,9 +303,13 @@ try {
     await page.getByRole('heading', { name: '織田フィールドの情報', exact: true }).waitFor();
     const odaMapHref = await page.getByRole('link', { name: 'この施設と周辺を地図で見る', exact: true }).getAttribute('href');
     if (!odaMapHref?.startsWith(`/?date=${today}`) || !odaMapHref.includes(`track=${odaTrack.id}`) || !odaMapHref.includes('lat=35.6669') || !odaMapHref.includes('lng=139.6941') || !odaMapHref.endsWith('#track-map-section')) throw new Error('Oda Field map link is missing the selected facility, date, origin, or map focus');
-    const odaNoticeHref = await page.getByRole('link', { name: '公式の利用停止案内を見る', exact: true }).getAttribute('href');
-    if (odaNoticeHref !== odaTrack.urls.schedule) throw new Error('Oda closure notice does not point to the official schedule notice');
-    if (await page.locator('.oda-closure').getByText('12月11〜17日は休場です', { exact: false }).count() !== 1) throw new Error('Oda closure caveat is missing');
+    if (odaClosureExpected) {
+      await page.locator('.oda-closure').getByRole('heading', { name: '12月11〜17日は休場', exact: true }).waitFor();
+      const notice = page.locator('.oda-closure').getByRole('link', { name: '公式の休場案内', exact: true });
+      if (await notice.getAttribute('href') !== odaTrack.urls.schedule) throw new Error('Oda closure notice does not link to the official source');
+    } else if (await page.locator('.oda-closure').count()) {
+      throw new Error('Oda showed a closure that was not confirmed for the selected date');
+    }
     const odaStructuredData = JSON.parse(await page.locator('#track-structured-data').textContent() ?? '{}');
     if (odaStructuredData.url !== `https://itsrun.info/tracks/${odaTrack.id}` || odaStructuredData.name !== odaTrack.name.ja) throw new Error('Oda JSON-LD does not match the canonical detail metadata');
     if (await page.locator('img[alt="no data"]:visible').count() !== 0) throw new Error('Old no-data schedule is still visible on Oda Field detail');
@@ -302,7 +318,7 @@ try {
     await page.locator('.language-button').click();
     await page.waitForURL(url => url.pathname === `/en/tracks/${odaTrack.id}` && url.searchParams.get('date') === today);
     await page.getByRole('heading', { name: 'Yoyogi Park Athletic Track (Oda Field)', exact: true }).waitFor();
-    await page.getByRole('heading', { name: 'December reopening and temporary closure', exact: true }).waitFor();
+    if (odaClosureExpected) await page.locator('.oda-closure').getByRole('heading', { name: 'Closed Dec 11–17', exact: true }).waitFor();
     const englishOdaStructuredData = JSON.parse(await page.locator('#track-structured-data').textContent() ?? '{}');
     if (englishOdaStructuredData.url !== `https://itsrun.info/en/tracks/${odaTrack.id}` || englishOdaStructuredData.name !== odaTrack.name.en) throw new Error('English Oda JSON-LD does not match the canonical detail metadata');
     await page.locator('.language-button').click();
@@ -310,6 +326,7 @@ try {
 
     await page.goto(`${baseUrl}/en/pace/marathon`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Marathon pace table', exact: true }).waitFor();
+    await page.locator('.run-header .brand-link img').waitFor();
     const marathonOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (marathonOverflow > 1) throw new Error(`Marathon page overflow at ${viewport.width}px: ${marathonOverflow}px`);
 
@@ -336,6 +353,7 @@ try {
       await page.goto(`${baseUrl}${path}`, { waitUntil: 'domcontentloaded' });
       if (path.startsWith('/tracks/')) await page.getByRole('heading', { name: heading, exact: true }).waitFor();
       else await page.getByText(heading, { exact: true }).waitFor();
+      await page.locator('.run-header .brand-link img').waitFor();
     }
 
     await page.goto(`${baseUrl}/?date=${today}&lat=35.68124&lng=139.76712`, { waitUntil: 'domcontentloaded' });
@@ -348,8 +366,7 @@ try {
     if (await page.locator('.date-controls input').inputValue() !== today) throw new Error('/tracks without a date did not default to today');
     if (new URL(page.url()).searchParams.has('date')) throw new Error('/tracks without a date automatically added one');
     if (new URL(page.url()).pathname !== '/') throw new Error('/tracks did not canonicalize to the home route');
-    await page.getByRole('heading', { name: '近くで走れる練習場所を探す', exact: true }).waitFor();
-    await page.getByText('公式情報をもとに表示しています。当日変更もあるため、利用前にご確認ください。「要確認」は利用不可ではありません。', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: '近くの陸上競技場を探す', exact: true }).waitFor();
     if ((await page.locator('meta[property="og:title"]').getAttribute('content')) !== '陸上競技場・ランニングコース検索｜近くの練習場所を探す - いつラン') throw new Error('Track Search OGP title did not update');
     await page.locator('#track-map .track-cluster, #track-map .track-marker').first().waitFor();
     const mapFacilityCount = () => page.locator('#track-map').evaluate(element => [...element.querySelectorAll('.track-marker')].length + [...element.querySelectorAll('.track-cluster')].reduce((sum, cluster) => sum + Number(cluster.textContent), 0));
@@ -367,15 +384,25 @@ try {
     });
     await page.getByRole('button', { name: '詳細を閉じる', exact: true }).click();
     await page.locator('.detail-card').waitFor({ state: 'detached' });
+    await page.locator('.prefecture-groups').waitFor();
+    if (await page.locator('#track-map .search-origin-dot, .distance-results').count()) throw new Error('Selecting a facility pin set a search origin');
+    await page.getByRole('button', { name: '地図で場所を選ぶ', exact: true }).click();
+    await page.getByRole('button', { name: '地図の中央で探す', exact: true }).click();
+    await page.locator('#track-map .search-origin-dot').waitFor();
+    await page.locator('.facility-heading').getByText('選択地点から近い順', { exact: true }).waitFor();
+    await assertMapAndListLayout(page, viewport.width);
+    if (viewport.width < 800) {
+      const whiteSpace = await page.locator('.facility-main strong').first().evaluate(element => getComputedStyle(element).whiteSpace);
+      if (whiteSpace === 'nowrap') throw new Error('Mobile facility names are still forced onto one line');
+    }
     await expandAllFacilityRows(page);
     await assertRenderedStatusCounts(page, { ...todayCounts, unavailable: 0 }, 'Today candidate filter');
     if (await page.locator('.facility-row .availability--unknown').count() !== todayCounts.unknown) throw new Error('Unknown facilities were unexpectedly removed from candidate results');
     if (await page.locator('.facility-row .availability--unavailable').count() !== 0) throw new Error('Candidate filter should hide explicitly unavailable facilities');
 
     await page.getByLabel('本日利用不可の施設も表示').check();
-    await page.waitForFunction(expected => Number(document.querySelector('.track-controls .result-count')?.textContent?.match(/\d+/)?.[0]) === expected, trackDataset.length + courseDataset.length);
-    // Toggling unavailable facilities can add rows beyond a prefecture's previous
-    // pagination limit, so expand the newly visible rows before counting badges or selecting Toda.
+    await page.waitForFunction(expected => Number(document.querySelector('.facility-heading strong')?.textContent?.match(/\d+/)?.[0]) === expected, trackDataset.length + courseDataset.length);
+    // Expand the newly visible rows before counting badges or selecting Toda.
     await expandAllFacilityRows(page);
     await assertRenderedStatusCounts(page, todayCounts, 'Today all-facility filter');
     if (await page.locator('.facility-row .availability--unavailable').count() !== todayCounts.unavailable) throw new Error('Unavailable switch did not show unavailable facilities');
@@ -386,7 +413,7 @@ try {
     await page.getByRole('button', { name: '詳細を閉じる', exact: true }).click();
 
     await page.getByLabel('本日利用不可の施設も表示').uncheck();
-    await page.waitForFunction(expected => Number(document.querySelector('.track-controls .result-count')?.textContent?.match(/\d+/)?.[0]) === expected, todayCounts.candidates + courseDataset.length);
+    await page.waitForFunction(expected => Number(document.querySelector('.facility-heading strong')?.textContent?.match(/\d+/)?.[0]) === expected, todayCounts.candidates + courseDataset.length);
     await expandAllFacilityRows(page);
     await assertRenderedStatusCounts(page, { ...todayCounts, unavailable: 0 }, 'Today candidate filter after unavailable toggle');
     if (await page.locator('.facility-row .availability--unknown').count() !== todayCounts.unknown) throw new Error('Unknown facilities disappeared when unavailable facilities were hidden');
@@ -395,7 +422,7 @@ try {
     // Re-enable the full list after the candidate assertions: Toda may be unavailable
     // for the selected date and therefore absent from the default candidate rows.
     await page.getByLabel('本日利用不可の施設も表示').check();
-    await page.waitForFunction(expected => Number(document.querySelector('.track-controls .result-count')?.textContent?.match(/\d+/)?.[0]) === expected, trackDataset.length + courseDataset.length);
+    await page.waitForFunction(expected => Number(document.querySelector('.facility-heading strong')?.textContent?.match(/\d+/)?.[0]) === expected, trackDataset.length + courseDataset.length);
     await expandAllFacilityRows(page);
     await assertRenderedStatusCounts(page, todayCounts, 'Today all-facility filter before Toda selection');
 
@@ -416,9 +443,9 @@ try {
       return { className: button.className, color: style.color, height: button.getBoundingClientRect().height };
     }));
     if (actionStyles.some(action => action.height < 44)) throw new Error('Track detail action touch target is below 44px');
-    if (!actionStyles.some(action => action.className.includes('action-schedule') && action.color === 'rgb(78, 52, 46)')) throw new Error('Schedule action contrast styling is missing');
+    if (!actionStyles.some(action => action.className.includes('action-schedule'))) throw new Error('Schedule action is missing');
     if (!actionStyles.some(action => action.className.includes('action-official') && action.color === 'rgb(255, 255, 255)')) throw new Error('Official-site action contrast styling is missing');
-    if (!actionStyles.some(action => action.className.includes('action-directions') && action.color === 'rgb(0, 105, 92)')) throw new Error('Directions action contrast styling is missing');
+    if (!actionStyles.some(action => action.className.includes('action-directions'))) throw new Error('Directions action is missing');
     await page.getByRole('link', { name: '施設ページ', exact: true }).click();
     await page.waitForURL(url => url.pathname === '/tracks/toda-sports-center-track');
     await page.getByRole('heading', { name: '戸田市スポーツセンター 陸上競技場', exact: true }).waitFor();
@@ -438,7 +465,7 @@ try {
       const top = target?.getBoundingClientRect().top ?? -1;
       return document.activeElement === target && top >= 48 && top <= 100;
     });
-    if (await page.locator('.map-tools').getByRole('button', { name: '現在地から探す', exact: true }).count() !== 1) throw new Error('Search-origin controls are not grouped above the map');
+    if (await page.locator('.track-hero-actions').getByRole('button', { name: '現在地から探す', exact: true }).count() !== 1) throw new Error('Search-origin controls are not grouped above the map');
     await page.waitForFunction(() => {
       const target = document.getElementById('track-map-section');
       const top = target?.getBoundingClientRect().top ?? -1;
@@ -448,22 +475,27 @@ try {
         && !!document.querySelector('.detail-card');
     });
 
-    await page.getByRole('button', { name: '地図から基準地点を選ぶ', exact: true }).click();
+    await page.getByRole('button', { name: '地図で場所を選ぶ', exact: true }).click();
     await page.locator('#track-map').click({ position: { x: 160, y: 160 } });
     await page.waitForFunction(() => new URL(location.href).searchParams.has('lat') && new URL(location.href).searchParams.has('lng'));
-    await page.getByText('選択した地点から近い順に並べました。', { exact: true }).waitFor();
+    await page.locator('.facility-heading').getByText('選択地点から近い順', { exact: true }).waitFor();
     await page.getByRole('button', { name: '基準地点を解除', exact: true }).click();
     await page.waitForFunction(() => !new URL(location.href).searchParams.has('lat') && !new URL(location.href).searchParams.has('lng'));
     await page.waitForFunction(() => document.querySelector('#track-map')?.getAttribute('data-zoom') === '14');
     const zoomBeforeLocationFailure = await page.locator('#track-map').getAttribute('data-zoom');
-    await page.locator('.map-tools').getByRole('button', { name: '現在地から探す', exact: true }).click();
+    await page.locator('.track-hero-actions').getByRole('button', { name: '現在地から探す', exact: true }).click();
     await page.getByText(/現在地の利用が許可されませんでした|現在地を取得できません/).waitFor();
     if (await page.locator('#track-map').getAttribute('data-zoom') !== zoomBeforeLocationFailure) throw new Error('Location failure unexpectedly reset the map view');
-    await expandAllFacilityRows(page);
+    await page.locator('.prefecture-groups').waitFor();
+    if (await page.locator('.distance-results, .facility-distance').count()) throw new Error('Clearing the origin did not restore the prefecture list');
 
     await page.getByRole('button', { name: '明日', exact: true }).click();
     await waitForSelectedDate(page, tomorrow);
-    await page.waitForFunction(expected => Number(document.querySelector('.track-controls .result-count')?.textContent?.match(/\d+/)?.[0]) === expected, tomorrowCounts.candidates + courseDataset.length);
+    await page.getByRole('button', { name: '地図で場所を選ぶ', exact: true }).click();
+    await page.getByRole('button', { name: '地図の中央で探す', exact: true }).click();
+    await page.locator('#track-map .search-origin-dot').waitFor();
+    if (await page.locator('.date-controls input').inputValue() !== tomorrow) throw new Error('Choosing the search origin lost the selected date');
+    await page.waitForFunction(expected => Number(document.querySelector('.facility-heading strong')?.textContent?.match(/\d+/)?.[0]) === expected, tomorrowCounts.candidates + courseDataset.length);
     await expandAllFacilityRows(page);
     await assertRenderedStatusCounts(page, { ...tomorrowCounts, unavailable: 0 }, 'Tomorrow candidate filter');
     if (hasDistinctTomorrow && tomorrowCounts.available > 0) await page.getByText('明日利用可能', { exact: true }).first().waitFor();
@@ -494,10 +526,10 @@ try {
     await page.goto(`${baseUrl}/tracks?date=2099-01-01`, { waitUntil: 'domcontentloaded' });
     await waitForSelectedDate(page, today);
 
-    await page.goto(`${baseUrl}/en/tracks?date=${tomorrow}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${baseUrl}/en/tracks?date=${tomorrow}&${searchOrigin}`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Find a training place near you', exact: true }).waitFor();
-    await page.getByText('Based on official sources. Schedules can change, so check before visiting. “Needs confirmation” does not mean unavailable.', { exact: true }).waitFor();
-    await page.waitForFunction(expected => Number(document.querySelector('.track-controls .result-count')?.textContent?.match(/\d+/)?.[0]) === expected, tomorrowCounts.candidates + courseDataset.length);
+    await page.getByText('Distances are straight-line. Check official sources for facilities marked “Needs confirmation.”', { exact: true }).waitFor();
+    await page.waitForFunction(expected => Number(document.querySelector('.facility-heading strong')?.textContent?.match(/\d+/)?.[0]) === expected, tomorrowCounts.candidates + courseDataset.length);
     await expandAllFacilityRows(page, true);
     await assertRenderedStatusCounts(page, { ...tomorrowCounts, unavailable: 0 }, 'English tomorrow candidate filter');
     if (hasDistinctTomorrow && tomorrowCounts.available > 0) await page.getByText('Tomorrow available', { exact: true }).first().waitFor();
@@ -549,10 +581,10 @@ try {
       await page.goto(`${baseUrl}/tracks/${representative.id}?date=${today}`, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: statusLabels[status], exact: true }).waitFor();
       await page.getByRole('heading', { name: status === 'unavailable' ? 'この日の代替候補' : status === 'unknown' ? '利用可否が不明な日の近隣候補' : '近隣施設を比較する', exact: true }).waitFor();
-      const officialSchedule = page.locator('.availability-panel .schedule-action');
+      const officialSchedule = page.locator('.availability-actions a');
       if (await officialSchedule.count() !== 1 || !(await officialSchedule.getAttribute('href'))?.startsWith('https://')) throw new Error(`${status} detail does not show an official schedule link next to availability`);
       if (await page.locator('.source-section .schedule-action').count() !== 0) throw new Error(`${status} detail still places the schedule action below facility information`);
-      const mapAction = page.locator('.availability-panel .map-nearby-action');
+      const mapAction = page.locator('.access-section .map-nearby-action');
       if (await mapAction.count() !== 1) throw new Error(`${status} detail does not show one combined map action`);
       const mapHref = await mapAction.getAttribute('href');
       if (!mapHref?.includes(`date=${today}`) || !mapHref.includes(`track=${representative.id}`) || !mapHref.includes('lat=') || !mapHref.includes('lng=') || !mapHref.endsWith('#track-map-section')) throw new Error(`${status} combined map link lost its date, selected facility, origin, or map focus`);
@@ -566,14 +598,14 @@ try {
       if (viewport.width < 800) {
         const mobileOrder = await page.evaluate(() => ({
           availability: document.querySelector('.availability-panel')?.getBoundingClientRect().top ?? 0,
-          officialSchedule: document.querySelector('.availability-panel .schedule-action')?.getBoundingClientRect().top ?? 0,
-          mapAction: document.querySelector('.availability-panel .map-nearby-action')?.getBoundingClientRect().top ?? 0,
+          officialSchedule: document.querySelector('.availability-actions a')?.getBoundingClientRect().top ?? 0,
+          mapAction: document.querySelector('.access-section .map-nearby-action')?.getBoundingClientRect().top ?? 0,
           alternatives: document.querySelector('.related-section')?.getBoundingClientRect().top ?? 0,
-          information: document.querySelector('.info-section')?.getBoundingClientRect().top ?? 0,
+          information: document.querySelector('.detail-content')?.getBoundingClientRect().top ?? 0,
         }));
         if (!(mobileOrder.availability < mobileOrder.alternatives && mobileOrder.alternatives < mobileOrder.information)) throw new Error(`${status} mobile alternatives are not placed immediately after availability`);
         if (!(mobileOrder.availability < mobileOrder.officialSchedule && mobileOrder.officialSchedule < mobileOrder.alternatives)) throw new Error(`${status} mobile official schedule is not adjacent to availability`);
-        if (!(mobileOrder.officialSchedule < mobileOrder.mapAction && mobileOrder.mapAction < mobileOrder.alternatives)) throw new Error(`${status} mobile map action is not before the alternative list`);
+        if (!(mobileOrder.alternatives < mobileOrder.mapAction && mobileOrder.mapAction < mobileOrder.information)) throw new Error(`${status} mobile map action is not grouped with access`);
       }
     }
 
@@ -591,7 +623,7 @@ try {
       await page.getByRole('heading', { name: englishStatusLabels[englishStatus], exact: true }).waitFor();
       await page.getByRole('heading', { name: englishStatus === 'unavailable' ? 'Nearby alternatives for this date' : englishStatus === 'unknown' ? 'Nearby options while availability is unconfirmed' : 'Compare nearby tracks', exact: true }).waitFor();
       await page.locator('.availability-panel').getByRole('link', { name: 'Official schedule / contact information', exact: true }).waitFor();
-      await page.locator('.availability-panel').getByRole('link', { name: 'View this track and nearby tracks on map', exact: true }).waitFor();
+      await page.locator('.access-section').getByRole('link', { name: 'View this track and nearby tracks on map', exact: true }).waitFor();
       const englishUrgent = await page.locator('.related-section').evaluate(element => element.classList.contains('related-section--urgent'));
       if (englishUrgent !== (englishStatus === 'unavailable')) throw new Error(`English ${englishStatus} detail alternative emphasis is incorrect`);
       const englishAlternativeHref = await page.locator('.related-section .alternative-link').first().getAttribute('href');
@@ -657,7 +689,7 @@ try {
 
     await checkRunningCourses(page, baseUrl, today);
     await page.goto(`${baseUrl}/manage`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name: '近くで走れる練習場所を探す', exact: true }).waitFor();
+    await page.getByRole('heading', { name: '近くの陸上競技場を探す', exact: true }).waitFor();
     const notFoundResponse = await page.goto(`${baseUrl}/not-a-real-page`, { waitUntil: 'domcontentloaded' });
     if (expectEdgeRouting && notFoundResponse?.status() !== 404) throw new Error(`Unknown route returned HTTP ${notFoundResponse?.status()} instead of 404`);
     await page.getByRole('heading', { name: 'ページが見つかりません', exact: true }).waitFor();

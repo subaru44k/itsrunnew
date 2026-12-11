@@ -1,8 +1,8 @@
 <template>
-  <v-app>
-    <v-navigation-drawer v-model="drawer" temporary>
+  <v-app :class="{ 'run-redesign': redesignedPage }">
+    <v-navigation-drawer v-model="drawer" class="run-menu" temporary>
       <v-list class="pt-3 pa-0">
-        <v-list-item prepend-avatar="/img/icon.png" :title="t('title')" />
+        <v-list-item :prepend-avatar="siteMark" :title="t('title')" />
       </v-list>
       <v-list density="compact">
         <v-list-group v-for="group in menuGroups" :key="group.title" :value="group.title">
@@ -19,30 +19,34 @@
       </v-list>
     </v-navigation-drawer>
 
-    <v-app-bar color="indigo" density="compact">
-      <v-app-bar-nav-icon class="d-sm-none" aria-label="メニュー" @click="drawer = !drawer" />
+    <v-app-bar color="white" density="compact" flat class="run-header">
+      <v-app-bar-nav-icon
+        class="run-menu-toggle"
+        :aria-label="locale === 'ja' ? 'メニュー' : 'Menu'"
+        :aria-expanded="drawer"
+        @click="drawer = !drawer"
+      />
       <v-toolbar-title class="site-title">
-        <a class="brand-link" href="/" @click.prevent="navigate('')">{{ t('title') }}</a>
+        <a class="brand-link" :href="localizedPath('')" @click.prevent="navigate('')">
+          <img :src="siteMark" width="32" height="32" alt="" />
+          {{ t('title') }}
+        </a>
       </v-toolbar-title>
       <v-spacer />
-      <div class="d-none d-sm-flex align-center fill-height">
-        <v-menu v-for="group in menuGroups" :key="group.title">
+      <nav class="run-links" :aria-label="locale === 'ja' ? 'サイト内ナビゲーション' : 'Site navigation'">
+        <RouterLink :to="localizedPath('')">{{ t('menu.find') }}</RouterLink>
+        <v-menu v-for="group in desktopMenuGroups" :key="group.title">
           <template #activator="{ props }">
-            <v-btn v-bind="props" variant="text" append-icon="mdi-menu-down">{{ group.title }}</v-btn>
+            <v-btn v-bind="props" variant="text" append-icon="mdi-chevron-down">{{ group.title }}</v-btn>
           </template>
           <v-list>
-            <v-list-item
-              v-for="item in group.items"
-              :key="item.path"
-              :title="item.title"
-              @click="navigate(item.path)"
-            />
+            <v-list-item v-for="item in group.items" :key="item.path" :title="item.title" :href="localizedPath(item.path)" @click.prevent="navigate(item.path)" />
           </v-list>
         </v-menu>
-      </div>
-      <v-btn color="success" variant="flat" class="language-button mr-2" @click="changeLanguage">
-        <span class="d-none d-sm-inline">{{ t('menu.changelang') }}</span>
-        <span class="d-sm-none">{{ locale === 'ja' ? 'English' : '日本語' }}</span>
+        <RouterLink :to="localizedPath('pace/marathon')">{{ locale === 'ja' ? 'マラソンペース表' : 'Marathon pace table' }}</RouterLink>
+      </nav>
+      <v-btn variant="outlined" class="language-button" @click="changeLanguage">
+        {{ locale === 'ja' ? 'English' : '日本語' }}
       </v-btn>
     </v-app-bar>
 
@@ -70,6 +74,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import PrivacyConsent from '@/components/PrivacyConsent.vue';
+import siteMark from '@/assets/site-mark.png';
 import { openPrivacySettings, privacyControlsEnabled } from '@/services/privacy-consent';
 import { ODA_TRACK_ID } from '@/model/tracks';
 
@@ -78,6 +83,7 @@ const route = useRoute();
 const router = useRouter();
 const { t, locale } = useI18n();
 const currentYear = new Date().getFullYear();
+const redesignedPage = computed(() => /^(tracks|track-detail|course-detail)-(ja|en)$/.test(String(route.name)));
 
 const menuGroups = computed(() => [
   { title: t('menu.tokyo'), items: [
@@ -95,6 +101,11 @@ const menuGroups = computed(() => [
     { title: t('menu.yota-mashiko'), path: 'yota-mashiko/index' },
     { title: t('menu.haruki-niizuma'), path: 'haruki-niizuma/index' },
   ] },
+]);
+
+const desktopMenuGroups = computed(() => [
+  { title: locale.value === 'ja' ? '競技場ガイド' : 'Track guides', items: menuGroups.value.slice(0, 2).flatMap(group => group.items) },
+  menuGroups.value[4],
 ]);
 
 function localizedPath(path: string, targetLocale = locale.value) {

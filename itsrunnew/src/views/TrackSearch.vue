@@ -2,124 +2,122 @@
   <v-container class="track-search-page">
     <header class="track-hero">
       <div>
-        <p class="track-eyebrow">TRAINING PLACES</p>
-        <h1>{{ isEnglish ? 'Find a training place near you' : '近くで走れる練習場所を探す' }}</h1>
-        <p>{{ isEnglish ? 'Find athletic tracks and running courses near your chosen location.' : '陸上トラックとランニングコースを、近くから探せます。' }}</p>
-      </div>
-      <div class="track-hero-actions">
-        <v-btn class="hero-location-action" color="white" size="large" prepend-icon="mdi-crosshairs-gps" :loading="locating" @click="requestLocation">
-          {{ isEnglish ? 'Find near me' : '現在地から探す' }}
-        </v-btn>
-        <v-btn class="hero-map-action" color="white" size="large" variant="outlined" prepend-icon="mdi-map-marker-plus" @click="startPointSelection">
-          {{ isEnglish ? 'Choose on the map' : '場所を地図で選ぶ' }}
-        </v-btn>
-        <small>{{ isEnglish ? 'Your location is used on your device to sort distances. The map provider receives requests for the area shown.' : '現在地は端末内で距離順の計算に使います。背景地図の配信元には表示範囲のリクエストが届きます。' }}</small>
+        <h1>{{ isEnglish ? 'Find a training place near you' : '近くの陸上競技場を探す' }}</h1>
+        <p>{{ isEnglish ? 'Search for athletic tracks and running courses on the map. Check individual-use dates and hours before you go.' : '陸上トラック・ランニングコースを地図で検索。個人利用の開放日や時間を確認できます。' }}</p>
       </div>
     </header>
 
-    <p class="oda-discovery-link">
-      <CanonicalLink data-oda-discovery-link :to="odaDiscoveryPath">{{ isEnglish ? 'Oda Field closure and facility information' : '織田フィールドの利用情報' }}</CanonicalLink>
-    </p>
+    <section class="search-tools" :aria-label="isEnglish ? 'Search settings' : '検索条件'">
+      <div class="track-hero-actions">
+        <v-btn class="hero-location-action" prepend-icon="mdi-crosshairs-gps" :loading="locating" aria-describedby="location-privacy" @click="requestLocation">
+          {{ isEnglish ? 'Find near me' : '現在地から探す' }}
+        </v-btn>
+        <v-btn class="hero-map-action" variant="outlined" prepend-icon="mdi-map-marker-plus" @click="startPointSelection">
+          {{ isEnglish ? 'Choose on the map' : '地図で場所を選ぶ' }}
+        </v-btn>
+      </div>
+      <p id="location-privacy" class="location-privacy">{{ isEnglish ? 'Distances are calculated on your device. The map provider receives requests for the area you view.' : '距離は端末内で計算します。地図の配信元には表示範囲のリクエストが届きます。' }}</p>
 
-    <v-alert v-if="locationMessage" :type="locationError ? 'warning' : 'success'" variant="tonal" class="mb-3" closable>
+      <section class="date-controls" :aria-label="isEnglish ? 'Use date' : '利用日'">
+        <div class="date-control-heading">
+          <strong>{{ isEnglish ? 'Use date' : '利用日' }}</strong>
+          <span>{{ dateRangeLabel }}</span>
+        </div>
+        <div class="date-shortcuts">
+          <v-btn size="small" :aria-pressed="selectedDate === today" :variant="selectedDate === today ? 'flat' : 'outlined'" color="indigo" @click="chooseDate(today, 'today')">{{ isEnglish ? 'Today' : '今日' }}</v-btn>
+          <v-btn size="small" :aria-pressed="selectedDate === tomorrow" :variant="selectedDate === tomorrow ? 'flat' : 'outlined'" color="indigo" @click="chooseDate(tomorrow, 'tomorrow')">{{ isEnglish ? 'Tomorrow' : '明日' }}</v-btn>
+          <v-btn size="small" :aria-pressed="selectedDate === saturday" :variant="selectedDate === saturday ? 'flat' : 'outlined'" color="indigo" @click="chooseDate(saturday, 'saturday')">{{ isEnglish ? 'Sat' : '土曜' }}</v-btn>
+          <v-btn size="small" :aria-pressed="selectedDate === sunday" :variant="selectedDate === sunday ? 'flat' : 'outlined'" color="indigo" @click="chooseDate(sunday, 'sunday')">{{ isEnglish ? 'Sun' : '日曜' }}</v-btn>
+          <label class="native-date-field">
+            <span>{{ isEnglish ? 'Choose a date' : '日付を選ぶ' }}</span>
+            <input :value="selectedDate" type="date" :min="availabilityManifest.startDate" :max="availabilityManifest.endDate"
+              :aria-label="isEnglish ? 'Choose availability date' : '利用日を選ぶ'" @change="onDateInput" />
+          </label>
+        </div>
+        <v-progress-linear v-if="availabilityLoading" indeterminate color="indigo" aria-label="availability loading" />
+        <p v-if="dateMessage" class="date-message" role="status">{{ dateMessage }}</p>
+      </section>
+
+      <section class="place-filters" :aria-label="isEnglish ? 'Training place filters' : '練習場所の絞り込み'">
+        <label><span>{{ isEnglish ? 'Place type' : '場所の種類' }}</span><select :aria-label="isEnglish ? 'Place type' : '場所の種類'" :value="placeKind" @change="changePlaceFilter('kind', ($event.target as HTMLSelectElement).value)"><option value="all">{{ isEnglish ? 'All places' : 'すべて' }}</option><option value="track">{{ isEnglish ? 'Athletic tracks' : '陸上トラック' }}</option><option value="course">{{ isEnglish ? 'Running courses' : 'ランニングコース' }}</option></select></label>
+      </section>
+
+      <label class="unavailable-filter">
+        <input v-model="showUnavailable" type="checkbox" role="switch" />
+        {{ showUnavailableLabel }}
+      </label>
+    </section>
+
+    <v-alert v-if="locationMessage && locationError" type="warning" variant="tonal" class="mb-3" closable @update:model-value="locationMessage = ''">
       {{ locationMessage }}
     </v-alert>
 
-    <section class="place-filters" :aria-label="isEnglish ? 'Training place filters' : '練習場所の絞り込み'">
-      <label><span>{{ isEnglish ? 'Place type' : '場所の種類' }}</span><select :aria-label="isEnglish ? 'Place type' : '場所の種類'" :value="placeKind" @change="changePlaceFilter('kind', ($event.target as HTMLSelectElement).value)"><option value="all">{{ isEnglish ? 'All places' : 'すべて' }}</option><option value="track">{{ isEnglish ? 'Athletic tracks' : '陸上トラック' }}</option><option value="course">{{ isEnglish ? 'Running courses' : 'ランニングコース' }}</option></select></label>
-    </section>
-
-    <section class="date-controls" :aria-label="isEnglish ? 'Use date' : '利用日'">
-      <div class="date-control-heading">
-        <strong>{{ isEnglish ? 'Use date' : '利用日' }}</strong>
-        <span>{{ dateRangeLabel }}</span>
-      </div>
-      <div class="date-shortcuts">
-        <v-btn size="small" :variant="selectedDate === today ? 'flat' : 'outlined'" color="indigo" @click="chooseDate(today, 'today')">{{ isEnglish ? 'Today' : '今日' }}</v-btn>
-        <v-btn size="small" :variant="selectedDate === tomorrow ? 'flat' : 'outlined'" color="indigo" @click="chooseDate(tomorrow, 'tomorrow')">{{ isEnglish ? 'Tomorrow' : '明日' }}</v-btn>
-        <v-btn size="small" :variant="selectedDate === saturday ? 'flat' : 'outlined'" color="indigo" @click="chooseDate(saturday, 'saturday')">{{ isEnglish ? 'Sat' : '土曜' }}</v-btn>
-        <v-btn size="small" :variant="selectedDate === sunday ? 'flat' : 'outlined'" color="indigo" @click="chooseDate(sunday, 'sunday')">{{ isEnglish ? 'Sun' : '日曜' }}</v-btn>
-        <label class="native-date-field">
-          <span>{{ isEnglish ? 'Choose a date' : '日付を選ぶ' }}</span>
-          <input :value="selectedDate" type="date" :min="availabilityManifest.startDate" :max="availabilityManifest.endDate"
-            :aria-label="isEnglish ? 'Choose availability date' : '利用日を選ぶ'" @change="onDateInput" />
-        </label>
-      </div>
-      <v-progress-linear v-if="availabilityLoading" indeterminate color="indigo" aria-label="availability loading" />
-      <p v-if="dateMessage" class="date-message" role="status">{{ dateMessage }}</p>
-    </section>
-
-    <section class="track-controls" :aria-label="isEnglish ? 'Map display and availability legend' : '地図表示と利用状況の凡例'">
-      <v-switch v-model="showUnavailable" color="red-darken-2" density="compact" hide-details
-        :label="showUnavailableLabel" />
-      <strong class="result-count">{{ visibleTracks.length }}{{ isEnglish ? ' facilities' : '施設' }}</strong>
-      <span class="marker-legend"><i class="legend-dot today-available" />{{ availabilityStatusName('available') }}</span>
-      <span class="marker-legend"><i class="legend-dot today-partial" />{{ availabilityStatusName('partially_available') }}</span>
-      <span class="marker-legend"><i class="legend-dot today-unknown" />{{ availabilityStatusName('unknown') }}</span>
-      <span class="marker-legend"><i class="legend-dot today-unavailable" />{{ availabilityStatusName('unavailable') }}</span>
-      <span v-if="placeKind !== 'track'" class="marker-legend"><i class="legend-dot course-dot" aria-hidden="true" />{{ isEnglish ? 'Running course' : 'ランニングコース' }}</span>
-    </section>
-
-    <div :class="['track-layout', { 'has-detail': selectedTrack }]">
+    <div :class="['track-layout', { 'has-origin': distanceOrigin, 'has-detail': selectedTrack }]">
       <section ref="mapPanelElement" id="track-map-section" tabindex="-1" class="map-panel" :aria-label="isEnglish ? 'Training places map' : '練習場所の地図'">
         <div class="map-tools">
-          <strong>{{ isEnglish ? 'Search origin' : '検索の基準地点' }}</strong>
-          <v-btn size="small" :variant="referencePointSource === 'current' ? 'flat' : 'outlined'" color="indigo" prepend-icon="mdi-crosshairs-gps" :loading="locating" @click="requestLocation">
-            {{ isEnglish ? 'Find near me' : '現在地から探す' }}
-          </v-btn>
-          <v-btn size="small" :color="selectingPoint ? 'indigo' : undefined" :variant="selectingPoint ? 'flat' : 'outlined'" prepend-icon="mdi-map-marker-plus" @click="togglePointSelection">
-            {{ selectingPoint ? (isEnglish ? 'Tap a point on the map' : '地図上の地点をタップ') : (isEnglish ? 'Choose a map point' : '地図から基準地点を選ぶ') }}
-          </v-btn>
-          <v-btn v-if="distanceOrigin" size="small" variant="text" prepend-icon="mdi-close" @click="clearReferencePoint">
-            {{ isEnglish ? 'Clear reference point' : '基準地点を解除' }}
-          </v-btn>
-          <span v-if="distanceOrigin" class="reference-status" role="status"><v-icon icon="mdi-sort-ascending" size="16" />{{ referencePointLabel }}</span>
-          <span v-else-if="showingExampleView" class="example-map-label">{{ isEnglish ? 'Example: Shinjuku area' : '表示例：新宿周辺' }}</span>
-          <v-btn size="small" variant="text" prepend-icon="mdi-map-outline" @click="showCoverageMap">
-            {{ isEnglish ? 'View all coverage areas' : '掲載エリア全体を見る' }}
-          </v-btn>
+          <h2>{{ isEnglish ? 'Training places map' : '練習場所の地図' }}</h2>
+          <a class="jump-to-results" href="#facility-results" @click.prevent="focusResults">{{ isEnglish ? 'View list' : '一覧へ' }}</a>
         </div>
-        <TrackMap ref="map" :state="mapState" @select="selectMapTrack" @point="point => setReferencePoint(point, 'map', true)" />
+        <div class="map-context">
+          <span v-if="distanceOrigin" class="reference-status" role="status">{{ referencePointLabel }}</span>
+          <span v-else-if="showingExampleView" class="example-map-label">{{ isEnglish ? 'Map example · Shinjuku area' : '地図の表示例　新宿周辺' }}</span>
+          <span v-else>{{ isEnglish ? 'Search origin not set' : '検索地点は未設定' }}</span>
+          <button v-if="distanceOrigin" type="button" class="text-action" @click="clearReferencePoint">{{ isEnglish ? 'Clear reference point' : '基準地点を解除' }}</button>
+          <button type="button" class="text-action" @click="showCoverageMap">{{ isEnglish ? 'View all coverage areas' : '掲載エリア全体を見る' }}</button>
+        </div>
+        <div v-if="selectingPoint" class="map-selection">
+          <p role="status">{{ isEnglish ? 'Tap a point on the map or use its center.' : '地図上の地点をタップするか、地図の中央を指定してください。' }}</p>
+          <button type="button" class="text-action" @click="map?.chooseCenter()">{{ isEnglish ? 'Use map center' : '地図の中央で探す' }}</button>
+          <button type="button" class="text-action" @click="cancelPointSelection">{{ isEnglish ? 'Cancel' : 'キャンセル' }}</button>
+        </div>
+        <TrackMap ref="map" :state="mapState" @select="selectMapTrack" @point="point => setReferencePoint(point, true)" />
+        <div class="track-controls" :aria-label="isEnglish ? 'Availability legend' : '利用状況の凡例'">
+          <span class="marker-legend"><i class="legend-dot today-available" />{{ availabilityStatusName('available') }}</span>
+          <span class="marker-legend"><i class="legend-dot today-partial" />{{ availabilityStatusName('partially_available') }}</span>
+          <span class="marker-legend"><i class="legend-dot today-unknown" />{{ availabilityStatusName('unknown') }}</span>
+          <span class="marker-legend"><i class="legend-dot today-unavailable" />{{ availabilityStatusName('unavailable') }}</span>
+          <span v-if="placeKind !== 'track'" class="marker-legend"><i class="legend-dot course-dot" aria-hidden="true" />{{ isEnglish ? 'Running course' : 'ランニングコース' }}</span>
+        </div>
       </section>
 
       <aside v-if="selectedTrack" ref="detailElement" class="detail-card" aria-live="polite">
         <template v-if="!isRunningCourse(selectedTrack)">
-        <div class="detail-heading">
-          <div>
-            <span :class="['status-badge', statusClass(selectedTrack)]"><v-icon :icon="statusIcon(selectedAvailability.status)" size="14" aria-hidden="true" />{{ statusLabel(selectedTrack) }}</span>
-            <h2>{{ localizedName(selectedTrack) }}</h2>
+          <div class="detail-heading">
+            <div>
+              <span :class="['status-badge', statusClass(selectedTrack)]"><v-icon :icon="statusIcon(selectedAvailability.status)" size="14" aria-hidden="true" />{{ statusLabel(selectedTrack) }}</span>
+              <h2>{{ localizedName(selectedTrack) }}</h2>
+            </div>
+            <v-btn icon="mdi-close" variant="text" size="small" :aria-label="isEnglish ? 'Close details' : '詳細を閉じる'" @click="closeSelectedTrack" />
           </div>
-          <v-btn icon="mdi-close" variant="text" size="small" :aria-label="isEnglish ? 'Close details' : '詳細を閉じる'" @click="closeSelectedTrack" />
-        </div>
-        <p class="track-address">{{ selectedTrack.location.address }}</p>
-        <section :class="['today-availability', availabilityClass(selectedAvailability)]">
-          <span class="availability-date">{{ selectedDateLongLabel }}</span>
-          <strong>{{ availabilityLabel(selectedAvailability) }}</strong>
-          <p>{{ availabilityDescription(selectedAvailability) }}</p>
-          <ul v-if="availablePeriodLabels(selectedAvailability).length" class="availability-periods">
-            <li v-for="period in availablePeriodLabels(selectedAvailability)" :key="period">{{ period }}</li>
-          </ul>
-          <p v-for="source in scheduleSupplements(selectedAvailability)" :key="source.url"><a :href="source.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule (Instagram)' : '補足の利用予定（Instagram）' }}<LinkIcon /></a></p>
-          <small>{{ freshnessLabel(selectedAvailability) }}</small>
-        </section>
-        <dl class="track-facts">
-          <div v-if="selectedDistance != null"><dt>{{ isEnglish ? 'Distance' : '直線距離' }}</dt><dd>{{ formatDistance(selectedDistance) }}</dd></div>
-          <div><dt>JAAF</dt><dd>{{ certificationLabel(selectedTrack) }}</dd></div>
-          <div v-if="selectedTrack.track.lengthMeters"><dt>{{ isEnglish ? 'Length' : 'トラック' }}</dt><dd>{{ selectedTrack.track.lengthMeters }}m</dd></div>
-          <div v-if="selectedTrack.track.lanes"><dt>{{ isEnglish ? 'Lanes' : 'レーン数' }}</dt><dd>{{ selectedTrack.track.lanes }}</dd></div>
-          <div v-if="selectedTrack.track.surface"><dt>{{ isEnglish ? 'Surface' : '路面' }}</dt><dd>{{ surfaceLabel(selectedTrack.track.surface) }}</dd></div>
-          <div v-if="selectedTrack.individualUse.feeYen != null"><dt>{{ isEnglish ? 'Fee' : '個人料金' }}</dt><dd>{{ feeLabel(selectedTrack) }}</dd></div>
-          <div v-if="selectedTrack.individualUse.openingHours"><dt>{{ isEnglish ? 'Hours' : '利用条件' }}</dt><dd>{{ selectedTrack.individualUse.openingHours }}</dd></div>
-          <div><dt>{{ isEnglish ? 'Facility info checked' : '施設情報の確認日' }}</dt><dd>{{ latestVerifiedAt(selectedTrack) }}</dd></div>
-        </dl>
-        <p v-if="selectedTrack.individualUse.note" class="track-note">{{ selectedTrack.individualUse.note }}</p>
-        <p class="official-warning">{{ isEnglish ? 'Conditions may change. Check the official website before visiting.' : '利用条件は変わることがあります。お出かけ前に公式サイトをご確認ください。' }}</p>
-        <div class="detail-actions">
-          <CanonicalLink button class="detail-action action-detail" color="blue-grey-darken-3" variant="flat" prepend-icon="mdi-information-outline" :to="detailRoute(selectedTrack)">{{ isEnglish ? 'Facility page' : '施設ページ' }}</CanonicalLink>
-          <v-btn v-if="availabilityActionUrl(selectedTrack)" class="detail-action action-schedule" color="amber-lighten-4" variant="flat" prepend-icon="mdi-calendar-check" :href="availabilityActionUrl(selectedTrack)" target="_blank" rel="noopener" @click="trackOutbound('availability_source_click', selectedTrack)">{{ availabilityActionLabel(selectedAvailability) }}</v-btn>
-          <v-btn class="detail-action action-official" color="indigo" variant="flat" :href="selectedTrack.urls.official" target="_blank" rel="noopener" @click="trackOutbound('official_site_click', selectedTrack)">{{ isEnglish ? 'Official site' : '公式サイト' }}<LinkIcon /></v-btn>
-          <v-btn class="detail-action action-directions" color="teal-darken-2" variant="outlined" prepend-icon="mdi-directions" :href="directionsUrl(selectedTrack, distanceOrigin)" target="_blank" rel="noopener" @click="trackOutbound('directions_click', selectedTrack)">{{ isEnglish ? 'Directions' : '経路を見る' }}</v-btn>
-        </div>
+          <p class="track-address">{{ selectedTrack.location.address }}</p>
+          <section :class="['today-availability', availabilityClass(selectedAvailability)]">
+            <span class="availability-date">{{ selectedDateLongLabel }}</span>
+            <strong>{{ availabilityLabel(selectedAvailability) }}</strong>
+            <p>{{ availabilityDescription(selectedAvailability) }}</p>
+            <ul v-if="availablePeriodLabels(selectedAvailability).length" class="availability-periods">
+              <li v-for="period in availablePeriodLabels(selectedAvailability)" :key="period">{{ period }}</li>
+            </ul>
+            <p v-for="source in scheduleSupplements(selectedAvailability)" :key="source.url"><a :href="source.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule (Instagram)' : '補足の利用予定（Instagram）' }}<LinkIcon /></a></p>
+            <small>{{ freshnessLabel(selectedAvailability) }}</small>
+          </section>
+          <dl class="track-facts">
+            <div v-if="selectedDistance != null"><dt>{{ isEnglish ? 'Distance' : '直線距離' }}</dt><dd>{{ formatDistance(selectedDistance) }}</dd></div>
+            <div><dt>JAAF</dt><dd>{{ certificationLabel(selectedTrack) }}</dd></div>
+            <div v-if="selectedTrack.track.lengthMeters"><dt>{{ isEnglish ? 'Length' : 'トラック' }}</dt><dd>{{ selectedTrack.track.lengthMeters }}m</dd></div>
+            <div v-if="selectedTrack.track.lanes"><dt>{{ isEnglish ? 'Lanes' : 'レーン数' }}</dt><dd>{{ selectedTrack.track.lanes }}</dd></div>
+            <div v-if="selectedTrack.track.surface"><dt>{{ isEnglish ? 'Surface' : '路面' }}</dt><dd>{{ surfaceLabel(selectedTrack.track.surface) }}</dd></div>
+            <div v-if="selectedTrack.individualUse.feeYen != null"><dt>{{ isEnglish ? 'Fee' : '個人料金' }}</dt><dd>{{ feeLabel(selectedTrack) }}</dd></div>
+            <div v-if="selectedTrack.individualUse.openingHours"><dt>{{ isEnglish ? 'Hours' : '利用条件' }}</dt><dd>{{ selectedTrack.individualUse.openingHours }}</dd></div>
+            <div><dt>{{ isEnglish ? 'Facility info checked' : '施設情報の確認日' }}</dt><dd>{{ latestVerifiedAt(selectedTrack) }}</dd></div>
+          </dl>
+          <p v-if="selectedTrack.individualUse.note" class="track-note">{{ selectedTrack.individualUse.note }}</p>
+          <p class="official-warning">{{ isEnglish ? 'Conditions may change. Check the official website before visiting.' : '利用条件は変わることがあります。お出かけ前に公式サイトをご確認ください。' }}</p>
+          <div class="detail-actions">
+            <CanonicalLink button class="detail-action action-detail" color="blue-grey-darken-3" variant="flat" prepend-icon="mdi-information-outline" :to="detailRoute(selectedTrack)">{{ isEnglish ? 'Facility page' : '施設ページ' }}</CanonicalLink>
+            <v-btn v-if="availabilityActionUrl(selectedTrack)" class="detail-action action-schedule" variant="outlined" :href="availabilityActionUrl(selectedTrack)" target="_blank" rel="noopener" @click="trackOutbound('availability_source_click', selectedTrack)">{{ availabilityActionLabel(selectedAvailability) }}<LinkIcon /></v-btn>
+            <v-btn class="detail-action action-official" color="indigo" variant="flat" :href="selectedTrack.urls.official" target="_blank" rel="noopener" @click="trackOutbound('official_site_click', selectedTrack)">{{ isEnglish ? 'Official site' : '公式サイト' }}<LinkIcon /></v-btn>
+            <v-btn class="detail-action action-directions" color="teal-darken-2" variant="outlined" :href="directionsUrl(selectedTrack, distanceOrigin)" target="_blank" rel="noopener" @click="trackOutbound('directions_click', selectedTrack)">{{ isEnglish ? 'Directions' : '経路を見る' }}<LinkIcon /></v-btn>
+          </div>
         </template>
         <template v-else>
           <div class="detail-heading"><div><span class="course-badge">{{ isEnglish ? 'Running course' : 'ランニングコース' }}</span><h2>{{ localizedName(selectedTrack) }}</h2></div><v-btn icon="mdi-close" variant="text" size="small" :aria-label="isEnglish ? 'Close details' : '詳細を閉じる'" @click="closeSelectedTrack" /></div>
@@ -134,62 +132,56 @@
           </div>
         </template>
       </aside>
+
+      <section id="facility-results" ref="resultsElement" tabindex="-1" class="facility-section">
+        <div class="facility-heading">
+          <div>
+            <h2>{{ distanceOrigin ? (isEnglish ? 'Nearby facilities' : '近くの候補') : (isEnglish ? 'Facilities' : '施設一覧') }}</h2>
+            <p>{{ distanceOrigin ? referencePointLabel : (isEnglish ? 'Grouped by prefecture' : '都道府県別に表示') }}</p>
+          </div>
+          <strong>{{ visibleTracks.length }}{{ isEnglish ? ' facilities' : '施設' }}</strong>
+        </div>
+        <p class="dataset-note">{{ datasetNote }}</p>
+        <div v-if="facilityGroups.length" :class="distanceOrigin ? 'distance-results' : 'prefecture-groups'">
+          <div v-for="group in facilityGroups" :key="group.prefecture ?? 'by-distance'" :class="{ 'prefecture-group': group.prefecture }">
+            <button v-if="group.prefecture" type="button" class="prefecture-toggle" :aria-expanded="expandedPrefectures.includes(group.prefecture)" @click="togglePrefecture(group)">
+              <strong>{{ localizedPrefecture(group.prefecture) }}</strong>
+              <small>{{ group.items.length }}{{ isEnglish ? ' facilities' : '施設' }}</small>
+              <v-icon :icon="expandedPrefectures.includes(group.prefecture) ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" aria-hidden="true" />
+            </button>
+            <div v-if="!group.prefecture || expandedPrefectures.includes(group.prefecture)" class="facility-rows">
+              <article v-for="item in visibleGroupItems(group)" :key="item.track.id" :data-place-id="item.track.id" :class="['facility-row', { 'is-selected': selectedTrack?.id === item.track.id }]">
+                <button type="button" :aria-pressed="selectedTrack?.id === item.track.id" :aria-label="facilityCardAriaLabel(item.track, item.availability)" @click="selectTrack(item.track, 'list')">
+                  <span v-if="item.availability" :class="['availability-badge', availabilityClass(item.availability)]"><v-icon :icon="statusIcon(item.availability.status)" size="14" />{{ availabilityLabel(item.availability) }}</span>
+                  <span v-else :class="['course-badge', `course-badge--${courseResult(item.track).status}`]">{{ courseLabel(item.track) }}</span>
+                  <span class="facility-main"><strong>{{ localizedName(item.track) }}</strong><small>{{ compactSummary(item.track) }}</small><small v-if="isRunningCourse(item.track) && item.track.rules.length" class="course-rule-preview">{{ item.track.rules[0][isEnglish ? 'en' : 'ja'] }}</small></span>
+                  <strong v-if="item.distance != null" class="facility-distance">{{ formatDistance(item.distance) }}</strong>
+                  <span class="map-action"><v-icon icon="mdi-map-marker" size="18" />{{ isEnglish ? 'Map' : '地図' }}</span>
+                </button>
+                <CanonicalLink :to="detailRoute(item.track)">{{ isEnglish ? 'Details' : '詳細' }}</CanonicalLink>
+              </article>
+              <v-btn v-if="groupLimit(group) < group.items.length" class="load-more" variant="outlined" color="indigo" @click="showMoreFacilities(group)">
+                {{ group.prefecture
+                  ? (isEnglish ? 'Show more in this prefecture' : 'この都道府県をさらに表示')
+                  : (isEnglish ? 'Show more facilities' : 'さらに施設を表示') }}
+              </v-btn>
+            </div>
+          </div>
+        </div>
+        <div v-else class="no-results" role="status">
+          <strong>{{ isEnglish ? 'No places match these conditions.' : '条件に合う練習場所が見つかりませんでした。' }}</strong>
+          <p>{{ isEnglish ? 'Change the place type or try another date.' : '場所の種類・日付を変えてみてください。' }}</p>
+          <v-btn color="indigo" variant="outlined" @click="resetPlaceFilters">
+            {{ isEnglish ? 'Show all facilities' : '全施設を表示' }}
+          </v-btn>
+        </div>
+      </section>
     </div>
 
-    <section class="facility-section">
-      <div class="facility-heading">
-        <div><h2>{{ isEnglish ? 'Facilities' : '施設一覧' }}</h2><p>{{ listModeLabel }}</p></div>
-        <strong>{{ visibleTracks.length }}{{ isEnglish ? ' facilities' : '施設' }}</strong>
-      </div>
-      <p class="dataset-note">{{ datasetNote }}</p>
-      <div v-if="sortedTracks.length && distanceOrigin" class="distance-results">
-        <article v-for="item in distanceListItems" :key="item.track.id" :data-place-id="item.track.id" :class="['facility-row', { 'is-selected': selectedTrack?.id === item.track.id }]">
-          <button type="button" :aria-pressed="selectedTrack?.id === item.track.id" :aria-label="facilityCardAriaLabel(item.track, item.availability)" @click="selectTrack(item.track, 'list')">
-            <span v-if="item.availability" :class="['availability-badge', availabilityClass(item.availability)]"><v-icon :icon="statusIcon(item.availability.status)" size="14" />{{ availabilityLabel(item.availability) }}</span>
-            <span v-else :class="['course-badge', `course-badge--${courseResult(item.track).status}`]">{{ courseLabel(item.track) }}</span>
-            <span class="facility-main"><strong>{{ localizedName(item.track) }}</strong><small>{{ compactSummary(item.track) }}</small><small v-if="isRunningCourse(item.track) && item.track.rules.length" class="course-rule-preview">{{ item.track.rules[0][isEnglish ? 'en' : 'ja'] }}</small></span>
-            <strong class="facility-distance">{{ formatDistance(item.distance!) }}</strong>
-            <span class="map-action"><v-icon icon="mdi-map-marker" size="18" />{{ isEnglish ? 'Map' : '地図' }}</span>
-          </button>
-          <CanonicalLink :to="detailRoute(item.track)">{{ isEnglish ? 'Details' : '詳細' }}<LinkIcon kind="next" /></CanonicalLink>
-        </article>
-        <v-btn v-if="distanceListLimit < sortedTracks.length" class="load-more" variant="outlined" color="indigo" @click="distanceListLimit += 12">
-          {{ isEnglish ? 'Show more facilities' : 'さらに施設を表示' }}
-        </v-btn>
-      </div>
-      <div v-else-if="sortedTracks.length" class="prefecture-groups">
-        <section v-for="group in prefectureGroups" :key="group.name" class="prefecture-group">
-          <button type="button" class="prefecture-toggle" :aria-expanded="expandedPrefectures.includes(group.name)" @click="togglePrefecture(group)">
-            <span><strong>{{ localizedPrefecture(group.name) }}</strong><small>{{ group.items.length }}{{ isEnglish ? ' facilities' : '施設' }}</small></span>
-            <v-icon :icon="expandedPrefectures.includes(group.name) ? 'mdi-chevron-up' : 'mdi-chevron-down'" />
-          </button>
-          <div v-if="expandedPrefectures.includes(group.name)" class="prefecture-results">
-            <article v-for="item in group.items.slice(0, prefectureLimit(group.name))" :key="item.track.id" :data-place-id="item.track.id" :class="['facility-row', { 'is-selected': selectedTrack?.id === item.track.id }]">
-              <button type="button" :aria-pressed="selectedTrack?.id === item.track.id" :aria-label="facilityCardAriaLabel(item.track, item.availability)" @click="selectTrack(item.track, 'list')">
-                <span v-if="item.availability" :class="['availability-badge', availabilityClass(item.availability)]"><v-icon :icon="statusIcon(item.availability.status)" size="14" />{{ availabilityLabel(item.availability) }}</span>
-            <span v-else :class="['course-badge', `course-badge--${courseResult(item.track).status}`]">{{ courseLabel(item.track) }}</span>
-                <span class="facility-main"><strong>{{ localizedName(item.track) }}</strong><small>{{ compactSummary(item.track) }}</small><small v-if="isRunningCourse(item.track) && item.track.rules.length" class="course-rule-preview">{{ item.track.rules[0][isEnglish ? 'en' : 'ja'] }}</small></span>
-                <span class="map-action"><v-icon icon="mdi-map-marker" size="18" />{{ isEnglish ? 'Map' : '地図' }}</span>
-              </button>
-              <CanonicalLink :to="detailRoute(item.track)">{{ isEnglish ? 'Details' : '詳細' }}<LinkIcon kind="next" /></CanonicalLink>
-            </article>
-            <v-btn v-if="prefectureLimit(group.name) < group.items.length" class="load-more" variant="text" color="indigo" @click="showMorePrefecture(group.name)">
-              {{ isEnglish ? 'Show more in this prefecture' : 'この都道府県をさらに表示' }}
-            </v-btn>
-          </div>
-        </section>
-      </div>
-      <div v-else class="no-results" role="status">
-        <strong>{{ isEnglish ? 'No places match these conditions.' : '条件に合う練習場所が見つかりませんでした。' }}</strong>
-        <p>{{ isEnglish ? 'Change the place type or try another date.' : '場所の種類・日付を変えてみてください。' }}</p>
-        <v-btn color="indigo" variant="outlined" @click="resetPlaceFilters">
-          {{ isEnglish ? 'Show all facilities' : '全施設を表示' }}
-        </v-btn>
-      </div>
-    </section>
-
-    <p class="map-credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</p>
-    <p class="guide-link"><router-link :to="isEnglish ? '/en/tracks/guide' : '/tracks/guide'">{{ isEnglish ? 'How to use availability and choose a track' : '利用状況の見方・トラック選びのヒント' }}</router-link></p>
+    <nav class="search-links" :aria-label="isEnglish ? 'Track finder resources' : 'トラック検索の関連情報'">
+      <CanonicalLink data-oda-discovery-link :to="odaDiscoveryPath">{{ isEnglish ? 'Oda Field closure and facility information' : '織田フィールドの利用情報' }}</CanonicalLink>
+      <router-link :to="isEnglish ? '/en/tracks/guide' : '/tracks/guide'">{{ isEnglish ? 'How to use availability and choose a track' : '利用状況の見方・トラック選びのヒント' }}</router-link>
+    </nav>
   </v-container>
 </template>
 
@@ -203,7 +195,7 @@ import { useCourseAvailability } from '../services/course-availability';
 import { courseDistance, courseSurface, isRunningCourse, matchesPlaceFilters, placeById, placePath, trainingPlaces, type TrainingPlace, type RunningCourse, type PlaceKind } from '../model/running-courses';
 import CanonicalLink from '../components/CanonicalLink.vue';
 import type { MapState } from '../components/map/types';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 import { ODA_TRACK_ID, directionsUrl, distanceKm, trackById, trackDetailPath, tracks, type TrackFacility } from '../model/tracks';
@@ -249,7 +241,6 @@ const odaDiscoveryPath = computed(() => ({
 const selectedDataset = ref<AvailabilityDataset>(availabilityDataset);
 const availabilityLoading = ref(false);
 const dateMessage = ref('');
-const pageLoadedAt = new Date();
 const locating = ref(false);
 const locationMessage = ref('');
 const locationError = ref(false);
@@ -258,17 +249,23 @@ const referencePointSource = ref<'current' | 'map' | null>(null);
 const selectingPoint = ref(false);
 const selectedTrack = ref<TrainingPlace | null>(null);
 const placeKind = computed<PlaceKind>(() => route.query.kind === 'track' || route.query.kind === 'course' ? route.query.kind : 'all');
-const distanceListLimit = ref(12);
-const expandedPrefectures = ref<string[]>(['東京都']);
-const prefectureListLimits = ref<Record<string, number>>({ 東京都: 12 });
+const pageSize = 12;
+const distanceListLimit = ref(pageSize);
+const expandedPrefectures = ref(['東京都']);
+const prefectureListLimits = ref<Record<string, number>>({});
 const map = ref<InstanceType<typeof TrackMap> | null>(null);
 const mapPanelElement = ref<HTMLElement | null>(null);
 const detailElement = ref<HTMLElement | null>(null);
-const showingExampleView = ref(false);
+const resultsElement = ref<HTMLElement | null>(null);
+const examplePoint = { latitude: 35.6896, longitude: 139.6917 };
+const initialCoordinates = parseCoordinates(route.query.lat, route.query.lng);
+const showingExampleView = ref(!initialCoordinates && !placeById(route.query.track));
 let loadSequence = 0;
+let locationSequence = 0;
+onScopeDispose(cancelLocationRequest);
 
-const availabilityByTrack = computed(() => new Map(tracks.map(track => [track.id, availabilityForTrack(track.id, selectedDate.value, pageLoadedAt, selectedDataset.value)])));
-const selectedDateAvailability = (track: TrackFacility) => availabilityByTrack.value.get(track.id) ?? availabilityForTrack(track.id, selectedDate.value, pageLoadedAt, selectedDataset.value);
+const availabilityByTrack = computed(() => new Map(tracks.map(track => [track.id, availabilityForTrack(track.id, selectedDate.value, courseNow.value, selectedDataset.value)])));
+const selectedDateAvailability = (track: TrackFacility) => availabilityByTrack.value.get(track.id) ?? availabilityForTrack(track.id, selectedDate.value, courseNow.value, selectedDataset.value);
 const visibleTracks = computed(() => trainingPlaces.filter(place => matchesPlaceFilters(place, placeKind.value) && isAvailabilityCandidate(isRunningCourse(place) ? courseResult(place).status : selectedDateAvailability(place).status, showUnavailable.value)));
 const sortedTracks = computed(() => visibleTracks.value
   .map(track => ({ track, availability: isRunningCourse(track) ? null : selectedDateAvailability(track), distance: distanceOrigin.value ? distanceKm(distanceOrigin.value, track.location) : null }))
@@ -276,24 +273,29 @@ const sortedTracks = computed(() => visibleTracks.value
 const selectedDistance = computed(() => selectedTrack.value && distanceOrigin.value
   ? distanceKm(distanceOrigin.value, selectedTrack.value.location)
   : null);
-const distanceListItems = computed(() => {
-  const first = sortedTracks.value.slice(0, distanceListLimit.value);
-  const selected = sortedTracks.value.find(item => item.track.id === selectedTrack.value?.id);
-  return selected && !first.some(item => item.track.id === selected.track.id) ? [...first, selected] : first;
-});
-const prefectureGroups = computed(() => {
-  const grouped = new Map<string, typeof sortedTracks.value>();
+type FacilityListItem = (typeof sortedTracks.value)[number];
+type FacilityGroup = { prefecture: string | null; items: FacilityListItem[] };
+
+const facilityGroups = computed<FacilityGroup[]>(() => {
+  if (!sortedTracks.value.length) return [];
+  if (distanceOrigin.value) return [{ prefecture: null, items: sortedTracks.value }];
+
+  const groups = new Map<string, FacilityListItem[]>();
   for (const item of sortedTracks.value) {
-    const name = prefectureName(item.track.location.address);
-    grouped.set(name, [...(grouped.get(name) ?? []), item]);
+    const prefecture = prefectureName(item.track);
+    const group = groups.get(prefecture);
+    if (group) group.push(item);
+    else groups.set(prefecture, [item]);
   }
-  const order = ['東京都', '埼玉県', '神奈川県', '千葉県'];
-  return [...grouped].map(([name, items]) => ({ name, items })).sort((a, b) => {
-    const ai = order.indexOf(a.name); const bi = order.indexOf(b.name);
-    return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi) || a.name.localeCompare(b.name, 'ja');
-  });
+
+  const firstPrefectures = ['東京都', '埼玉県', '神奈川県', '千葉県'];
+  return [...groups].sort(([a], [b]) => {
+    const firstRank = firstPrefectures.indexOf(a);
+    const secondRank = firstPrefectures.indexOf(b);
+    return (firstRank < 0 ? 99 : firstRank) - (secondRank < 0 ? 99 : secondRank) || a.localeCompare(b, 'ja');
+  }).map(([prefecture, items]) => ({ prefecture, items }));
 });
-const selectedAvailability = computed(() => selectedTrack.value && !isRunningCourse(selectedTrack.value) ? selectedDateAvailability(selectedTrack.value) : availabilityForTrack('', selectedDate.value, pageLoadedAt, selectedDataset.value));
+const selectedAvailability = computed(() => selectedTrack.value && !isRunningCourse(selectedTrack.value) ? selectedDateAvailability(selectedTrack.value) : availabilityForTrack('', selectedDate.value, courseNow.value, selectedDataset.value));
 const selectedDateShortLabel = computed(() => {
   if (selectedDate.value === today) return isEnglish.value ? 'Today' : '本日';
   if (selectedDate.value === tomorrow) return isEnglish.value ? 'Tomorrow' : '明日';
@@ -312,17 +314,14 @@ const dateRangeLabel = computed(() => isEnglish.value
 const showUnavailableLabel = computed(() => isEnglish.value
   ? `Show facilities unavailable on ${selectedDateShortLabel.value.toLowerCase()}`
   : `${selectedDateShortLabel.value}利用不可の施設も表示`);
-const datasetNote = computed(() => isEnglish.value
-  ? 'Based on official sources. Schedules can change, so check before visiting. “Needs confirmation” does not mean unavailable.'
-  : '公式情報をもとに表示しています。当日変更もあるため、利用前にご確認ください。「要確認」は利用不可ではありません。');
+const datasetNote = computed(() => {
+  const confirmation = isEnglish.value ? 'Check official sources for facilities marked “Needs confirmation.”' : '「要確認」の施設は公式情報をご確認ください。';
+  if (!distanceOrigin.value) return confirmation;
+  return (isEnglish.value ? 'Distances are straight-line. ' : '距離は直線距離です。') + confirmation;
+});
 const referencePointLabel = computed(() => referencePointSource.value === 'current'
   ? (isEnglish.value ? 'Sorted from your current location' : '現在地から近い順')
   : (isEnglish.value ? 'Sorted from the selected map point' : '選択地点から近い順'));
-const listModeLabel = computed(() => distanceOrigin.value
-  ? referencePointLabel.value
-  : (isEnglish.value ? 'Grouped by prefecture' : '都道府県別に表示'));
-
-const initialCoordinates = parseCoordinates(route.query.lat, route.query.lng);
 if (initialCoordinates) {
   distanceOrigin.value = initialCoordinates;
   referencePointSource.value = 'map';
@@ -349,9 +348,8 @@ const mapState = computed<MapState>(() => {
 });
 function selectMapTrack(id: string) { const track = placeById(id); if (track) void selectTrack(track, 'map'); }
 onMounted(() => {
-  showingExampleView.value = !initialCoordinates && !placeById(route.query.track);
   if (initialCoordinates) {
-    setReferencePoint(initialCoordinates, 'map', false);
+    setReferencePoint(initialCoordinates, false);
     map.value?.setView(initialCoordinates, 13);
   }
   const focused = placeById(route.query.track);
@@ -360,6 +358,18 @@ onMounted(() => {
 });
 
 watch(() => route.hash, focusMapSection);
+watch([() => route.query.lat, () => route.query.lng], ([latitude, longitude]) => {
+  const point = parseCoordinates(latitude, longitude);
+  if (!point) {
+    if (referencePointSource.value === 'map') resetReferencePoint();
+    return;
+  }
+  const origin = distanceOrigin.value;
+  if (referencePointSource.value === 'map' && origin?.latitude.toFixed(5) === point.latitude.toFixed(5)
+    && origin?.longitude.toFixed(5) === point.longitude.toFixed(5)) return;
+  setReferencePoint(point, false);
+  if (!selectedTrack.value) map.value?.setView(point, 13);
+});
 watch(visibleTracks, tracksNow => {
   const explicitlyFocused = selectedTrack.value?.id === route.query.track;
   if (selectedTrack.value && !explicitlyFocused && !tracksNow.some(track => track.id === selectedTrack.value?.id)) closeSelectedTrack();
@@ -382,6 +392,53 @@ watch([availabilityLoading, () => visibleTracks.value.length, selectedDate, show
 function focusMapSection() {
   if (route.hash !== '#track-map-section') return;
   void nextTick(() => mapPanelElement.value?.focus({ preventScroll: true }));
+}
+
+function prefectureName(place: TrainingPlace) {
+  return place.location.address.match(/^(東京都|北海道|大阪府|京都府|.{2,3}県)/)?.[1] ?? 'その他';
+}
+
+function localizedPrefecture(name: string) {
+  if (!isEnglish.value) return name;
+  const names: Record<string, string> = {
+    東京都: 'Tokyo', 埼玉県: 'Saitama', 神奈川県: 'Kanagawa', 千葉県: 'Chiba',
+    北海道: 'Hokkaido', 愛知県: 'Aichi', 京都府: 'Kyoto', 大阪府: 'Osaka', 兵庫県: 'Hyogo',
+    広島県: 'Hiroshima', 山口県: 'Yamaguchi', 福岡県: 'Fukuoka', その他: 'Other',
+  };
+  return names[name] ?? name;
+}
+
+function togglePrefecture({ prefecture, items }: FacilityGroup) {
+  if (!prefecture) return;
+  const expanded = expandedPrefectures.value.includes(prefecture);
+  if (expanded) {
+    expandedPrefectures.value = expandedPrefectures.value.filter(name => name !== prefecture);
+  } else {
+    expandedPrefectures.value.push(prefecture);
+    showingExampleView.value = false;
+    map.value?.fitBounds(items.map(({ track }) => track.location), 28, 12);
+  }
+  trackSearchEvent('prefecture_toggle', { prefecture, expanded: !expanded });
+}
+
+function revealPrefecture(place: TrainingPlace) {
+  const prefecture = prefectureName(place);
+  if (!expandedPrefectures.value.includes(prefecture)) expandedPrefectures.value.push(prefecture);
+}
+
+function groupLimit({ prefecture }: FacilityGroup) {
+  return prefecture ? (prefectureListLimits.value[prefecture] ?? pageSize) : distanceListLimit.value;
+}
+
+function visibleGroupItems(group: FacilityGroup) {
+  const items = group.items.slice(0, groupLimit(group));
+  const selected = group.items.find(item => item.track.id === selectedTrack.value?.id);
+  return selected && !items.includes(selected) ? [...items, selected] : items;
+}
+
+function showMoreFacilities(group: FacilityGroup) {
+  if (group.prefecture) prefectureListLimits.value[group.prefecture] = groupLimit(group) + pageSize;
+  else distanceListLimit.value += pageSize;
 }
 
 function fitDefaultTrackBounds() {
@@ -427,17 +484,12 @@ function onDateInput(event: Event) {
 async function selectTrack(track: TrainingPlace, source: 'map' | 'list', updateUrl = true, scroll = true) {
   showingExampleView.value = false;
   selectedTrack.value = track;
-  if (!distanceOrigin.value) {
-    const prefecture = prefectureName(track.location.address);
-    if (!expandedPrefectures.value.includes(prefecture)) expandedPrefectures.value = [...expandedPrefectures.value, prefecture];
-    const index = prefectureGroups.value.find(group => group.name === prefecture)?.items.findIndex(item => item.track.id === track.id) ?? -1;
-    if (index >= prefectureLimit(prefecture)) prefectureListLimits.value = { ...prefectureListLimits.value, [prefecture]: index + 1 };
-  }
+  if (!distanceOrigin.value) revealPrefecture(track);
   trackSearchEvent('facility_select', isRunningCourse(track) ? { course_id: track.id, place_kind: 'course', source } : { track_id: track.id, place_kind: 'track', source, availability_status: selectedDateAvailability(track).status });
   map.value?.setView(track.location, Math.max(map.value.getZoom(), 14), !prefersReducedMotion());
   if (updateUrl) await router.replace({ path: route.path, query: { ...route.query, track: track.id } });
   await nextTick();
-  if (scroll) detailElement.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (scroll) detailElement.value?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
 }
 
 function closeSelectedTrack() {
@@ -447,6 +499,7 @@ function closeSelectedTrack() {
 }
 
 function requestLocation() {
+  const request = ++locationSequence;
   trackSearchEvent('use_location', { action: 'request' });
   if (!navigator.geolocation) {
     trackSearchEvent('use_location_result', { result: 'unsupported' });
@@ -456,15 +509,13 @@ function requestLocation() {
   locating.value = true;
   locationMessage.value = '';
   navigator.geolocation.getCurrentPosition(position => {
+    if (request !== locationSequence) return;
     locating.value = false;
     locationError.value = false;
     distanceOrigin.value = { latitude: position.coords.latitude, longitude: position.coords.longitude };
     referencePointSource.value = 'current';
     showingExampleView.value = false;
-    distanceListLimit.value = 12;
-    locationMessage.value = isEnglish.value
-      ? `${visibleTracks.value.length} facilities are now sorted by straight-line distance from your location.`
-      : `${visibleTracks.value.length}施設を現在地から直線距離の近い順に表示しています。`;
+    distanceListLimit.value = pageSize;
     trackSearchEvent('use_location_result', { result: 'success' });
     trackSearchEvent('search_origin_select', { origin_type: 'current' });
     selectingPoint.value = false;
@@ -473,6 +524,7 @@ function requestLocation() {
     void router.replace({ path: route.path, query });
     revealMapResults();
   }, error => {
+    if (request !== locationSequence) return;
     locating.value = false;
     const messages: Record<number, string> = {
       1: isEnglish.value ? 'Location permission was denied. You can choose a reference point on the map.' : '現在地の利用が許可されませんでした。地図から基準地点を選択できます。',
@@ -485,33 +537,11 @@ function requestLocation() {
 }
 
 function parseCoordinates(latitude: unknown, longitude: unknown) {
-  const lat = typeof latitude === 'string' ? Number(latitude) : NaN;
-  const lng = typeof longitude === 'string' ? Number(longitude) : NaN;
-  return Number.isFinite(lat) && Number.isFinite(lng) && lat >= 20 && lat <= 50 && lng >= 120 && lng <= 150
+  const lat = typeof latitude === 'string' && latitude.trim() ? Number(latitude) : NaN;
+  const lng = typeof longitude === 'string' && longitude.trim() ? Number(longitude) : NaN;
+  return Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
     ? { latitude: lat, longitude: lng } : null;
 }
-
-function prefectureName(address: string) {
-  return address.match(/^(東京都|北海道|大阪府|京都府|.{2,3}県)/)?.[1] ?? (isEnglish.value ? 'Other' : 'その他');
-}
-
-function localizedPrefecture(name: string) {
-  if (!isEnglish.value) return name;
-  return ({ 東京都: 'Tokyo', 埼玉県: 'Saitama', 神奈川県: 'Kanagawa', 千葉県: 'Chiba', 北海道: 'Hokkaido', 大阪府: 'Osaka', 京都府: 'Kyoto', その他: 'Other' } as Record<string, string>)[name] ?? name.replace(/[都道府県]$/, '');
-}
-
-function togglePrefecture(group: { name: string; items: Array<{ track: TrainingPlace }> }) {
-  const expanded = expandedPrefectures.value.includes(group.name);
-  expandedPrefectures.value = expanded ? expandedPrefectures.value.filter(name => name !== group.name) : [...expandedPrefectures.value, group.name];
-  trackSearchEvent('prefecture_toggle', { prefecture: group.name, expanded: !expanded });
-  if (!expanded && !prefectureListLimits.value[group.name]) prefectureListLimits.value = { ...prefectureListLimits.value, [group.name]: 12 };
-  if (!expanded && group.items.length) {
-    map.value?.fitBounds(group.items.map(item => item.track.location), 28, 12);
-  }
-}
-
-function prefectureLimit(name: string) { return prefectureListLimits.value[name] ?? 12; }
-function showMorePrefecture(name: string) { prefectureListLimits.value = { ...prefectureListLimits.value, [name]: prefectureLimit(name) + 12 }; }
 
 function detailRoute(track: TrainingPlace) {
   return {
@@ -520,30 +550,31 @@ function detailRoute(track: TrainingPlace) {
   };
 }
 
-function togglePointSelection() {
-  selectingPoint.value = !selectingPoint.value;
-  locationMessage.value = selectingPoint.value
-    ? (isEnglish.value ? 'Tap the map to choose the point used for distance sorting.' : '距離順の基準にしたい地点を地図上でタップしてください。') : '';
-  locationError.value = false;
+function cancelPointSelection() {
+  selectingPoint.value = false;
 }
 
 function startPointSelection() {
-  if (!selectingPoint.value) togglePointSelection();
+  cancelLocationRequest();
+  selectingPoint.value = true;
+  locationMessage.value = '';
+  locationError.value = false;
   void nextTick(() => {
     mapPanelElement.value?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     mapPanelElement.value?.focus({ preventScroll: true });
   });
 }
 
-function setReferencePoint(point: { latitude: number; longitude: number }, source: 'current' | 'map', updateUrl: boolean) {
+function setReferencePoint(point: { latitude: number; longitude: number }, updateUrl: boolean) {
+  cancelLocationRequest();
   distanceOrigin.value = point;
-  referencePointSource.value = source;
+  referencePointSource.value = 'map';
   showingExampleView.value = false;
-  distanceListLimit.value = 12;
+  distanceListLimit.value = pageSize;
   selectingPoint.value = false;
-  locationMessage.value = source === 'map'
-    ? (isEnglish.value ? 'Facilities are sorted from the selected point.' : '選択した地点から近い順に並べました。') : locationMessage.value;
-  if (updateUrl) trackSearchEvent('search_origin_select', { origin_type: source });
+  locationMessage.value = '';
+  locationError.value = false;
+  if (updateUrl) trackSearchEvent('search_origin_select', { origin_type: 'map' });
   if (updateUrl) void router.replace({ path: route.path, query: { ...route.query, lat: point.latitude.toFixed(5), lng: point.longitude.toFixed(5) } });
 }
 
@@ -554,16 +585,35 @@ function revealMapResults() {
   });
 }
 
+function focusResults() {
+  resultsElement.value?.focus({ preventScroll: true });
+  resultsElement.value?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+}
+
 function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
-function clearReferencePoint() {
-  if (referencePointSource.value) trackSearchEvent('search_origin_clear', { origin_type: referencePointSource.value });
+function cancelLocationRequest() {
+  locationSequence++;
+  locating.value = false;
+}
+
+function resetReferencePoint() {
+  cancelLocationRequest();
   distanceOrigin.value = null;
   referencePointSource.value = null;
   selectingPoint.value = false;
   locationMessage.value = '';
+  showingExampleView.value = !selectedTrack.value;
+  if (selectedTrack.value) revealPrefecture(selectedTrack.value);
+  if (showingExampleView.value) map.value?.setView(examplePoint, 13);
+}
+
+function clearReferencePoint() {
+  if (referencePointSource.value) trackSearchEvent('search_origin_clear', { origin_type: referencePointSource.value });
+  resetReferencePoint();
+  mapPanelElement.value?.focus({ preventScroll: true });
   const query = { ...route.query };
   delete query.lat;
   delete query.lng;
@@ -722,7 +772,7 @@ function courseOutbound(name: 'official_site_click' | 'directions_click', course
   trackSearchEvent(name, { course_id: course.id, place_kind: 'course', source: 'search_course' });
 }
 function changePlaceFilter(name: 'kind', value: string) {
-  distanceListLimit.value = 12;
+  distanceListLimit.value = pageSize;
   // Clear the selected card when changing search conditions.
   const query: LocationQueryRaw = { ...route.query, [name]: value === 'all' ? undefined : value };
   delete query.track;
@@ -745,32 +795,51 @@ function trackSearchEvent(name: ProductEventName, parameters: ProductEventParame
 </script>
 
 <style scoped>
-.place-filters { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid #d9dce8; border-radius: 10px; background: white; }
-.place-filters label { display: grid; gap: 4px; flex: 1 1 160px; font-size: 13px; color: #596579; }
-.place-filters select { border: 1px solid #9da3b4; border-radius: 5px; padding: 8px; min-height: 44px; background: white; color: #222; font: inherit; }
 .course-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #f0e8f7; color: #623580; font-size: 12px; font-weight: 700; }
 .course-badge--available {background:#e0f2f1;color:#00695c}.course-badge--unavailable {background:#ffebee;color:#8e1717}.course-badge--partially_available {background:#fff8e1;color:#7a4d00}.course-badge--unknown {background:#eceff1;color:#455a64}
 .legend-dot.course-dot { background: #78909c; transform: rotate(45deg); border-radius: 3px; }
 .course-rule-preview { color: #6a3e8a !important; }
 
-.track-search-page { max-width: 1185px; padding-block: 24px 40px; }
-.track-hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px; margin-bottom: 16px; color: white; background: linear-gradient(135deg, #283593, #00897b); border-radius: 12px; }
-.oda-discovery-link { margin: -5px 0 16px; font-size: 14px; }
-.track-hero h1 { margin: 2px 0 8px; font-size: clamp(28px, 4vw, 42px); line-height: 1.2; }
-.track-hero p { max-width: 720px; margin: 0; }
-.track-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .14em; opacity: .85; }
-.track-hero-actions { display: grid; width: min(100%, 250px); flex: 0 0 250px; gap: 8px; }
-.track-hero-actions .v-btn { min-height: 48px; }
-.track-hero-actions small { color: rgba(255,255,255,.9); font-size: 12px; line-height: 1.45; }
-.hero-location-action { color: #283593 !important; font-weight: 800; }
-.hero-map-action { color: white !important; }
-.track-controls { display: flex; min-height: 52px; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding: 6px 14px; margin-bottom: 12px; border: 1px solid #d9dce8; border-radius: 10px; background: white; }
-.track-controls .v-switch { flex: 0 1 auto; }
-.date-controls { padding: 12px 14px; margin-bottom: 12px; border: 1px solid #d9dce8; border-radius: 10px; background: white; }
-.date-control-heading { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
-.date-control-heading span { color: #666; font-size: 13px; }
+.track-search-page { max-width: 1212px; padding-block: 26px 48px; }
+.track-hero {
+  display: flex;
+  min-height: clamp(196px, 21vw, 250px);
+  align-items: center;
+  padding: clamp(22px, 4vw, 46px);
+  margin-bottom: 18px;
+  border: 1px solid var(--run-line);
+  border-radius: 22px;
+  background: linear-gradient(90deg, #e9f2ff 38%, #e9f2ffdf 51%, #e9f2ff00 78%),
+    url('../assets/runners-hero.jpg') right 12% / 57% auto no-repeat, #e9f2ff;
+}
+.track-hero h1 { margin: 0 0 12px; font-size: clamp(28px, 4vw, 48px); font-weight: 650; line-height: 1.23; }
+.track-hero > div { max-width: min(59%, 530px); }
+.track-hero p { margin: 0; color: #344967; font-size: clamp(14px, 1.55vw, 17px); line-height: 1.7; }
+.search-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px 16px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--run-line);
+  border-radius: 16px;
+  background: #fff;
+}
+.track-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.track-hero-actions .v-btn { min-height: 44px; letter-spacing: 0; }
+.hero-location-action { color: white; background: var(--run-blue); }
+.hero-map-action { color: var(--run-blue); }
+.location-privacy { margin: 0; color: var(--run-muted); font-size: 12px; line-height: 1.5; }
+.place-filters label { display: grid; gap: 4px; color: var(--run-muted); font-size: 13px; }
+.place-filters select { width: 100%; min-height: 40px; padding: 6px 8px; color: var(--run-ink); border: 1px solid #9caec9; border-radius: 8px; background: white; font: inherit; }
+.unavailable-filter { display: flex; gap: 8px; align-items: center; width: fit-content; min-height: 40px; font-size: 13px; cursor: pointer; }
+.unavailable-filter input { flex: 0 0 auto; width: 17px; height: 17px; accent-color: var(--run-blue); }
+.track-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 13px; padding: 10px 13px; background: white; }
+.date-control-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
+.date-control-heading strong { font-weight: 600; }
+.date-control-heading span { color: var(--run-muted); font-size: 12px; }
 .date-shortcuts { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
-.date-shortcuts .v-btn { min-height: 40px; }
+.date-shortcuts .v-btn { min-height: 40px; letter-spacing: 0; }
 .native-date-field { display: flex; min-width: 180px; color: #555; font-size: 12px; flex-direction: column; gap: 2px; }
 .native-date-field input { min-height: 36px; padding: 5px 9px; color: #222; border: 1px solid #9da3b4; border-radius: 5px; background: white; font: inherit; font-size: 14px; }
 .native-date-field input:focus-visible { border-color: #3f51b5; outline: 3px solid rgba(63, 81, 181, .22); outline-offset: 1px; }
@@ -778,14 +847,23 @@ function trackSearchEvent(name: ProductEventName, parameters: ProductEventParame
 .marker-legend { display: inline-flex; align-items: center; gap: 6px; color: #555; font-size: 13px; }
 .legend-dot { flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%; }
 .legend-dot.today-available { background: #00897b; }.legend-dot.today-partial { background: #f9a825; }.legend-dot.today-unknown { background: #78909c; }.legend-dot.today-unavailable { background: #c62828; }
-.track-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-.track-layout.has-detail { grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); }
-.map-panel { overflow: hidden; scroll-margin-top: 64px; border: 1px solid #d9dce8; border-radius: 12px; background: #eef1f5; }
-.map-tools { display: flex; min-height: 52px; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 8px 10px; background: white; border-bottom: 1px solid #d9dce8; }
-.map-tools strong { margin-right: 4px; font-size: 13px; }.map-tools span { color: #555; font-size: 12px; }
-.map-tools .reference-status { display: inline-flex; align-items: center; gap: 4px; color: #283593; font-weight: 700; }
-.map-tools .example-map-label { padding: 4px 8px; color: #455a64; border-radius: 999px; background: #eceff1; font-weight: 700; }
-.track-map { width: 100%; height: min(64vh, 610px); min-height: 480px; z-index: 0; }
+.track-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'map' 'detail' 'results'; gap: 16px; align-items: start; }
+.map-panel { grid-area: map; }
+.facility-section { grid-area: results; }
+.detail-card { grid-area: detail; }
+.map-panel,.facility-section { overflow: hidden; scroll-margin-top: 76px; border: 1px solid var(--run-line); border-radius: 16px; background: white; }
+.map-tools,.map-context,.map-selection { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 4px 14px; background: white; }
+.map-tools { justify-content: space-between; padding-block: 10px 2px; }
+.map-tools h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.map-context { color: var(--run-muted); font-size: 13px; }
+.map-context span { margin-inline-end: auto; }
+.reference-status { color: var(--run-blue); }
+.example-map-label { padding: 3px 7px; border-radius: 6px; background: #eef4ff; }
+.map-selection { background: #eef4ff; }
+.map-selection p { margin: 0; font-size: 13px; }
+.text-action { padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; }
+.text-action,.jump-to-results { display: inline-flex; align-items: center; min-height: 36px; color: var(--run-blue); text-decoration: underline; text-underline-offset: .19em; }
+.map-panel :deep(.track-map) { height: clamp(250px, 39vh, 420px); min-height: 0; }
 .detail-card { padding: 20px; scroll-margin-top: 64px; border: 1px solid #d9dce8; border-radius: 12px; background: white; box-shadow: 0 6px 24px rgba(24, 39, 90, .09); }
 .detail-heading { display: flex; justify-content: space-between; gap: 12px; }
 .detail-card h2 { margin: 8px 0; font-size: 22px; line-height: 1.35; }
@@ -812,22 +890,35 @@ function trackSearchEvent(name: ProductEventName, parameters: ProductEventParame
 .detail-actions .action-official { color: #fff !important; }
 .detail-actions .action-directions { color: #00695c !important; border-color: #00695c !important; }
 .detail-actions .action-detail { color: #fff !important; }
-.facility-section { margin-top: 28px; }.facility-section h2 { margin: 0; font-size: 24px; }.dataset-note { color: #666; }
-.facility-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; }.facility-heading p { margin: 3px 0 0; color: #555; font-size: 13px; }
-.distance-results,.prefecture-results { display: flex; flex-direction: column; gap: 7px; }
-.facility-row { display: grid; grid-template-columns: minmax(0,1fr) auto; overflow: hidden; border: 1px solid #d9dce8; border-radius: 9px; background: white; }
-.facility-row > button { display: grid; grid-template-columns: auto minmax(180px,1fr) auto auto; align-items: center; gap: 10px; min-width: 0; min-height: 64px; padding: 9px 12px; color: inherit; text-align: left; border: 0; background: transparent; cursor: pointer; }
-.facility-row > a { display: flex; min-width: 82px; min-height: 44px; align-items: center; justify-content: center; gap: 2px; padding: 8px 11px; color: #303f9f; border-left: 1px solid #eceef3; font-size: 13px; font-weight: 700; text-decoration: none; }
-.facility-row:hover,.facility-row:focus-within { border-color: #3f51b5; box-shadow: 0 3px 12px rgba(24,39,90,.1); }.facility-row.is-selected { border-color:#3f51b5;background:#f7f8ff;box-shadow:0 0 0 1px #3f51b5; }
-.facility-main { display: flex; min-width: 0; flex-direction: column; gap: 2px; }.facility-main strong { overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }.facility-main small { overflow: hidden; color: #666; text-overflow: ellipsis; white-space: nowrap; }
-.facility-distance { color: #283593; white-space: nowrap; }.map-action { display: inline-flex; align-items: center; gap: 2px; color: #303f9f; font-size: 13px; font-weight: 700; }
-.load-more { align-self: center; min-height: 44px; margin-top: 10px; }
-.prefecture-groups { display: flex; flex-direction: column; gap: 9px; }.prefecture-group { overflow: hidden; border: 1px solid #d9dce8; border-radius: 10px; background: #f8f9fc; }
-.prefecture-toggle { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: space-between; padding: 10px 14px; color: #222; border: 0; background: transparent; cursor: pointer; }.prefecture-toggle > span { display: flex; align-items: baseline; gap: 10px; }.prefecture-toggle strong { font-size: 17px; }.prefecture-toggle small { color: #666; }
-.prefecture-results { padding: 0 8px 8px; }.prefecture-results .facility-row { background: white; }
+.facility-section { min-width: 0; padding: 14px; }
+.facility-section h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.facility-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.facility-heading p,.dataset-note { color: var(--run-muted); font-size: 12px; }
+.facility-heading p { margin: 3px 0 0; }
+.facility-heading > strong { white-space: nowrap; font-size: 13px; font-weight: 600; }
+.dataset-note { margin: 6px 0 12px; }
+.prefecture-groups,.facility-rows { display: flex; flex-direction: column; gap: 7px; }
+.prefecture-group { border: 1px solid var(--run-line); border-radius: 10px; background: var(--run-bg); }
+.prefecture-toggle { display: flex; width: 100%; align-items: center; gap: 8px; min-height: 44px; padding: 8px 10px; border: 0; border-radius: inherit; color: var(--run-ink); background: transparent; text-align: start; cursor: pointer; }
+.prefecture-toggle strong { font-weight: 600; }
+.prefecture-toggle small { color: var(--run-muted); }
+.prefecture-toggle .v-icon { margin-inline-start: auto; color: var(--run-blue); }
+.prefecture-group .facility-rows { padding: 0 7px 7px; }
+.facility-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; border: 1px solid var(--run-line); border-radius: 10px; background: #fff; }
+.facility-row > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 9px; min-width: 0; padding: 8px 10px; color: inherit; text-align: left; border: 0; background: transparent; cursor: pointer; }
+.facility-row .availability-badge,.facility-row .course-badge { grid-column: 1 / -1; justify-self: start; font-weight: 600; }
+.facility-row > a { display: flex; min-width: 52px; align-items: center; justify-content: center; padding: 8px; color: var(--run-blue); border-left: 1px solid var(--run-line); font-size: 13px; font-weight: 600; text-decoration: none; }
+.facility-row > a:hover { text-decoration: underline; }
+.facility-row:hover,.facility-row:focus-within,.facility-row.is-selected { border-color: var(--run-blue); }
+.facility-row.is-selected { background: #eef4ff; }
+.facility-main { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.facility-main strong { color: var(--run-ink); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.facility-main small { color: var(--run-muted); overflow-wrap: anywhere; }
+.facility-distance { color: var(--run-ink); white-space: nowrap; font-size: 13px; font-weight: 600; }
+.map-action { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 2px; color: var(--run-blue); font-size: 12px; }
+.load-more { align-self: center; min-height: 44px; margin-top: 8px; }
 .no-results { padding: 28px 20px; text-align: center; border: 1px dashed #9da3b4; border-radius: 10px; background: #fafbff; }
 .no-results p { margin: 6px 0 14px; color: #555; }
-.map-credit { margin: 20px 0 0; color: #666; font-size: 12px; }
 :global(.track-marker-shell), :global(.current-location-shell), :global(.track-cluster-shell) { background: transparent; border: 0; }
 :global(.muted-map-tiles) { filter: grayscale(.1) saturate(.82) contrast(.96) brightness(1.03); }
 :global(.track-marker) { display: block; width: 26px; height: 26px; border: 3px solid white; border-radius: 50%; box-shadow: 0 2px 7px rgba(0,0,0,.42); }
@@ -835,25 +926,49 @@ function trackSearchEvent(name: ProductEventName, parameters: ProductEventParame
 :global(.track-marker--selected) { width: 32px; height: 32px; border-width: 5px; box-shadow: 0 0 0 3px #283593,0 3px 10px rgba(0,0,0,.45); }
 :global(.search-origin-dot) { display: block; width: 22px; height: 22px; border: 5px solid white; border-radius: 50%; background: #3949ab; box-shadow: 0 0 0 3px #3949ab,0 2px 8px rgba(0,0,0,.4); }
 :global(.track-cluster) { display: flex; width: 38px; height: 38px; align-items: center; justify-content: center; color: white; border: 4px solid white; border-radius: 50%; background: #37474f; box-shadow: 0 2px 9px rgba(0,0,0,.4); font-size: 13px; font-weight: 800; }
-.guide-link { text-align: right; font-size: 13px; }
-@media (max-width: 799px) {
-  .track-search-page { padding: 12px 10px 28px; }
-  .track-hero { align-items: stretch; padding: 18px; flex-direction: column; }
-  .track-hero-actions { width: 100%; flex-basis: auto; }
-  .track-hero .v-btn { width: 100%; }
-  .track-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 8px 12px; padding-block: 10px; }
-  .track-controls .v-switch, .track-controls .result-count { grid-column: 1 / -1; }
-  .date-control-heading { align-items: flex-start; flex-direction: column; }
-  .date-shortcuts .v-btn { flex: 1 1 calc(25% - 8px); }
-  .native-date-field { width: 100%; }
-  .track-layout, .track-layout.has-detail { grid-template-columns: 1fr; }
-  .track-map { height: 52vh; min-height: 360px; }
-  .facility-row > button { grid-template-columns: minmax(0,1fr) auto; gap: 6px 8px; }
-  .facility-row .availability-badge, .facility-row .course-badge { grid-column: 1 / -1; justify-self: start; }
-  .facility-row .facility-main strong { display: -webkit-box; overflow: hidden; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .facility-row .facility-distance { grid-column: 1; }
-  .facility-row .map-action { grid-column: 2; grid-row: 2 / span 2; }
-  .facility-row > a { min-width: 70px; padding-inline: 7px; }
-  .detail-card { padding: 16px; }
+.search-links { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 16px; font-size: 13px; }
+@media (min-width: 700px) {
+  .search-tools { grid-template-columns: auto minmax(0, 1fr); align-items: end; }
+  .place-filters { grid-row: 3; grid-column: 2; }
+  .date-controls { grid-row: 3; grid-column: 1; }
+  .location-privacy { grid-column: 1 / -1; }
+  .unavailable-filter { grid-column: 1 / -1; }
+}
+@media (min-width: 1000px) {
+  .search-tools { grid-template-columns: 185px minmax(0, 1fr) minmax(140px, auto); gap: 6px 18px; align-items: end; }
+  .date-controls { grid-row: 1; grid-column: 2; }
+  .place-filters { grid-row: 1; grid-column: 3; }
+  .unavailable-filter { grid-row: 2; grid-column: 3; }
+  .location-privacy { grid-row: 2; grid-column: 1 / 3; }
+  .track-hero-actions { grid-row: 1; grid-column: 1; flex-direction: column; }
+  .track-layout { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); grid-template-areas: 'map results' 'detail results'; grid-template-rows: auto 1fr; }
+  .track-layout:not(.has-detail) .map-panel { position: sticky; top: 70px; }
+  .has-origin .map-panel :deep(.track-map) { height: clamp(260px, 49vh, 460px); }
+  .jump-to-results { display: none; }
+}
+@media (max-width: 699px) {
+  .track-search-page { padding: 14px 12px 34px; }
+  .track-hero {
+    min-height: 148px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    background: linear-gradient(90deg, #e9f2ff 30%, #e9f2ffdf 59%, #e9f2ff37 100%),
+      url('../assets/runners-hero.jpg') 73% 20% / cover no-repeat, #e9f2ff;
+  }
+  .track-hero > div { max-width: 100%; }
+  .track-hero h1 { margin-bottom: 7px; }
+  .track-hero p { max-width: 24em; }
+  .search-tools { grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); gap: 6px 10px; padding: 11px 12px; }
+  .track-hero-actions,.location-privacy,.date-controls { grid-column: 1 / -1; }
+  .date-controls { grid-row: 3; }
+  .unavailable-filter { align-self: end; font-size: 12px; }
+  .place-filters select,.native-date-field input { min-height: 36px; }
+  .track-hero-actions .v-btn { flex: 1 1 auto; padding-inline: 10px; }
+  .date-shortcuts .v-btn { flex: 1 1 15%; }
+  .native-date-field { width: 100%; min-width: 0; }
+  .map-tools,.map-context,.map-selection { padding-inline: 10px; }
+  .map-context { gap: 0 8px; padding-block: 1px; font-size: 12px; }
+  .map-context .text-action { min-height: 33px; }
+  .facility-section,.detail-card { padding: 12px; }
 }
 </style>

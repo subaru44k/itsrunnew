@@ -4,6 +4,14 @@
 
 Use the [site overview and task index](docs/SITE_STRUCTURE.md) to locate the code and read the sections and linked guides relevant to the task. Run app, test, and CDK commands from `itsrunnew/`.
 
+## 利用者向けの編集・表示方針
+
+- いつランでは、利用者が要点を一目でつかみ、次の行動を選べることを優先します。網羅的な説明で誤解を先回りして防ぐことより、最初の画面で答えが伝わることを重視します。
+- 施設ページは、選択日の個人利用の可否・分かっている時間帯・受付締切など判断を変える条件を先に表示します。未確認は「要確認」と短い理由で伝え、公式予定・電話・近くの候補など、その状況で役立つ導線を近くに置きます。利用可・一部利用可・利用不可・要確認の区別は保ちます。
+- 同じ意味の案内は一度にまとめ、出典・確認日・細かな条件は必要なときに開ける詳細へ置きます。収集や解析の仕組みは開発・運用文書に置きます。位置情報の許可など、操作前に必要な案内は該当する操作のそばに短く表示します。
+- 日本語・英語とも、スマートフォンの最初の画面で「答え・重要条件・次の操作」が読み取れるかを確認します。
+- 画面を設計・変更するときは、[いつランのデザイン方針](docs/DESIGN_POLICY.md)を参照します。
+
 ## Git and production evidence
 
 - Before editing or committing, check the branch, worktree, and local changes, fetch `origin master`, and compare `HEAD` with `origin/master`. Base new mainline work on the fetched revision. Fast-forward a clean, behind local `master` as needed. Preserve existing work and report any relevant base difference or fetch failure.

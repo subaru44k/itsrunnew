@@ -37,8 +37,7 @@ try {
         });
         await page.route('**/*', route => adPattern.test(route.request().url()) ? route.abort() : route.continue());
         await page.goto(`${version.baseUrl}${target.path}`, { waitUntil: 'domcontentloaded' });
-        if (target.path.startsWith('/tracks/')) await page.getByRole('heading', { name: target.readyText, exact: true }).waitFor();
-        else await page.getByText(target.readyText, { exact: true }).waitFor();
+        await page.getByRole('heading', { name: target.readyText, exact: true }).waitFor();
         await page.addStyleTag({ content: `
           .adsbygoogle, iframe[id^="google_ads"], [id^="google_ads"] {
             display: none !important;
@@ -105,12 +104,13 @@ for (const measurement of measurements) {
       candidate.viewport === measurement.viewport
     );
     if (!baseline) throw new Error(`Baseline missing for ${measurement.page}/${measurement.viewport}`);
-    // The planner and consolidated facilities intentionally add content.
-    // Retain overflow/footer checks and screenshots for these pages.
-    if (!['marathon', 'yumenoshima', 'komazawa', 'todoroki'].includes(measurement.page) && Math.abs(measurement.documentHeight - baseline.documentHeight) > 100) {
+    // The facility redesign changes the document and footer dimensions.
+    // Keep the same height checks for the existing tools and archives.
+    const redesigned = ['oda-field', 'yumenoshima', 'komazawa', 'todoroki'].includes(measurement.page);
+    if (!redesigned && Math.abs(measurement.documentHeight - baseline.documentHeight) > 100) {
       throw new Error(`Full-page height drift in ${measurement.page}/${measurement.viewport}: old=${baseline.documentHeight}px new=${measurement.documentHeight}px`);
     }
-    if (Math.abs(measurement.footer.height - baseline.footer.height) > 1) {
+    if (!redesigned && Math.abs(measurement.footer.height - baseline.footer.height) > 1) {
       throw new Error(`Footer height drift in ${measurement.page}/${measurement.viewport}: old=${baseline.footer.height}px new=${measurement.footer.height}px`);
     }
   }

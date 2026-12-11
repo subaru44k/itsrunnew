@@ -1,6 +1,6 @@
 <template>
   <dl class="course-facts">
-    <div><dt>{{ english ? 'One lap' : '一周の距離' }}</dt><dd>{{ courseDistance(course, language) }}</dd></div>
+    <div v-if="showDistance"><dt>{{ english ? 'One lap' : '一周の距離' }}</dt><dd>{{ courseDistance(course, language) }}</dd></div>
     <div><dt>{{ english ? 'Surface' : '路面' }}</dt><dd>{{ courseSurface(course, language) }}</dd></div>
     <div v-if="course.distanceMarkersMeters"><dt>{{ english ? 'Distance markers' : '距離表示' }}</dt><dd>{{ english ? `Every ${course.distanceMarkersMeters} m` : `${course.distanceMarkersMeters}mごと` }}</dd></div>
     <div v-if="course.crossings"><dt>{{ english ? 'Crossings' : '横断箇所' }}</dt><dd>{{ course.crossings[language] }}</dd></div>
@@ -11,7 +11,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { courseDistance, courseSurface, type RunningCourse } from '../model/running-courses';
-const props = defineProps<{ course: RunningCourse; english: boolean }>();
+const props = withDefaults(defineProps<{ course: RunningCourse; english: boolean; showDistance?: boolean }>(), { showDistance: true });
 const language = computed(() => props.english ? 'en' : 'ja');
 </script>
 <style scoped>

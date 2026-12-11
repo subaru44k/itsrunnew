@@ -43,12 +43,19 @@ export function createMap(element: HTMLElement, callbacks: MapCallbacks): TrackM
     element.style.cursor = state.selecting ? 'crosshair' : '';
     element.classList.toggle('is-selecting', state.selecting);
   }
-  map.on('click', event => { if (state?.selecting) callbacks.point({ latitude: event.latlng.lat, longitude: event.latlng.lng }); });
+  map.on('click', event => { if (!state?.selecting) return;
+    const { lat, lng } = event.latlng.wrap();
+    callbacks.point({ latitude: lat, longitude: lng }); });
   map.on('zoomend', () => { callbacks.zoom(map.getZoom()); render(); });
   return {
     update(value) { state = value; render(); },
     setView(p, zoom, animate = false) { if (animate) map.flyTo([p.latitude, p.longitude], zoom); else map.setView([p.latitude, p.longitude], zoom); },
     fitBounds(points, padding, maxZoom) { if (points.length) map.fitBounds(bounds(points), { padding: [padding, padding], maxZoom }); },
-    getZoom: () => map.getZoom(), resize: () => map.invalidateSize(), remove: () => map.remove(),
+    getZoom: () => map.getZoom(),
+    getCenter() {
+      const { lat, lng } = map.getCenter().wrap();
+      return { latitude: lat, longitude: lng };
+    },
+    resize: () => map.invalidateSize(), remove: () => map.remove(),
   };
 }

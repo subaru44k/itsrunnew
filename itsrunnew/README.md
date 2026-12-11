@@ -14,7 +14,7 @@ ItsRun の静的Webサイトです。Vue 3、TypeScript、Vite、Pinia、Vuetify
 
 正式URLは `https://itsrun.info` です。sitemap、canonical、日英hreflang、OGP、About、Privacyを備え、PreviewとProduction CloudFront default domainはnoindexにします。記録集には田中希実選手と三浦龍司選手の2020年以降の大会結果を掲載しています。日本からは解析の拒否がなければGA4が自動で開始し、その他の地域・判定不能では同意後に開始します。現在地座標は送信しません。AdSenseはProductionで日本から接続した田中希実記録集の閲覧に使用します。公開後の管理画面・配信層の確認は [`../docs/PUBLIC_LAUNCH.md`](../docs/PUBLIC_LAUNCH.md) を参照してください。
 
-開発者・エージェント向けの全体構造は [`../docs/SITE_STRUCTURE.md`](../docs/SITE_STRUCTURE.md)、段階的なデプロイ・検証見直しの進捗と次の作業は [`../docs/DEPLOYMENT_MODERNIZATION.md`](../docs/DEPLOYMENT_MODERNIZATION.md) を参照してください。
+アプリの構造と作業別の参照先は [サイト構造](../docs/SITE_STRUCTURE.md) にあります。変更に応じたテストと公開の判断は [検証ポリシー](../docs/VALIDATION_POLICY.md)、移行の完了記録と費用条件は [デプロイ・検証の見直し](../docs/DEPLOYMENT_MODERNIZATION.md) を参照してください。
 
 ## ローカル実行
 

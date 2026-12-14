@@ -57,6 +57,16 @@ describe('fixed route shells', () => {
           expect(html).toContain(`<link rel="alternate" hreflang="x-default" href="https://itsrun.info${alternateJa}">`);
         }
       }
+      for (const [prefix, { oda }] of [['', ja], ['/en', en]] as const) {
+        const path = `${prefix}/tracks/yoyogi-park-athletic-track`;
+        const html = await readFile(join(workspace, 'dist', path, 'index.html'), 'utf8');
+        expect(html).toContain(`<title>${escapeHtml(oda.seo_title)}</title>`);
+        expect(html).toContain(`<meta name="description" content="${escapeHtml(oda.seo_description)}">`);
+        expect(html).toContain(`<h1>${escapeHtml(oda.heading)}</h1>`);
+        expect(html).toContain(`<link rel="canonical" href="https://itsrun.info${path}">`);
+        expect(html).toContain(escapeHtml(oda.regular_days));
+        expect(html).toContain(escapeHtml(oda.rule_note));
+      }
       for (const course of courses) for (const locale of ['ja', 'en'] as const) {
         const prefix = locale === 'en' ? '/en' : '';
         const html = await readFile(join(workspace, `dist${prefix}/courses/${course.id}/index.html`), 'utf8');

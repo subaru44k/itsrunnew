@@ -5,8 +5,8 @@
     </nav>
 
     <header class="detail-hero">
-      <p class="track-eyebrow">{{ isEnglish ? 'Athletic track' : '陸上競技場' }}</p>
-      <h1>{{ localizedName(track) }}</h1>
+      <p class="track-eyebrow">{{ isEnglish ? 'Athletic track' : isOda ? '代々木公園陸上競技場' : '陸上競技場' }}</p>
+      <h1>{{ isOda ? $t('oda.heading') : localizedName(track) }}</h1>
       <p>{{ track.location.address }}<template v-if="track.track.lengthMeters"> · {{ track.track.lengthMeters }} m</template><template v-if="track.track.lanes"> · {{ track.track.lanes }}{{ isEnglish ? ' lanes' : 'レーン' }}</template></p>
     </header>
 
@@ -16,7 +16,14 @@
           <p class="decision-date"><span v-if="selectedDate === today">{{ isEnglish ? 'Today' : '本日' }} · </span><time :datetime="selectedDate">{{ selectedDateLabel }}</time></p>
           <span v-if="!selectedLoading" :class="['decision-status', availabilityClass]"><v-icon :icon="statusIcon" size="16" aria-hidden="true" />{{ odaClosure || plannedClosure ? (isEnglish ? 'Closed' : '休場') : statusLabel }}</span>
           <div>
-            <h2>{{ decisionTitle }}</h2>
+            <h2 v-if="decisionTitle" :class="{ 'hours-heading': decisionSlots.length }">{{ decisionTitle }}</h2>
+            <ul v-if="decisionSlots.length" class="decision-slots">
+              <li v-for="(slot, index) in decisionSlots" :key="index" :class="{ ended: slot.ended }">
+                <span v-if="slot.label">{{ slot.label }}</span>
+                <strong>{{ slot.time }}</strong>
+                <span v-if="slot.ended">{{ isEnglish ? 'Ended' : '終了' }}</span>
+              </li>
+            </ul>
             <p v-if="decisionNote">{{ decisionNote }}</p>
           </div>
           <div v-if="!selectedLoading" class="decision-actions">
@@ -38,7 +45,7 @@
           </div>
         </section>
         <section :class="['availability-panel', availabilityClass]">
-          <FacilitySchedule ref="facilitySchedule" :track-id="track.id" :english="isEnglish" :general-opening="hasGeneralOpening(track)" :selected-date="selectedDate" :selected-availability="availability" :facility-verified-at="latestVerifiedAt" :detail-open="detailOpen" @select="chooseDate($event, 'schedule_list')">
+          <FacilitySchedule ref="facilitySchedule" :opening-heading="isOda ? $t('oda.schedule_heading') : undefined" :track-id="track.id" :english="isEnglish" :general-opening="hasGeneralOpening(track)" :selected-date="selectedDate" :selected-availability="availability" :facility-verified-at="latestVerifiedAt" :detail-open="detailOpen" @select="chooseDate($event, 'schedule_list')">
             <template #date-picker>
               <div class="date-picker">
                 <label><span>{{ isEnglish ? 'Choose another date' : '別の日付を選ぶ' }}</span><input :value="selectedDate" type="date" :min="availabilityManifest.startDate" :max="availabilityManifest.endDate" @change="onDateInput" /></label>
@@ -59,6 +66,15 @@
               </details>
             </template>
           </FacilitySchedule>
+          <section v-if="isOda" class="oda-rules">
+            <h2>{{ $t('oda.rules_heading') }}</h2>
+            <dl>
+              <dt>{{ $t('oda.regular_days') }}</dt><dd>09:00–21:00</dd>
+              <dt>{{ $t('oda.evenings') }}</dt><dd>18:00–21:00</dd>
+            </dl>
+            <p>{{ $t('oda.other_hours') }}</p>
+            <p>{{ $t('oda.rule_note') }}</p>
+          </section>
           <div v-if="availabilityUrl" class="availability-actions">
             <a :href="availabilityUrl" target="_blank" rel="noopener" @click="trackDetailEvent('availability_source_click')">{{ isEnglish ? 'Official schedule / contact information' : '公式の利用予定・問い合わせ先を確認' }}<LinkIcon /></a>
           </div>
@@ -187,7 +203,7 @@ import { hasGeneralOpening } from '../model/track-search-copy';
 import FacilityGoogleMap from '../components/FacilityGoogleMap.vue';
 import CanonicalLink from '../components/CanonicalLink.vue';
 import { availabilityDataset, availabilityForTrack, localDateKey, type AvailabilityDataset, type AvailabilityStatus } from '../model/availability';
-import { availabilitySourceTimestamp, compactPeriodSummary, mergedAvailablePeriods, visitorConditions, scheduleWarnings, confirmedPeriodsHaveEnded } from '../model/facility-schedule';
+import { availabilitySourceTimestamp, periodTime, tokyoTime, mergedAvailablePeriods, visitorConditions, scheduleWarnings, confirmedPeriodsHaveEnded } from '../model/facility-schedule';
 import { availabilityActionUrl } from '../model/availability-link';
 import { availabilityManifest, availabilityManifestStatus, loadAvailabilityDate, loadAvailabilityManifest, normalizeSelectedDate } from '../model/availability-range';
 import { rankTrackAlternatives } from '../model/track-alternatives';
@@ -407,6 +423,23 @@ const plannedClosure = computed(() => availability.value?.status === 'unavailabl
 const useEnded = computed(() => {
   return !!availability.value && hasUse.value && selectedDate.value === today.value && confirmedPeriodsHaveEnded(availability.value, clock.value);
 });
+const decisionSlots = computed(() => {
+  if (selectedLoading.value || !hasUse.value) return [];
+  const time = tokyoTime(clock.value);
+  return mergedPeriods.value.map(period => {
+    const hours = periodTime(period, isEnglish.value);
+    const labels: Record<string, string> = {
+      '09:00–12:00': isEnglish.value ? 'Morning' : '午前',
+      '13:00–17:00': isEnglish.value ? 'Afternoon' : '午後',
+      '18:00–21:00': isEnglish.value ? 'Evening' : '夜間',
+    };
+    return {
+      time: hours,
+      label: isOda.value ? labels[hours] : undefined,
+      ended: selectedDate.value === today.value && !!period.to && period.to <= time,
+    };
+  });
+});
 const decisionTitle = computed(() => {
   if (selectedLoading.value) return isEnglish.value ? 'Checking availability…' : '利用予定を確認中';
   if (plannedClosure.value) return plannedClosure.value.title[isEnglish.value ? 'en' : 'ja'];
@@ -418,8 +451,9 @@ const decisionTitle = computed(() => {
   }
   if (!hasUse.value || !availability.value) return isEnglish.value ? 'Availability unconfirmed' : '利用できるか不明';
   if (useEnded.value) return isEnglish.value ? 'Today’s confirmed hours have ended' : '本日の確認済み枠は終了';
-  const first = mergedPeriods.value[0];
-  return first?.from && first.to ? `${first.from}–${first.to}` : compactPeriodSummary(availability.value, isEnglish.value);
+  if (!decisionSlots.value.length) return periodTime(undefined, isEnglish.value);
+  if (isOda.value) return '';
+  return isEnglish.value ? 'Individual use hours' : '個人利用時間';
 });
 const decisionNote = computed(() => {
   if (selectedLoading.value) return '';
@@ -435,9 +469,7 @@ const decisionNote = computed(() => {
     return track.value?.individualUse.status === 'unavailable' ? statusDescription.value : '';
   }
   if (useEnded.value) return '';
-  const remainingSlots = mergedPeriods.value.length - 1;
-  if (remainingSlots > 0) return isEnglish.value ? `+${remainingSlots} more time ${remainingSlots === 1 ? 'slot' : 'slots'}` : `ほか${remainingSlots}枠`;
-  return displayWarnings.value[0] || (isOda.value ? (isEnglish.value ? 'Free during general opening.' : '一般開放の個人利用は無料') : '');
+  return displayWarnings.value[0] || '';
 });
 </script>
 
@@ -456,6 +488,18 @@ const decisionNote = computed(() => {
 @media (min-width: 1000px) {
   .detail-layout { grid-template-areas: 'primary sidebar' 'content sidebar'; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 16px 20px; }
 }
+.decision-card h2.hours-heading { font-size: 16px; margin-top: 10px; }
+.decision-slots { list-style: none; margin: 4px 0; padding: 0; font-variant-numeric: tabular-nums; }
+.decision-slots li { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; line-height: 1.45; }
+.decision-slots span { font-size: 14px; }
+.decision-slots strong { font-size: clamp(21px, 5vw, 30px); font-weight: 600; }
+.decision-slots .ended { color: #c4d4ff; }
+.decision-slots .ended strong { font-size: 18px; font-weight: 400; }
+.oda-rules { margin-top: 18px; border-top: 1px solid var(--run-line); padding-top: 16px; font-size: 14px; }
+.oda-rules h2 { font-size: 18px; font-weight: 600; }
+.oda-rules dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 12px 0; }
+.oda-rules dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.oda-rules p { margin: 4px 0; }
 .decision-date { color: #eaf1ff; font-size: 13px; }
 .decision-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; font-size: 13px; font-weight: 600; }
 .availability-panel,.info-section,.related-section,.facility-guidance { min-width: 0; padding: clamp(14px, 2.15vw, 21px); border: 1px solid var(--run-line); border-radius: 15px; background: white; }

@@ -60,7 +60,8 @@ function staticTrackDetailContent(track, locale) {
     .sort((left, right) => left.distance - right.distance || left.track.id.localeCompare(right.track.id))
     .slice(0, 5);
   const isOda = track.id === ODA_TRACK_ID;
-  const useHeading = trackScheduleHeading(locale === 'en', hasGeneralOpening(track), 'both');
+  const odaLocale = localeMessages[locale].oda;
+  const useHeading = isOda ? odaLocale.schedule_heading : trackScheduleHeading(locale === 'en', hasGeneralOpening(track), 'both');
   const useAnswer = locale === 'en'
     ? 'Confirmed individual-use dates and periods are shown when available. If future dates cannot be confirmed, check the official schedule or contact the facility before visiting. Unconfirmed does not mean unavailable.'
     : '確認できた個人利用予定・時間帯を掲載します。今後の利用可否を確認できない場合は、訪問前に公式の予定や施設の問い合わせ先で確認してください。要確認は利用不可という意味ではありません。';
@@ -77,7 +78,9 @@ function staticTrackDetailContent(track, locale) {
     ? '<h2>December 2026 temporary closure notice</h2><p>The official notice lists December 11–17, 2026 for certification inspections and repairs.</p>'
     : '<h2>2026年12月の臨時休場</h2><p>12月11〜17日は公認更新に伴う検査・改修のため休場と公式に案内されています。</p>';
   const noticeLabel = locale === 'en' ? 'View official closure notice' : '公式の利用停止案内を見る';
-  const odaLocale = localeMessages[locale].oda;
+  const odaRules = isOda
+    ? `<section><h2>${escapeHtml(odaLocale.rules_heading)}</h2><dl><dt>${escapeHtml(odaLocale.regular_days)}</dt><dd>09:00–21:00</dd><dt>${escapeHtml(odaLocale.evenings)}</dt><dd>18:00–21:00</dd></dl><p>${escapeHtml(odaLocale.other_hours)}</p><p>${escapeHtml(odaLocale.rule_note)}</p></section>`
+    : '';
   const facilityHeading = locale === 'en' ? 'Facility and access' : '施設・アクセス';
   const access = [odaLocale.access_1, odaLocale.access_2, odaLocale.contact_1, odaLocale.tel]
     .filter(Boolean)
@@ -101,7 +104,7 @@ function staticTrackDetailContent(track, locale) {
   const odaOpinionsContent = isOda ? `<section><h2>${opinionsHeading}</h2><p>${opinionNote}</p>${opinions}</section>` : '';
   const paceContent = `<section data-static-pace-discovery><h2>${locale === 'en' ? 'Plan your training pace' : '練習のペースを確認する'}</h2><p>${locale === 'en' ? 'Use a marathon goal or pace per km to check times for 300 m, 400 m, 1 km and longer runs.' : 'マラソンの目標タイムや1kmペースから、300m・400m・1kmなどの練習での所要時間を確認できます。'}</p><a href="${prefix}/pace/marathon#pace-detail">${locale === 'en' ? 'Check the marathon pace table' : 'マラソンペース表で確認する'}</a></section>`;
   const nearbyContent = `<section><h2>${heading}</h2><p>${description}</p><ul>${nearbyLinks}</ul><p><a href="${prefix}/">${locale === 'en' ? 'Search all tracks' : 'すべてのトラックを探す'}</a></p></section>`;
-  return `<div id="app"><main data-static-track-detail><h1>${escapeHtml(track.name[locale])}</h1><p>${escapeHtml(track.location.address)}</p>${odaClosureContent}${guidanceContent}${useContent}${nearbyContent}${staticNearbyCourses(track, locale)}${paceContent}${odaFacilityContent}${odaOpinionsContent}${staticLegacyGuide(track, locale)}</main></div>`;
+  return `<div id="app"><main data-static-track-detail><h1>${escapeHtml(isOda ? odaLocale.heading : track.name[locale])}</h1><p>${escapeHtml(track.location.address)}</p>${odaClosureContent}${guidanceContent}${useContent}${odaRules}${nearbyContent}${staticNearbyCourses(track, locale)}${paceContent}${odaFacilityContent}${odaOpinionsContent}${staticLegacyGuide(track, locale)}</main></div>`;
 }
 
 function courseLength(course, locale) {

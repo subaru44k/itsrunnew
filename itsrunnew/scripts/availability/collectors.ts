@@ -6,6 +6,7 @@ import type { AvailabilityPeriod, TrackAvailability, UnknownReason } from '../..
 import { expansionFallbackSources, PARSER_VERSION, sourceUrls } from './config';
 import { createPdfCollector, PdfCollectorError, pdfSourceConfigs } from './pdf';
 import { tracks } from '../../src/model/tracks';
+import { reviewedClosureFor } from '../../src/model/reviewed-closures';
 import { parseChigasakiNotice, parseNishikyogokuNotice, parseYamashiroNotice, type NoticeParseResult } from './notices';
 
 type FetchLike = typeof fetch;
@@ -1243,6 +1244,18 @@ async function collectPdf(config: (typeof pdfSourceConfigs)[number], context: Co
   }
 }
 
+// The dated operator notice is reviewed evidence of closure only.
+export function collectReviewedClosure(trackId: string, date: string, now: Date) {
+  const closure = reviewedClosureFor(trackId, date);
+  if (!closure) return null;
+  return enforceFreshness(makeRecord({
+    trackId, date, now, status: 'unavailable',
+    periods: [unavailablePeriod(null, null, ['facility_renovation'])],
+    url: closure.url, publicationFormat: 'structured_html',
+    publishedAt: closure.publishedAt, collector: 'reviewed-renovation-notice', confidence: 'high',
+  }), now);
+}
+
 export async function collectAvailability(date: string, options: { now?: Date; fetchImpl?: FetchLike; pdfCollector?: ReturnType<typeof createPdfCollector> } = {}) {
   dateParts(date);
   const context: CollectorContext = { date, now: options.now ?? new Date(), fetchImpl: options.fetchImpl ?? fetch };
@@ -1291,7 +1304,7 @@ export async function collectAvailability(date: string, options: { now?: Date; f
   const represented = new Set([...supported, ...unsupported].map(item => item.trackId));
   const researchedButUnsupported = tracks
     .filter(track => !represented.has(track.id))
-    .map(track => track.individualUse.status === 'unavailable'
+    .map(track => collectReviewedClosure(track.id, date, context.now) ?? (track.individualUse.status === 'unavailable'
       ? makeRecord({
         trackId: track.id,
         date,
@@ -1314,7 +1327,7 @@ export async function collectAvailability(date: string, options: { now?: Date; f
         collector: 'official-source-manual-confirmation',
         confidence: 'low',
         warnings: ['Facility identity is verified; date-specific availability is not automated yet.'],
-      }));
+      })));
   return [...supported, ...unsupported, ...researchedButUnsupported].sort((a, b) => a.trackId.localeCompare(b.trackId));
 }
 

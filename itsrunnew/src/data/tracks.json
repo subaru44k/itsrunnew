@@ -982,17 +982,17 @@
       "jaafClass": "4L"
     },
     "individualUse": {
-      "status": "unknown",
-      "feeYen": null,
+      "status": "available",
+      "feeYen": 180,
       "feeUnit": null,
-      "openingHours": "貸切利用がない時間",
+      "openingHours": "貸切利用がない時間（6〜8月 9:00〜18:00、3〜5・9・10月 9:00〜17:00、11〜2月 9:00〜16:00）",
       "spikesAllowed": null,
       "note": "個人利用時は器具貸出なし"
     },
     "urls": {
-      "official": "https://www.city.itabashi.tokyo.jp/bunka/1005245/okugai/1005266.html",
-      "individualUse": "https://www.city.itabashi.tokyo.jp/bunka/1005245/okugai/1005266.html",
-      "schedule": "https://www.shisetsu-tds.jp/tokyo-itabashi-shingashi-rikujou/"
+      "official": "https://www.shisetsu-tds.jp/tokyo-itabashi-shingashi-rikujou/",
+      "individualUse": "https://www.shisetsu-tds.jp/tokyo-itabashi-shingashi-rikujou/fee/",
+      "schedule": "https://www.shisetsu-tds.jp/tokyo-itabashi-shingashi-rikujou/fee/"
     },
     "externalIds": {
       "jaaf": "134189",
@@ -1000,9 +1000,9 @@
     },
     "sources": [
       {
-        "url": "https://www.city.itabashi.tokyo.jp/bunka/1005245/okugai/1005266.html",
+        "url": "https://www.shisetsu-tds.jp/tokyo-itabashi-shingashi-rikujou/fee/",
         "type": "official",
-        "verifiedAt": "2026-11-08"
+        "verifiedAt": "2026-12-14"
       },
       {
         "url": "https://www.jaaf.or.jp/pdf/about/rule/2025/38.pdf",
@@ -1040,9 +1040,9 @@
       "note": "個人利用時は占有・団体利用不可"
     },
     "urls": {
-      "official": "https://www.city.itabashi.tokyo.jp/bunka/1005245/okugai/1005266.html",
-      "individualUse": "https://www.city.itabashi.tokyo.jp/bunka/1005245/okugai/1005266.html",
-      "schedule": "https://www.city.itabashi.tokyo.jp/bunka/1005245/okugai/1005266.html"
+      "official": "https://www.shisetsu-tds.jp/tokyo-itabashi-arakawatodabashi-rikujou/",
+      "individualUse": "https://www.shisetsu-tds.jp/tokyo-itabashi-arakawatodabashi-rikujou/fee/",
+      "schedule": "https://www.shisetsu-tds.jp/tokyo-itabashi-arakawatodabashi-rikujou/"
     },
     "externalIds": {
       "jaaf": null,
@@ -1052,9 +1052,14 @@
     },
     "sources": [
       {
-        "url": "https://www.city.itabashi.tokyo.jp/bunka/1005245/okugai/1005266.html",
+        "url": "https://www.shisetsu-tds.jp/tokyo-itabashi-arakawatodabashi-rikujou/",
         "type": "official",
-        "verifiedAt": "2026-11-08"
+        "verifiedAt": "2026-12-14"
+      },
+      {
+        "url": "https://www.shisetsu-tds.jp/tokyo-itabashi-arakawatodabashi-rikujou/news/%e8%8d%92%e5%b7%9d%e6%88%b8%e7%94%b0%e6%a9%8b%e9%99%b8%e4%b8%8a%e7%ab%b6%e6%8a%80%e5%a0%b4%e3%80%80%e4%bc%91%e5%a0%b4%e3%81%ae%e3%81%8a%e7%9f%a5%e3%82%89%e3%81%9b/",
+        "type": "official",
+        "verifiedAt": "2026-12-14"
       }
     ]
   },

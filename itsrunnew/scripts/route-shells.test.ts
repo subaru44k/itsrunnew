@@ -81,6 +81,7 @@ describe('fixed route shells', () => {
           for (const paragraph of entry[locale].paragraphs) expect(html).toContain(escapeHtml(paragraph));
           for (const link of entry[locale].links) expect(html).toContain(escapeHtml(link.url));
           const copy = entry[locale];
+          if ('summary' in copy) expect(html).toContain(escapeHtml(copy.summary));
           if ('title' in copy) expect(html).toContain(`<title>${escapeHtml(copy.title)}</title>`);
           if ('description' in copy) expect(html).toContain(escapeHtml(copy.description));
         }

@@ -14,13 +14,13 @@
       <div class="detail-primary">
         <section :class="['decision-card', { 'oda-closure': odaClosure, 'today-use': selectedDate === today }]" :aria-busy="selectedLoading" aria-live="polite">
           <p class="decision-date"><span v-if="selectedDate === today">{{ isEnglish ? 'Today' : '本日' }} · </span><time :datetime="selectedDate">{{ selectedDateLabel }}</time></p>
-          <span v-if="!selectedLoading" :class="['decision-status', availabilityClass]"><v-icon :icon="statusIcon" size="16" aria-hidden="true" />{{ odaClosure ? (isEnglish ? 'Closed' : '休場') : statusLabel }}</span>
+          <span v-if="!selectedLoading" :class="['decision-status', availabilityClass]"><v-icon :icon="statusIcon" size="16" aria-hidden="true" />{{ odaClosure || plannedClosure ? (isEnglish ? 'Closed' : '休場') : statusLabel }}</span>
           <div>
             <h2>{{ decisionTitle }}</h2>
             <p v-if="decisionNote">{{ decisionNote }}</p>
           </div>
           <div v-if="!selectedLoading" class="decision-actions">
-            <v-btn v-if="odaClosure" variant="flat" :href="track.urls.schedule ?? track.urls.official" target="_blank" rel="noopener" @click="trackDetailEvent('official_site_click', { source: 'closure_notice' })">
+            <v-btn v-if="odaClosure || plannedClosure" variant="flat" :href="plannedClosure?.url ?? track.urls.schedule ?? track.urls.official" target="_blank" rel="noopener" @click="trackDetailEvent('official_site_click', { source: 'closure_notice' })">
               {{ isEnglish ? 'Official closure notice' : '公式の休場案内' }}<LinkIcon />
             </v-btn>
             <v-btn v-else-if="hasUse && !useEnded" variant="flat" :href="directionsUrl(track)" target="_blank" rel="noopener" @click="trackDetailEvent('directions_click', { source: 'selected_date' })">
@@ -191,6 +191,7 @@ import { availabilitySourceTimestamp, compactPeriodSummary, mergedAvailablePerio
 import { availabilityActionUrl } from '../model/availability-link';
 import { availabilityManifest, availabilityManifestStatus, loadAvailabilityDate, loadAvailabilityManifest, normalizeSelectedDate } from '../model/availability-range';
 import { rankTrackAlternatives } from '../model/track-alternatives';
+import { reviewedClosureFor } from '../model/reviewed-closures';
 import { ODA_TRACK_ID, directionsUrl, distanceKm, trackById, trackDetailPath, tracks, type TrackFacility } from '../model/tracks';
 import { trackProductEvent, type ProductEventName, type ProductEventParameters } from '../services/analytics';
 
@@ -237,7 +238,7 @@ const nearbySearchPath = computed(() => trackFinderRoute({
 }, mapSectionHash));
 const availability = computed(() => track.value ? availabilityForTrack(track.value.id, selectedDate.value, clock.value, dataset.value) : null);
 const related = computed(() => !track.value ? [] : rankTrackAlternatives(tracks
-  .filter(item => item.id !== track.value?.id)
+  .filter(item => item.id !== track.value?.id && !reviewedClosureFor(item.id, selectedDate.value))
   .map(item => ({
     track: item,
     distance: distanceKm(track.value!.location, item.location),
@@ -399,11 +400,16 @@ const hasUse = computed(() => availability.value?.status === 'available' || avai
 const odaClosure = computed(() => isOda.value && availability.value?.status === 'unavailable'
   && selectedDate.value >= '2026-12-11' && selectedDate.value <= '2026-12-17'
   && availability.value.periods.some(period => period.conditions.includes('certification_renewal_construction')));
+const plannedClosure = computed(() => availability.value?.status === 'unavailable'
+  && availability.value.evidence.collector === 'reviewed-renovation-notice'
+  ? reviewedClosureFor(availability.value.trackId, selectedDate.value)
+  : null);
 const useEnded = computed(() => {
   return !!availability.value && hasUse.value && selectedDate.value === today.value && confirmedPeriodsHaveEnded(availability.value, clock.value);
 });
 const decisionTitle = computed(() => {
   if (selectedLoading.value) return isEnglish.value ? 'Checking availability…' : '利用予定を確認中';
+  if (plannedClosure.value) return plannedClosure.value.title[isEnglish.value ? 'en' : 'ja'];
   if (odaClosure.value) return isEnglish.value ? 'Closed Dec 11–17' : '12月11〜17日は休場';
   if (availability.value?.status === 'unavailable') {
     return selectedDate.value === today.value
@@ -417,8 +423,10 @@ const decisionTitle = computed(() => {
 });
 const decisionNote = computed(() => {
   if (selectedLoading.value) return '';
+  if (plannedClosure.value) return plannedClosure.value.reason[isEnglish.value ? 'en' : 'ja'];
   if (odaClosure.value) return isEnglish.value ? 'Certification inspections and repairs.' : '公認更新に伴う検査・改修のため';
   if (!hasUse.value && availability.value?.status !== 'unavailable') {
+    if (facilityGuidance.value && 'summary' in facilityGuidance.value) return facilityGuidance.value.summary;
     return availability.value?.unknownReason === 'phone_confirmation_required'
       ? (isEnglish.value ? 'Call the facility to confirm.' : '施設へ電話で確認してください。')
       : (isEnglish.value ? 'Check the official schedule before visiting.' : 'お出かけ前に公式の予定をご確認ください。');

@@ -12,6 +12,8 @@ ItsRunは、陸上トラック・ランニングコースの検索、個人利�
 
 日程・日付入力で選択すると、[TrackDetail](../itsrunnew/src/views/TrackDetail.vue) の上部カードへスクロールしてフォーカスします。利用可否・時間・条件はここに集約し、[AvailabilityEvidence](../itsrunnew/src/components/AvailabilityEvidence.vue) が選択日の情報源の種類と、1回の操作で開ける根拠・原本リンク・取得日時を表示します。Instagramは補足と明示し、投稿日と公式情報の取得日時を区別します。要確認時は確認先と理由を示し、補足は表示しません。
 
+利用根拠・要確認理由の展開と詳細内の公式・Instagramリンクのクリックは、既存の解析許可に従って別々に計測します。[GA4イベントと集計方法](ANALYTICS.md)
+
 ## データの流れ
 
 - **施設情報**は [tracks.json](../itsrunnew/src/data/tracks.json) と [running-courses.json](../itsrunnew/src/data/running-courses.json) が正本です。公開施設数は配備revisionを特定してから、そのrevisionのデータで集計します。収集根拠と採否は [施設データ](TRACK_DATA.md) と [施設追加・再確認の手順](TRACK_EXPANSION_PLAYBOOK.md) を参照してください。

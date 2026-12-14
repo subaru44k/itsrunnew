@@ -1,5 +1,5 @@
 <template>
-  <details class="date-panel">
+  <details class="date-panel" @toggle="onToggle">
     <summary>
       <span class="official-information-label">{{ label }}</span>
       <span class="toggle">{{ english ? 'View details' : '詳細を見る' }}</span>
@@ -10,8 +10,8 @@
       <p v-else-if="posts.length">{{ english ? 'We supplement the official guidance with the schedule in the linked Instagram posts.' : '公式の利用案内に加え、Instagramの投稿に掲載された予定表で開放枠を確認しています。' }}</p>
       <p v-else-if="fixed">{{ english ? 'Based on the regular public hours in the official guidance.' : '公式の利用案内にある通常の開放ルールに基づいています。' }}</p>
       <p v-else-if="schedule">{{ english ? 'Based on the official schedule for this date.' : '公式の予定表で選択日の利用状況を確認しています。' }}</p>
-      <a :href="official" target="_blank" rel="noopener">{{ linkLabel }}<LinkIcon /></a>
-      <a v-for="post in posts" :key="post.url" :href="post.url" target="_blank" rel="noopener">
+      <a :href="official" @click="trackEvidence('evidence_official_click')" target="_blank" rel="noopener">{{ linkLabel }}<LinkIcon /></a>
+      <a v-for="post in posts" :key="post.url" :href="post.url" @click="trackEvidence('evidence_instagram_click')" target="_blank" rel="noopener">
         <span>{{ english ? 'Supplementary schedule on Instagram' : '補足の予定表（Instagram）' }}
           <time :datetime="post.publishedAt">{{ english ? 'Posted ' : '' }}{{ post.publishedAt }}{{ english ? '' : ' 投稿' }}</time>
         </span><LinkIcon />
@@ -26,6 +26,7 @@
 import { computed } from 'vue';
 import type { TrackAvailability } from '../model/availability';
 import { availabilitySourceTimestamp } from '../model/facility-schedule';
+import { trackProductEvent } from '../services/analytics';
 import LinkIcon from './LinkIcon.vue';
 
 const props = defineProps<{ record: TrackAvailability; english: boolean; fallback: string }>();
@@ -38,6 +39,25 @@ const posts = computed(() => {
 });
 const fixed = computed(() => format.value === 'fixed_schedule' && props.record.status !== 'unavailable');
 const schedule = computed(() => ['pdf', 'calendar_html', 'calendar_ics', 'calendar_json'].includes(format.value));
+function onToggle(event: Event) {
+  const panel = event.currentTarget as HTMLDetailsElement;
+  if (panel.open && panel.isConnected) {
+    trackEvidence(unknown.value ? 'availability_confirmation_open' : 'availability_evidence_open');
+  }
+}
+
+function trackEvidence(name: 'availability_evidence_open' | 'availability_confirmation_open' | 'evidence_official_click' | 'evidence_instagram_click') {
+  const source = unknown.value ? 'confirmation' : posts.value.length ? 'official_with_instagram'
+    : fixed.value ? 'official_rules' : schedule.value ? 'official_schedule' : 'official_guidance';
+  trackProductEvent(name, {
+    track_id: props.record.trackId,
+    selected_date: props.record.date,
+    availability_status: props.record.status,
+    locale: props.english ? 'en' : 'ja',
+    source,
+  });
+}
+
 const label = computed(() => {
   if (unknown.value) return copy('要確認の理由・確認先', 'Why confirmation is needed');
   if (posts.value.length) return copy('公式情報・Instagram参照', 'Official guidance + Instagram');

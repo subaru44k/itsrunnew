@@ -40,11 +40,21 @@ CloudFrontが接続元IPから国を推定し、同一オリジンの `GET /priv
 | `show_unavailable_change` | 利用不可表示switchを変更 | `enabled`, `selected_date`, `locale` |
 | `prefecture_toggle` | 地点指定前の施設一覧で都道府県グループを開閉 | `prefecture`, `expanded`, `selected_date`, `locale` |
 | `no_results` | 選択条件の候補が0件 | `include_unavailable`, `selected_date`, `locale` |
+| `availability_evidence_open` | 判定済み日の利用根拠を展開 | `track_id`, `selected_date`, `availability_status`, `locale`, `source` |
+| `availability_confirmation_open` | 要確認日の理由・確認先を展開 | 同上 |
+| `evidence_official_click` | 詳細内の公式資料・公式確認先をクリック | 同上 |
+| `evidence_instagram_click` | 詳細内の補足投稿をクリック | 同上 |
 | `availability_source_click` | 公式予定を開く | `track_id`, `selected_date`, `availability_status`, `locale` |
 | `official_site_click` | 施設公式サイトを開く | `track_id`, `selected_date`, `availability_status`, `locale` |
 | `directions_click` | Google Maps経路を開く | `track_id`, `selected_date`, `availability_status`, `locale` |
 
 event名とparameter名はsnake_caseで固定し、意味を変える場合は既存名を流用せず、この表・実装・testを同時に更新します。`services/analytics.ts`はlocation/search由来のprivate parameter名を送信直前にも除外します。
+
+## 利用根拠の参照状況
+
+GA4でページパスを `/tracks/yoyogi-park-athletic-track` に絞り、イベント名ごとのイベント数とユーザー数を確認します。詳細を開くたびに1回、閉じる操作・初期表示・日付変更だけでは0回です。要確認日の展開は別集計です。クリックはリンク操作を示し、外部ページの閲覧完了は確認しません。自動計測の `click` は合算しません。
+
+`source` は開いたパネルの根拠種別です。公式ルール `official_rules`、予定表 `official_schedule`、その他の公式案内 `official_guidance`、投稿併用 `official_with_instagram`、要確認 `confirmation` を区別します。補足投稿の参照割合を見るときは `official_with_instagram` に限定し、展開したユーザーのうち投稿をクリックしたユーザーの割合を見ます。繰り返し操作があるためイベント数の単純比はユーザー割合になりません。独自イベントには資料URL・投稿ID・本文を含めません。
 
 ## GA4 administration
 

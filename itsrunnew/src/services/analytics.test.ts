@@ -11,6 +11,14 @@ describe('product analytics contract', () => {
     for (const name of productEventNames) expect(name).toMatch(/^[a-z][a-z0-9_]{0,39}$/);
   });
 
+  it('keeps evidence and confirmation actions separately countable', () => {
+    const evidence = readFileSync(new URL('../components/AvailabilityEvidence.vue', import.meta.url), 'utf8');
+    for (const name of ['availability_evidence_open', 'availability_confirmation_open', 'evidence_official_click', 'evidence_instagram_click']) {
+      expect(productEventNames).toContain(name);
+      expect(evidence).toContain(`'${name}'`);
+    }
+  });
+
   it('never sends precise locations or free-form search text', () => {
     expect(safeProductEventParameters({
       track_id: 'oda-field', selected_date: '2026-08-25', locale: 'ja',

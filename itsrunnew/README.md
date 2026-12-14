@@ -148,7 +148,7 @@ Availabilityの原資料変更対応は `scripts/availability/recovery-20261026.
 
 維新補助は公開後にAI回答の揺れが判明したため、`reviewed-ishin.ts` の確認済み2026年10・11月の有限判定へ切り替えました。明示開放17日・明示休場2日・11/26〜28修繕条件を全原本のURL/hash一致時だけ採用し、空欄・大会時間しかない日はunknownです。芝生部分の制限だけでトラックを一部利用扱いにせず、11/26の直線レーン制限は保持します。未知資料をAI/cacheへ戻さず、月またぎでも必要月と全共通条件を照合し、12月へ外挿しません。原本4画像・metadata fixtureと `reviewed-ishin.test.ts` で判定・guard・API非呼出を検証します。
 
-GA4の送信リクエスト生成確認は `node scripts/analytics-smoke.mjs`（既定 `https://itsrun.info`）。実際のgtag.jsを読み、collectを送信前に遮断して日本の初回・海外の同意・遷移・再訪・拒否を確認します。日本の実際のCloudFront判定は `ITSRUN_USE_LIVE_REGION=true`、ローカルのproduction buildは `ITSRUN_ASSET_URL=http://127.0.0.1:4173` で検証できます。Previewは `ITSRUN_BASE_URL=https://... ITSRUN_EXPECT_ANALYTICS=false node scripts/analytics-smoke.mjs`。GA4取り込みの検証ではありません。Chrome指定は既存smokeと同じ`CHROME_PATH`です。
+GA4の送信リクエスト生成確認は `node scripts/analytics-smoke.mjs`（既定 `https://itsrun.info`）。実際のgtag.jsを読み、collectを送信前に遮断して日本の初回・海外の同意・遷移・再訪・拒否、利用根拠と要確認理由の展開、公式資料と補足投稿のクリックを確認します。日本の実際のCloudFront判定は `ITSRUN_USE_LIVE_REGION=true`、ローカルのproduction buildは `ITSRUN_ASSET_URL=http://127.0.0.1:4173` で検証できます。Previewは `ITSRUN_BASE_URL=https://... ITSRUN_EXPECT_ANALYTICS=false node scripts/analytics-smoke.mjs`。GA4取り込みの検証ではありません。Chrome指定は既存smokeと同じ`CHROME_PATH`です。
 
 `test:smoke`と`test:pace`はPC・スマホを別プロセスで2並列実行します。各workerの検証項目は維持し、両方の完了を待って失敗を集約します。低リソース環境や速度比較には`ITSRUN_BROWSER_WORKERS=1 npm run test:smoke`（または`test:pace`）で直列実行できます。dailyと配備前後のsmokeにも適用されます。
 

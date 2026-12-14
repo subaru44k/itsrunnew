@@ -2,7 +2,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { hasGeneralOpening, trackScheduleHeading, trackSearchMetadata } from '../src/model/track-search-copy.ts';
 
+import { reviewedClosureFor } from '../src/model/reviewed-closures.ts';
+
 const root = process.cwd();
+const generationDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).format();
 const tracks = JSON.parse(await readFile(resolve(root, 'src/data/tracks.json'), 'utf8'));
 const courses = JSON.parse(await readFile(resolve(root, 'src/data/running-courses.json'), 'utf8'));
 const legacyFacilityGuides = JSON.parse(await readFile(resolve(root, 'src/data/legacy-facility-guides.json'), 'utf8'));
@@ -52,7 +55,7 @@ function staticLegacyGuide(track, locale) {
 function staticTrackDetailContent(track, locale) {
   const prefix = locale === 'en' ? '/en' : '';
   const nearby = tracks
-    .filter(candidate => candidate.id !== track.id)
+    .filter(candidate => candidate.id !== track.id && !reviewedClosureFor(candidate.id, generationDate))
     .map(candidate => ({ track: candidate, distance: distanceKm(track.location, candidate.location) }))
     .sort((left, right) => left.distance - right.distance || left.track.id.localeCompare(right.track.id))
     .slice(0, 5);
@@ -62,7 +65,7 @@ function staticTrackDetailContent(track, locale) {
     ? 'Confirmed individual-use dates and periods are shown when available. If future dates cannot be confirmed, check the official schedule or contact the facility before visiting. Unconfirmed does not mean unavailable.'
     : '確認できた個人利用予定・時間帯を掲載します。今後の利用可否を確認できない場合は、訪問前に公式の予定や施設の問い合わせ先で確認してください。要確認は利用不可という意味ではありません。';
   const guidance = facilityGuidance[track.id]?.[locale];
-  const guidanceContent = guidance ? `<section data-facility-guidance><h2>${locale === 'en' ? 'Before you visit' : '利用前の確認事項'}</h2>${guidance.paragraphs.map(text => `<p>${escapeHtml(text)}</p>`).join('')}<ul>${guidance.links.map(link => `<li><a href="${escapeHtml(link.url)}">${escapeHtml(link.label)}</a></li>`).join('')}</ul><p>${locale === 'en' ? 'Guidance checked' : '案内の確認日'}: ${facilityGuidance[track.id].verifiedAt}</p></section>` : '';
+  const guidanceContent = guidance ? `<section data-facility-guidance><h2>${locale === 'en' ? 'Before you visit' : '利用前の確認事項'}</h2>${[guidance.summary, ...guidance.paragraphs].filter(Boolean).map(text => `<p>${escapeHtml(text)}</p>`).join('')}<ul>${guidance.links.map(link => `<li><a href="${escapeHtml(link.url)}">${escapeHtml(link.label)}</a></li>`).join('')}</ul><p>${locale === 'en' ? 'Guidance checked' : '案内の確認日'}: ${facilityGuidance[track.id].verifiedAt}</p></section>` : '';
   const useUrl = (isOda && track.urls.individualUse) || track.urls.schedule || track.urls.individualUse || track.urls.official;
   const useContent = `<section><h2>${useHeading}</h2><p>${useAnswer}</p>${track.individualUse.note ? `<p>${escapeHtml(track.individualUse.note)}</p>` : ''}<a href="${escapeHtml(useUrl)}">${locale === 'en' ? 'Official schedule / contact information' : '公式の利用予定・問い合わせ先を確認'}</a></section>`;
   const nearbyLinks = nearby.map(item => `<li><a data-static-nearby-track href="${prefix}/tracks/${escapeHtml(item.track.id)}">${escapeHtml(item.track.name[locale])}</a> <span>${item.distance.toFixed(1)} km</span></li>`).join('');
@@ -119,7 +122,7 @@ function staticCourseContent(course, locale) {
     ...(course.crossings ? [[locale === 'en' ? 'Crossings' : '横断箇所', course.crossings[locale]]] : []),
     ...(course.hours ? [[locale === 'en' ? 'Usual park hours' : '通常開園時間', course.hours[locale]]] : []),
   ];
-  const nearbyTracks = tracks.map(track => ({ track, distance: distanceKm(course.location, track.location) })).sort((a, b) => a.distance - b.distance || a.track.id.localeCompare(b.track.id)).slice(0, 3);
+  const nearbyTracks = tracks.filter(track => !reviewedClosureFor(track.id, generationDate)).map(track => ({ track, distance: distanceKm(course.location, track.location) })).sort((a, b) => a.distance - b.distance || a.track.id.localeCompare(b.track.id)).slice(0, 3);
   return `<div id="app"><main data-static-course-detail><nav><a href="${prefix}/">${locale === 'en' ? 'Find a training place' : '練習場所を探す'}</a></nav><p>${locale === 'en' ? 'Running course' : 'ランニングコース'}</p><h1>${escapeHtml(course.name[locale])}</h1><p>${escapeHtml(course.location.address)}</p><dl>${facts.map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl><ul>${course.rules.map(rule => `<li>${escapeHtml(rule[locale])}</li>`).join('')}</ul><p>${locale === 'en' ? 'These are usual conditions. Check official notices for event or construction restrictions before visiting.' : '通常の利用条件です。工事・行事による当日の規制は公式のお知らせで確認してください。'}</p><p><a href="${escapeHtml(course.urls.map)}">${locale === 'en' ? 'Official course map' : '公式のコース図'}</a> · <a href="${escapeHtml(course.urls.official)}">${locale === 'en' ? 'Official information' : '公式のお知らせ・利用案内'}</a></p><h2>${locale === 'en' ? 'Nearby tracks' : '近くの陸上トラック'}</h2><ul>${nearbyTracks.map(({ track }) => `<li><a href="${prefix}/tracks/${track.id}">${escapeHtml(track.name[locale])}</a></li>`).join('')}</ul>${staticNearbyCourses(course, locale)}<h2>${locale === 'en' ? 'Sources and checked dates' : '出典・確認日'}</h2><ul>${course.sources.map(source => `<li><a href="${escapeHtml(source.url)}">${escapeHtml(source.label[locale])}</a> ${source.verifiedAt}</li>`).join('')}</ul></main></div>`;
 }
 

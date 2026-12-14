@@ -56,6 +56,8 @@ import CourseFacts from '../components/CourseFacts.vue';
 import CourseStatus from '../components/CourseStatus.vue';
 import NearbyCourses from '../components/NearbyCourses.vue';
 import { courseById, courseDistance, placePath } from '../model/running-courses';
+import { localDateKey } from '../model/availability';
+import { reviewedClosureFor } from '../model/reviewed-closures';
 import { directionsUrl, distanceKm, tracks } from '../model/tracks';
 import { trackProductEvent } from '../services/analytics';
 const route = useRoute();
@@ -66,7 +68,7 @@ const selectedDate = computed(() => typeof route.query.date === 'string' ? route
 const course = computed(() => courseById(route.params.courseId));
 const searchPath = computed(() => ({ path: english.value ? '/en/' : '/', query: { date: route.query.date, kind: 'course', lat: route.query.lat, lng: route.query.lng } }));
 const mapPath = computed(() => ({ path: english.value ? '/en/' : '/', query: { date: route.query.date, track: course.value?.id, lat: course.value?.location.latitude.toFixed(5), lng: course.value?.location.longitude.toFixed(5) }, hash: '#track-map-section' }));
-const nearbyTracks = computed(() => !course.value ? [] : tracks.map(track => ({ track, distance: distanceKm(course.value!.location, track.location) })).sort((a, b) => a.distance - b.distance || a.track.id.localeCompare(b.track.id)).slice(0, 3));
+const nearbyTracks = computed(() => !course.value ? [] : tracks.filter(track => !reviewedClosureFor(track.id, selectedDate.value ?? localDateKey())).map(track => ({ track, distance: distanceKm(course.value!.location, track.location) })).sort((a, b) => a.distance - b.distance || a.track.id.localeCompare(b.track.id)).slice(0, 3));
 watch(() => course.value?.id, id => { if (id) trackProductEvent('facility_detail_view', { course_id: id, place_kind: 'course', locale: language.value }); }, { immediate: true });
 function outbound(name: 'official_site_click' | 'directions_click', source: string) { trackProductEvent(name, { course_id: course.value?.id, place_kind: 'course', source, locale: language.value }); }
 </script>

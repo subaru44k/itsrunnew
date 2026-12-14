@@ -1,4 +1,58 @@
 {
+  "shingashi-athletic-track": {
+    "verifiedAt": "2026-12-14",
+    "ja": {
+      "summary": "貸切利用がない時間は個人利用できます。予約状況は施設にご確認ください。",
+      "paragraphs": [
+        "個人利用は券売機でチケットを購入してください。大人180円、小人70円。",
+        "通常の開場時間は6〜8月が9:00〜18:00、3〜5・9・10月が9:00〜17:00、11〜2月が9:00〜16:00です。"
+      ],
+      "links": [
+        {
+          "label": "公式の利用案内・料金",
+          "url": "https://www.shisetsu-tds.jp/tokyo-itabashi-shingashi-rikujou/fee/"
+        }
+      ]
+    },
+    "en": {
+      "summary": "Individual use is allowed when there is no exclusive booking. Ask the facility about your date.",
+      "paragraphs": [
+        "Buy a ticket from the machine: ¥180 for adults and ¥70 for children.",
+        "Usual hours are 09:00–18:00 in June–August, 09:00–17:00 in March–May and September–October, and 09:00–16:00 in November–February."
+      ],
+      "links": [
+        {
+          "label": "Official rules and fees",
+          "url": "https://www.shisetsu-tds.jp/tokyo-itabashi-shingashi-rikujou/fee/"
+        }
+      ]
+    }
+  },
+  "arakawa-todabashi-athletic-track": {
+    "verifiedAt": "2026-12-14",
+    "ja": {
+      "paragraphs": [
+        "公式告知の改修休場期間は2026年10月1日〜2027年7月31日（予定）です。工事後の開場日は公式情報をご確認ください。"
+      ],
+      "links": [
+        {
+          "label": "公式の休場案内",
+          "url": "https://www.shisetsu-tds.jp/tokyo-itabashi-arakawatodabashi-rikujou/news/%e8%8d%92%e5%b7%9d%e6%88%b8%e7%94%b0%e6%a9%8b%e9%99%b8%e4%b8%8a%e7%ab%b6%e6%8a%80%e5%a0%b4%e3%80%80%e4%bc%91%e5%a0%b4%e3%81%ae%e3%81%8a%e7%9f%a5%e3%82%89%e3%81%9b/"
+        }
+      ]
+    },
+    "en": {
+      "paragraphs": [
+        "The official notice lists October 1, 2026 through July 31, 2027 as the planned renovation closure. Check the official site for reopening updates."
+      ],
+      "links": [
+        {
+          "label": "Official closure notice",
+          "url": "https://www.shisetsu-tds.jp/tokyo-itabashi-arakawatodabashi-rikujou/news/%e8%8d%92%e5%b7%9d%e6%88%b8%e7%94%b0%e6%a9%8b%e9%99%b8%e4%b8%8a%e7%ab%b6%e6%8a%80%e5%a0%b4%e3%80%80%e4%bc%91%e5%a0%b4%e3%81%ae%e3%81%8a%e7%9f%a5%e3%82%89%e3%81%9b/"
+        }
+      ]
+    }
+  },
   "okudo-sports-center-track": {
     "verifiedAt": "2026-11-02",
     "ja": {

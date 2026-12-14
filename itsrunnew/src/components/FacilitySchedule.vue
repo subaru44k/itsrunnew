@@ -8,17 +8,17 @@
     <template v-if="summary.known.length">
       <p class="next-use" v-if="summary.next && !loading">
         <strong>{{ english ? 'Next confirmed use' : '次に使える日' }}</strong>
-        <button type="button" @click="$emit('select', summary.next.date)">{{ dateLabel(summary.next.date) }} · {{ timeSummary(summary.next) }}</button>
+        <button type="button" @click="$emit('select', summary.next.date)">{{ dateLabel(summary.next.date) }} · {{ scheduleTimes(summary.next, english).join(' / ') }}</button>
       </p>
       <p v-else-if="!loading">{{ english ? 'No upcoming usable period is confirmed within this range.' : 'この範囲では、今後利用できる枠を確認できていません。' }}</p>
-      <h3 v-if="visibleRecords.length">{{ english ? 'Upcoming dates' : '今後の予定' }}</h3>
+      <h3 v-if="visibleRecords.length && !openingHeading">{{ english ? 'Upcoming dates' : '今後の予定' }}</h3>
 
       <ul v-if="visibleRecords.length" class="schedule-list">
         <li v-for="record in visibleRecords" :key="record.date">
           <button type="button" :aria-pressed="detailOpen && selectedDate === record.date" aria-controls="selected-day-details" @click="$emit('select', record.date)">
             <strong>{{ dateLabel(record.date) }}</strong>
             <span :class="`schedule-status schedule-status--${record.status}`">{{ label(record) }}</span>
-            <span v-if="record.status !== 'unavailable'" class="schedule-time">{{ timeSummary(record) }}</span>
+            <span v-if="record.status !== 'unavailable'" class="schedule-time"><span v-for="(time, index) in scheduleTimes(record, english)" :key="index">{{ time }}</span></span>
           </button>
         </li>
       </ul>
@@ -41,9 +41,9 @@
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import { availabilityForTrack, localDateKey, type TrackAvailability } from '../model/availability';
 import { availabilityManifest, availabilityManifestStatus, loadAvailabilityDate, loadAvailabilityTrack } from '../model/availability-range';
-import { availabilitySourceTimestamp, compactPeriodSummary, summarizeFacilitySchedule } from '../model/facility-schedule';
+import { availabilitySourceTimestamp, scheduleTimes, summarizeFacilitySchedule } from '../model/facility-schedule';
 import { trackScheduleHeading } from '../model/track-search-copy';
-const props = defineProps<{ trackId: string; english: boolean; generalOpening: boolean; selectedDate: string; detailOpen: boolean; selectedAvailability: TrackAvailability | null; facilityVerifiedAt: string }>();
+const props = defineProps<{ trackId: string; openingHeading?: string; english: boolean; generalOpening: boolean; selectedDate: string; detailOpen: boolean; selectedAvailability: TrackAvailability | null; facilityVerifiedAt: string }>();
 defineEmits<{ select: [date: string] }>();
 const records = ref<TrackAvailability[]>([]);
 const loading = ref(true);
@@ -62,9 +62,11 @@ const summary = computed(() => summarizeFacilitySchedule(currentRecords.value, d
 const defaultDays = 4;
 const upcomingRecords = computed(() => summary.value.known.filter(record => record.date > today.value));
 const visibleRecords = computed(() => upcomingRecords.value.slice(0, expanded.value ? undefined : defaultDays));
-const scheduleHeading = computed(() => trackScheduleHeading(
-  props.english, props.generalOpening, !loading.value && !summary.value.known.length ? 'confirmation' : 'schedule',
-));
+const scheduleHeading = computed(() => {
+  const mode = !loading.value && !summary.value.known.length ? 'confirmation' : 'schedule';
+  if (mode === 'schedule' && props.openingHeading) return props.openingHeading;
+  return trackScheduleHeading(props.english, props.generalOpening, mode);
+});
 let sequence = 0;
 let loadedKey = '';
 const readyWaiters = new Set<() => void>();
@@ -140,7 +142,6 @@ watch([() => props.trackId, () => availabilityManifest.generatedAt, () => availa
   finishLoading();
 }, { immediate: true });
 function dateLabel(date: string) { return new Intl.DateTimeFormat(props.english ? 'en-US' : 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'short', day: 'numeric', weekday: 'short' }).format(new Date(`${date}T12:00:00+09:00`)); }
-function timeSummary(record: TrackAvailability) { return compactPeriodSummary(record, props.english); }
 function label(record: TrackAvailability) { return ({ available: ['利用可能', 'Available'], partially_available: ['一部利用可', 'Partial'], unavailable: ['利用不可', 'Unavailable'], unknown: ['要確認', 'Confirm'] })[record.status][props.english ? 1 : 0]; }
 const representative = computed(() => currentRecords.value.find(record => record.unknownReason === 'phone_confirmation_required') ?? currentRecords.value[0] ?? props.selectedAvailability);
 const confirmationText = computed(() => {
@@ -169,7 +170,7 @@ p { margin: 8px 0 12px; }
 .schedule-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; padding: 0; margin: 8px 0; list-style: none; }
 .schedule-list button { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; width: 100%; min-height: 44px; padding: 7px 9px; color: var(--run-ink); text-align: left; background: white; border: 1px solid var(--run-line); border-radius: 8px; font-size: 13px; }
 .schedule-list button strong { font-weight: 600; }
-.schedule-time { margin-inline-start: auto; color: var(--run-muted); font-size: 12px; }
+.schedule-time { display: grid; margin-inline-start: auto; color: var(--run-ink); font-variant-numeric: tabular-nums; line-height: 1.55; white-space: nowrap; }
 .schedule-list button[aria-pressed=true] { border-color: var(--run-blue); background: var(--run-bg); }
 @media (min-width: 700px) {
   .schedule-list { grid-template-columns: repeat(2,minmax(0,1fr)); }

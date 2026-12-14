@@ -1,12 +1,15 @@
 import type { TrackAvailability } from './availability';
 
+const timeFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export function tokyoTime(now: Date) { return timeFormatter.format(now); }
+
 // Unknown days are gaps, never closures or usable schedule entries.
 export function summarizeFacilitySchedule(records: TrackAvailability[], dates: string[], today: string, now = new Date()) {
   const relevant = records.filter(record => dates.includes(record.date) && record.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date));
   const known = relevant.filter(record => record.status !== 'unknown');
   const gaps = dates.filter(date => date >= today && !known.some(record => record.date === date));
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+  const time = tokyoTime(now);
   const nextRecord = known.find(record => ['available', 'partially_available'].includes(record.status)
     && (record.periods.length === 0 || record.periods.some(period => period.status === 'available' && (record.date > today || !period.to || period.to > time))));
   const next = nextRecord ? {
@@ -40,11 +43,13 @@ export function mergedAvailablePeriods(record: TrackAvailability) {
   return periods;
 }
 
-export function compactPeriodSummary(record: TrackAvailability, english: boolean) {
-  const periods = mergedAvailablePeriods(record);
-  if (periods.length > 1) return english ? `${periods.length} time slots` : `${periods.length}枠`;
-  const period = periods[0];
+export function periodTime(period: TrackAvailability['periods'][number] | undefined, english: boolean) {
   return period?.from && period.to ? `${period.from}–${period.to}` : english ? 'Confirm times' : '時間は要確認';
+}
+
+export function scheduleTimes(record: TrackAvailability, english: boolean) {
+  const periods = mergedAvailablePeriods(record);
+  return periods.length ? periods.map(period => periodTime(period, english)) : [periodTime(undefined, english)];
 }
 
 // Keep collector diagnostics in the dataset, but exclude them from visitor guidance.
@@ -80,7 +85,7 @@ export function visitorConditions(conditions: string[], english: boolean) {
 
 export function confirmedPeriodsHaveEnded(record: TrackAvailability, now: Date) {
   const periods = mergedAvailablePeriods(record);
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+  const time = tokyoTime(now);
   return periods.length > 0 && periods.every(period => period.to && period.to <= time);
 }
 

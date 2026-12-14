@@ -33,7 +33,7 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
       if (scenario === 'complete' && day === 1) status = 'unavailable';
       return {
         trackId: track.id, date, timezone: 'Asia/Tokyo', status, unknownReason: reason,
-        periods: status === 'available' ? Array.from({ length: 14 }, (_, hour) => ({ from: `${String(hour + 9).padStart(2, '0')}:00`, to: `${String(hour + 10).padStart(2, '0')}:00`, status: 'available', scope: 'lane_subset', eligibility: 'local_resident_worker_student', conditions: ['official_general_opening', 'Test condition'] })) : [],
+        periods: status === 'available' ? Array.from({ length: 14 }, (_, hour) => ({ from: `${String(hour + 9).padStart(2, '0')}:00`, to: `${String(hour + 10).padStart(2, '0')}:00`, status: 'available', scope: 'lane_subset', eligibility: 'local_resident_worker_student', conditions: ['official_general_opening', 'Test condition'] })).filter((_, hour) => day !== 0 && day !== 3 || ![3, 8, 12, 13].includes(hour)) : [],
         source: { url: track.urls.official, landingPageUrl: null, type: 'official', publicationFormat: 'html', publishedAt: null, documentId: null },
         freshness: { fetchedAt: scenario === 'phone' ? null : generatedAt, parsedAt: generatedAt, checkedAt: generatedAt, validForDate: date, expiresAt: `${date}T23:59:59+09:00` },
         evidence: { collector: scenario === 'phone' ? 'manual-confirmation' : 'TEST-ONLY', parserVersion: '1', sourceHash: null, confidence: 'high' }, warnings: ['空欄時間はunknown', '公式の日付指定一般開放表', '受付は終了30分前まで'],
@@ -58,6 +58,12 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
       if (await page.locator('.availability-result').count()) throw new Error('Date details are duplicated in the initial view');
       await page.waitForFunction(expected => document.querySelector('.related-section').open === expected, !['complete', 'partial'].includes(state));
       if (state === 'complete') {
+        for (const container of [page.locator('.decision-slots'), rows.nth(2).locator('.schedule-time')]) {
+          const hours = await container.innerText();
+          for (const time of ['09:00–12:00', '13:00–17:00', '18:00–21:00']) {
+            if (!hours.includes(time)) throw new Error(`Missing visible time ${time}: ${hours}`);
+          }
+        }
         const listHeight = await page.locator('.schedule-list').evaluate(element => element.getBoundingClientRect().height);
         if (listHeight > (page.viewportSize().width <= 600 ? 510 : 350)) throw new Error(`Schedule is too tall: ${listHeight}px`);
         if ((await page.locator('.schedule-list').innerText()).includes('Test condition')) throw new Error('Detailed conditions leaked into decision cards');

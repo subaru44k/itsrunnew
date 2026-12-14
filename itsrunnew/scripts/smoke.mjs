@@ -294,7 +294,7 @@ try {
     }
 
     await page.goto(`${baseUrl}/tracks/${odaTrack.id}?date=${today}`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name: '織田フィールド（代々木公園陸上競技場）', exact: true }).waitFor();
+    await page.getByRole('heading', { name: '織田フィールドの一般開放日・個人利用時間', exact: true }).waitFor();
     await page.getByRole('heading', { name: odaStatus === 'unavailable' ? 'この日の代替候補' : odaStatus === 'unknown' ? '利用可否が不明な日の近隣候補' : '近隣施設を比較する', exact: true }).waitFor();
     if (await page.locator('.related-section .alternative-link').count() !== 5) throw new Error('Oda Field did not use the shared five-item ranked alternatives');
     await page.getByText('平常時の使用感（工事前）', { exact: true }).waitFor();

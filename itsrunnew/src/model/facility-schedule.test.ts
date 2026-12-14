@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { availabilityForTrack, unknownAvailability, type TrackAvailability, type AvailabilityDataset } from './availability';
-import { todayUseSummary, scheduleWarnings, availabilitySourceTimestamp, compactPeriodSummary, mergedAvailablePeriods, visitorConditions, summarizeFacilitySchedule } from './facility-schedule';
+import { todayUseSummary, scheduleWarnings, availabilitySourceTimestamp, scheduleTimes, mergedAvailablePeriods, visitorConditions, summarizeFacilitySchedule } from './facility-schedule';
 const dates = ['2026-10-13', '2026-10-14', '2026-10-15'];
 const now = new Date('2026-10-13T12:00:00+09:00');
 function record(date: string, status: TrackAvailability['status'], to = '17:00'): TrackAvailability {
@@ -79,15 +79,15 @@ describe('compact facility decisions', () => {
   it('merges adjacent equivalent slots without changing source data', () => {
     const item = record(dates[1], 'available', '10:00');
     item.periods.push({ ...item.periods[0], from: '10:00', to: '11:00' });
-    expect(compactPeriodSummary(item, false)).toBe('09:00–11:00');
+    expect(scheduleTimes(item, false)).toEqual(['09:00–11:00']);
     expect(mergedAvailablePeriods(item)).toHaveLength(1);
     expect(item.periods[0].to).toBe('10:00');
   });
   it('does not imply that gaps or different restrictions are continuously usable', () => {
     const item = record(dates[1], 'partially_available', '10:00');
     item.periods.push({ ...item.periods[0], from: '12:00', to: '13:00' });
-    expect(compactPeriodSummary(item, false)).toBe('2枠');
-    expect(compactPeriodSummary(item, true)).toBe('2 time slots');
+    expect(scheduleTimes(item, false)).toEqual(['09:00–10:00', '12:00–13:00']);
+    expect(scheduleTimes(item, true)).toEqual(['09:00–10:00', '12:00–13:00']);
     item.periods[1].from = '10:00';
     item.periods[1].eligibility = 'local_resident_worker_student';
     expect(mergedAvailablePeriods(item)).toHaveLength(2);

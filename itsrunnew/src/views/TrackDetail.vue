@@ -12,9 +12,9 @@
 
     <div class="detail-layout">
       <div class="detail-primary">
-        <section :class="['decision-card', { 'oda-closure': odaClosure, 'today-use': selectedDate === today }]" :aria-busy="selectedLoading" aria-live="polite">
-          <p class="decision-date"><span v-if="selectedDate === today">{{ isEnglish ? 'Today' : '本日' }} · </span><time :datetime="selectedDate">{{ selectedDateLabel }}</time></p>
-          <span v-if="!selectedLoading" :class="['decision-status', availabilityClass]"><v-icon :icon="statusIcon" size="16" aria-hidden="true" />{{ odaClosure || plannedClosure ? (isEnglish ? 'Closed' : '休場') : statusLabel }}</span>
+        <section id="selected-day-details" tabindex="-1" aria-labelledby="decision-date" :class="['decision-card', { 'oda-closure': odaClosure, 'today-use': selectedDate === today }]" :aria-busy="selectedLoading" aria-live="polite">
+          <p id="decision-date" class="decision-date"><span v-if="selectedDate === today">{{ isEnglish ? 'Today' : '本日' }} · </span><time :datetime="selectedDate">{{ selectedDateLabel }}</time></p>
+          <span v-if="!selectedLoading" role="heading" aria-level="2" :class="['decision-status', availabilityClass]"><v-icon :icon="statusIcon" size="16" aria-hidden="true" />{{ odaClosure || plannedClosure ? (isEnglish ? 'Closed' : '休場') : statusLabel }}</span>
           <div>
             <h2 v-if="decisionTitle" :class="{ 'hours-heading': decisionSlots.length }">{{ decisionTitle }}</h2>
             <ul v-if="decisionSlots.length" class="decision-slots">
@@ -22,6 +22,7 @@
                 <span v-if="slot.label">{{ slot.label }}</span>
                 <strong>{{ slot.time }}</strong>
                 <span v-if="slot.ended">{{ isEnglish ? 'Ended' : '終了' }}</span>
+                <small v-if="slot.conditions">{{ slot.conditions }}</small>
               </li>
             </ul>
             <p v-if="decisionNote">{{ decisionNote }}</p>
@@ -39,31 +40,16 @@
             <a v-if="!hasUse || useEnded" href="#nearby-facilities" @click.prevent="showNearby">
               {{ isEnglish ? 'See nearby options' : '近くの候補を見る' }}
             </a>
-            <a v-else href="#selected-day-details" @click.prevent="showSelectedDetails">
-              {{ isEnglish ? 'See use conditions' : '利用条件を見る' }}
-            </a>
           </div>
+          <AvailabilityEvidence v-if="!selectedLoading && availability" :key="track.id + selectedDate"
+            :record="availability" :english="isEnglish" :fallback="availabilityUrl || track.urls.official" />
         </section>
         <section :class="['availability-panel', availabilityClass]">
-          <FacilitySchedule ref="facilitySchedule" :opening-heading="isOda ? $t('oda.schedule_heading') : undefined" :track-id="track.id" :english="isEnglish" :general-opening="hasGeneralOpening(track)" :selected-date="selectedDate" :selected-availability="availability" :facility-verified-at="latestVerifiedAt" :detail-open="detailOpen" @select="chooseDate($event, 'schedule_list')">
+          <FacilitySchedule ref="facilitySchedule" :opening-heading="isOda ? $t('oda.schedule_heading') : undefined" :track-id="track.id" :english="isEnglish" :general-opening="hasGeneralOpening(track)" :selected-date="selectedDate" :selected-availability="availability" :facility-verified-at="latestVerifiedAt" @select="chooseDate($event, 'schedule_list')">
             <template #date-picker>
               <div class="date-picker">
                 <label><span>{{ isEnglish ? 'Choose another date' : '別の日付を選ぶ' }}</span><input :value="selectedDate" type="date" :min="availabilityManifest.startDate" :max="availabilityManifest.endDate" @change="onDateInput" /></label>
               </div>
-            </template>
-            <template #default>
-              <details id="selected-day-details" class="date-panel" :open="detailOpen" @toggle="detailOpen = ($event.target as HTMLDetailsElement).open">
-                <summary>{{ detailOpen ? selectedDateLabel : (isEnglish ? 'View times and conditions' : '利用時間・条件を見る') }}</summary>
-                <div v-if="detailOpen" :class="['availability-result', availabilityClass]" aria-live="polite">
-                  <small class="official-information-label availability-source-label">{{ scheduleSupplements.length ? (isEnglish ? 'Official schedule and Instagram' : '公式予定・Instagram補足') : (isEnglish ? 'Official information' : '公式情報') }}</small>
-                  <h2><v-icon :icon="statusIcon" size="22" /> {{ statusLabel }}</h2>
-                  <p>{{ statusDescription }}</p>
-                  <ul v-if="availablePeriods.length"><li v-for="period in availablePeriods" :key="period">{{ period }}</li></ul>
-                  <p v-if="displayWarnings.length" class="availability-caution">{{ displayWarnings.join(' / ') }}</p>
-                  <p v-for="source in scheduleSupplements" :key="source.url"><a :href="source.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule (Instagram)' : '補足の利用予定（Instagram）' }}<LinkIcon /></a></p>
-                  <small>{{ freshnessLabel }}</small>
-                </div>
-              </details>
             </template>
           </FacilitySchedule>
           <section v-if="isOda" class="oda-rules">
@@ -198,12 +184,13 @@ import legacyFacilityGuides from '../data/legacy-facility-guides.json';
 import guidance from '../data/facility-guidance.json';
 import NearbyCourses from '../components/NearbyCourses.vue';
 import FieldReports from '../components/FieldReports.vue';
+import AvailabilityEvidence from '../components/AvailabilityEvidence.vue';
 import FacilitySchedule from '../components/FacilitySchedule.vue';
 import { hasGeneralOpening } from '../model/track-search-copy';
 import FacilityGoogleMap from '../components/FacilityGoogleMap.vue';
 import CanonicalLink from '../components/CanonicalLink.vue';
 import { availabilityDataset, availabilityForTrack, localDateKey, type AvailabilityDataset, type AvailabilityStatus } from '../model/availability';
-import { availabilitySourceTimestamp, periodTime, tokyoTime, mergedAvailablePeriods, visitorConditions, scheduleWarnings, confirmedPeriodsHaveEnded } from '../model/facility-schedule';
+import { periodTime, tokyoTime, mergedAvailablePeriods, visitorConditions, scheduleWarnings, confirmedPeriodsHaveEnded } from '../model/facility-schedule';
 import { availabilityActionUrl } from '../model/availability-link';
 import { availabilityManifest, availabilityManifestStatus, loadAvailabilityDate, loadAvailabilityManifest, normalizeSelectedDate } from '../model/availability-range';
 import { rankTrackAlternatives } from '../model/track-alternatives';
@@ -232,7 +219,6 @@ const facilitySchedule = ref<InstanceType<typeof FacilitySchedule> | null>(null)
 let selectionSequence = 0;
 onScopeDispose(() => { selectionSequence++; });
 watch(() => track.value?.id, () => { selectionSequence++; }, { flush: 'sync' });
-const detailOpen = ref(route.query.date != null);
 const selectedDate = ref(normalizeSelectedDate(route.query.date, today.value));
 const selectedLoading = ref(true);
 const dataset = ref<AvailabilityDataset>(availabilityDataset);
@@ -300,7 +286,6 @@ function statusLabelFor(status: AvailabilityStatus) {
 }
 async function chooseDate(date: string, source = 'native_date_input') {
   const selection = ++selectionSequence;
-  detailOpen.value = true;
   trackDetailEvent('date_select', { source, selected_date: date });
   await router.replace({ query: { ...route.query, date }, hash: '' });
   // Field reports have their own today action; keep that report in view.
@@ -317,8 +302,10 @@ async function chooseDate(date: string, source = 'native_date_input') {
   await facilitySchedule.value?.whenReady();
   await nextTick();
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-  if (selection !== selectionSequence || !detailOpen.value) return;
-  focusSection(document.getElementById('selected-day-details'));
+  if (selection !== selectionSequence) return;
+  const card = document.getElementById('selected-day-details');
+  card?.scrollIntoView({ block: 'start' });
+  card?.focus({ preventScroll: true });
 }
 
 function focusSection(section: HTMLElement | null) {
@@ -330,12 +317,6 @@ function showNearby() {
   const section = nearbyElement.value;
   if (section) section.open = true;
   focusSection(section);
-}
-
-async function showSelectedDetails() {
-  detailOpen.value = true;
-  await nextTick();
-  focusSection(document.getElementById('selected-day-details'));
 }
 
 function onDateInput(event: Event) { chooseDate((event.target as HTMLInputElement).value); }
@@ -361,22 +342,8 @@ const selectedDateLabel = computed(() => new Intl.DateTimeFormat(isEnglish.value
 const availabilityClass = computed(() => `availability--${availability.value?.status.replace('_', '-') ?? 'unknown'}`);
 const statusIcon = computed(() => statusIconFor(availability.value?.status ?? 'unknown'));
 const statusLabel = computed(() => statusLabelFor(availability.value?.status ?? 'unknown'));
-const scheduleSupplements = computed(() => {
-  if (!availability.value || availability.value.status === 'unknown') return [];
-  const { supplement, additionalSupplements } = availability.value.source;
-  return supplement ? [supplement, ...(additionalSupplements ?? [])] : [];
-});
-const statusDescription = computed(() => {
-  if (!availability.value || availability.value.status === 'unknown') return isEnglish.value ? 'The selected date cannot be confirmed online. Check the official source.' : '選択日の状況をWebだけでは確定できません。公式情報をご確認ください。';
-  if (scheduleSupplements.value.length) return isEnglish.value ? 'The periods below include information from reviewed Instagram posts. Check the official source before visiting.' : 'Instagramの投稿で確認した開放枠を含みます。利用前に公式情報をご確認ください。';
-  if (availability.value.status === 'partially_available') return isEnglish.value ? 'Only the periods below are confirmed.' : '下記の時間帯のみ利用可能と確認できています。';
-  if (availability.value.status === 'unavailable' && track.value?.individualUse.status === 'unavailable') return isEnglish.value ? 'Official facility rules do not accept individual use.' : '公式の施設規則で個人利用を受け付けていません。';
-  if (availability.value.status === 'unavailable') return isEnglish.value ? 'No individual use on the selected date.' : '選択日は個人利用できません。';
-  return isEnglish.value ? 'Official information confirms an individual-use period.' : '公式情報から個人利用枠を確認できています。';
-});
 const displayWarnings = computed(() => scheduleWarnings(availability.value, isEnglish.value));
 const mergedPeriods = computed(() => availability.value ? mergedAvailablePeriods(availability.value) : []);
-const availablePeriods = computed(() => mergedPeriods.value.map(period => [period.from && period.to ? `${period.from}〜${period.to}` : (isEnglish.value ? 'During opening hours' : '開場時間内'), period.scope === 'jogging_course_only' ? (isEnglish.value ? 'Jogging course only' : 'ジョギングコースのみ') : period.scope === 'lane_subset' ? (isEnglish.value ? 'Limited lanes' : '一部レーンのみ') : '', period.eligibility === 'local_resident_worker_student' ? (isEnglish.value ? 'Local residents, workers or students only' : '在住・在勤・在学者対象') : '', ...visitorConditions(period.conditions, isEnglish.value)].filter(Boolean).join(' / ')) ?? []);
 const relatedHeading = computed(() => availability.value?.status === 'unavailable'
   ? (isEnglish.value ? 'Nearby alternatives for this date' : 'この日の代替候補')
   : availability.value?.status === 'unknown'
@@ -387,11 +354,6 @@ const relatedDescription = computed(() => availability.value?.status === 'unavai
   : availability.value?.status === 'unknown'
     ? (isEnglish.value ? 'Options with confirmed hours appear first. Check each option’s availability.' : '近隣で利用枠を確認できる施設を優先しています。')
     : (isEnglish.value ? 'Compare availability and distance for the selected date.' : '選択日の利用状況と距離で候補を比較できます。'));
-const freshnessLabel = computed(() => {
-  const timestamp = availabilitySourceTimestamp(availability.value);
-  if (!timestamp) return '';
-  return `${isEnglish.value ? 'Source fetched / attempted (JST)' : '情報源の最終取得・取得試行（日本時間）'}: ${new Intl.DateTimeFormat(isEnglish.value ? 'en-US' : 'ja-JP', { timeZone: 'Asia/Tokyo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp))}`;
-});
 const surfaceLabel = computed(() => {
   const labels: Record<string, [string, string]> = { 'all-weather': ['全天候', 'All-weather'], dirt: ['土', 'Dirt'], clay: ['クレー', 'Clay'] };
   return labels[track.value?.track.surface ?? '']?.[isEnglish.value ? 1 : 0] ?? (isEnglish.value ? 'Not confirmed' : '未確認');
@@ -435,6 +397,12 @@ const decisionSlots = computed(() => {
     };
     return {
       time: hours,
+      conditions: [
+        period.scope === 'jogging_course_only' ? (isEnglish.value ? 'Jogging course only' : 'ジョギングコースのみ') : '',
+        period.scope === 'lane_subset' ? (isEnglish.value ? 'Limited lanes' : '一部レーンのみ') : '',
+        period.eligibility === 'local_resident_worker_student' ? (isEnglish.value ? 'Local residents, workers or students only' : '在住・在勤・在学者対象') : '',
+        ...visitorConditions(period.conditions, isEnglish.value),
+      ].filter(Boolean).join(' / '),
       label: isOda.value ? labels[hours] : undefined,
       ended: selectedDate.value === today.value && !!period.to && period.to <= time,
     };
@@ -466,10 +434,9 @@ const decisionNote = computed(() => {
       : (isEnglish.value ? 'Check the official schedule before visiting.' : 'お出かけ前に公式の予定をご確認ください。');
   }
   if (availability.value?.status === 'unavailable') {
-    return track.value?.individualUse.status === 'unavailable' ? statusDescription.value : '';
+    return track.value?.individualUse.status === 'unavailable' ? (isEnglish.value ? 'The facility does not accept individual use.' : '公式の施設規則で個人利用を受け付けていません。') : displayWarnings.value.join(' / ');
   }
-  if (useEnded.value) return '';
-  return displayWarnings.value[0] || '';
+  return displayWarnings.value.join(' / ');
 });
 </script>
 
@@ -510,18 +477,11 @@ const decisionNote = computed(() => {
 .facility-guidance ul,.access-section ul { padding-left: 20px; margin-bottom: 8px; }
 .facility-guidance a { display: inline-flex; align-items: center; min-height: 38px; }
 .facility-guidance small,.access-section p,.access-section ul { color: var(--run-muted); }
-.date-panel { scroll-margin-top: 86px; margin-top: 8px; border-top: 1px solid var(--run-line); }
-.date-panel summary { cursor: pointer; min-height: 44px; padding: 12px 0; color: var(--run-blue); font-weight: 600; }
+.decision-card { scroll-margin-top: 86px; }
+.decision-slots small { flex-basis: 100%; font-size: 13px; }
 .date-picker { display: flex; margin-top: 12px; }
 .date-picker label { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; color: var(--run-muted); font-size: 13px; }
 .date-picker input { min-height: 44px; max-width: 100%; padding: 5px 9px; color: var(--run-ink); border: 1px solid #9caec9; border-radius: 7px; background: white; }
-.availability-source-label { display: block; color: var(--run-muted); font-size: 12px; font-weight: 600; }
-.availability-result { padding: 12px; border-radius: 8px; }
-.availability-result h2 { display: flex; align-items: center; gap: 6px; margin: 5px 0; font-size: 19px; font-weight: 600; }
-.availability-result p { margin: 4px 0 8px; }
-.availability-result ul { margin: 6px 0 8px; padding-left: 20px; }
-.availability-result small:last-child { display: block; }
-.availability-caution { font-size: 13px; line-height: 1.5; }
 .availability--available { color: #006154; background: #dff4ec; }
 .availability--partially-available { color: #704a02; background: #fff2cb; }
 .availability--unknown { color: #3a4d68; background: #e8eef7; }

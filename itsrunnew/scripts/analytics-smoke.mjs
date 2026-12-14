@@ -9,6 +9,10 @@ const browser = await chromium.launch({
   headless: true,
 });
 
+const evidenceId = 'yoyogi-park-athletic-track';
+const evidencePath = `/tracks/${evidenceId}`;
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(new Date());
+
 async function session({ region, saved, path = '/' }, run) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   if (saved) await context.addInitScript(value => localStorage.setItem('itsrun.analytics-consent.v1', value), saved);
@@ -39,6 +43,19 @@ async function session({ region, saved, path = '/' }, run) {
         if (region === undefined) await route.continue();
         else if (region === 'offline') await route.abort();
         else await route.fulfill({ status: 204, headers: { 'x-itsrun-analytics-region': region } });
+      } else if (path === evidencePath && url.pathname.startsWith('/availability/')) {
+        // Use the fallback date range and one known day, independent of the live monthly schedule.
+        const date = url.pathname.match(/(\d{4}-\d{2}-\d{2})\.json$/)?.[1];
+        if (!date) return route.abort();
+        const record = {
+          trackId: evidenceId, date, status: 'available', warnings: [], periods: [],
+          source: { publicationFormat: 'fixed_schedule', url: 'https://official.test/',
+            supplement: { url: 'https://instagram.test/post', publishedAt: today } },
+          evidence: { collector: 'fixture' }, freshness: { validForDate: date, expiresAt: date + 'T23:59:59+09:00' },
+        };
+        await route.fulfill({ json: { schemaVersion: 1, timezone: 'Asia/Tokyo', date, generatedAt: new Date().toISOString(), facilities: date === today ? [record] : [] } });
+      } else if (url.hostname.endsWith('.test')) {
+        await route.abort();
       } else if (assetUrl && url.origin === baseUrl.origin) {
         const response = await route.fetch({ url: new URL(url.pathname + url.search, assetUrl).href });
         await route.fulfill({ response });
@@ -71,6 +88,30 @@ try {
     });
   } else {
     const actualJapan = process.env.ITSRUN_USE_LIVE_REGION === 'true';
+    await session({ region: 'JP', path: evidencePath }, async ({ page, events }) => {
+      const summary = page.locator('.decision-card summary');
+      await summary.filter({ hasText: 'Instagram' }).waitFor();
+      await waitForEvent(page, events, 'page_view', evidencePath);
+      assert(!events.some(event => event.en === 'availability_evidence_open'));
+      await summary.click();
+      await page.locator('.availability-result a[href*="official.test"]').click();
+      await page.locator('.availability-result a[href*="instagram.test"]').click();
+      await summary.click();
+      const names = ['availability_evidence_open', 'evidence_official_click', 'evidence_instagram_click'];
+      for (const name of names) await waitForEvent(page, events, name, evidencePath);
+      await page.locator('.date-picker input').fill(await page.locator('.date-picker input').getAttribute('max'));
+      await summary.filter({ hasText: '要確認' }).click();
+      await waitForEvent(page, events, 'availability_confirmation_open', evidencePath);
+      const evidence = events.filter(event => names.includes(event.en));
+      assert.equal(evidence.length, 3);
+      for (const event of evidence) {
+        assert.equal(event['ep.track_id'], evidenceId);
+        assert.equal(event['ep.selected_date'], today);
+        assert.equal(event['ep.source'], 'official_with_instagram');
+        assert.equal(event['ep.availability_status'], 'available');
+        assert(!JSON.stringify(event).includes('.test'));
+      }
+    });
     const results = await Promise.allSettled([
       session({ region: actualJapan ? undefined : 'JP', path: '/?lat=35.68&lng=139.76' }, async ({ page, prompt, events, counts }) => {
         await waitForEvent(page, events, 'page_view', '/');

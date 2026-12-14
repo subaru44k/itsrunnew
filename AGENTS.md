@@ -12,6 +12,12 @@ Use the [site overview and task index](docs/SITE_STRUCTURE.md) to locate the cod
 - 日本語・英語とも、スマートフォンの最初の画面で「答え・重要条件・次の操作」が読み取れるかを確認します。
 - 画面を設計・変更するときは、[いつランのデザイン方針](docs/DESIGN_POLICY.md)を参照します。
 
+### 利用情報の信頼性
+
+- 利用時間は一目で、根拠は1回の操作で確認できるようにします。日付を変えても同じ場所に全利用枠・重要条件・情報源の種類を示し、詳細から一次資料と取得日時（日本時間）を確認できるようにします。
+- 選択日の判定に使った資料だけを根拠として示します。公式の定期開放ルール、日付別予定表、Instagramなどの補足、現地レポートを区別し、補足を公式扱いしません。投稿日・資料取得日時・サイト更新日時・取得失敗時の試行日時を混同しません。
+- 未確認・期限切れ・取得失敗は「要確認」を保ち、理由と確認先を示します。日付変更時の出典切り替え、古い根拠の非表示、原本リンクを日英・PC・スマホで検証します。
+
 ## Git and production evidence
 
 - Before editing or committing, check the branch, worktree, and local changes, fetch `origin master`, and compare `HEAD` with `origin/master`. Base new mainline work on the fetched revision. Fast-forward a clean, behind local `master` as needed. Preserve existing work and report any relevant base difference or fetch failure.

@@ -15,7 +15,7 @@
 
       <ul v-if="visibleRecords.length" class="schedule-list">
         <li v-for="record in visibleRecords" :key="record.date">
-          <button type="button" :aria-pressed="detailOpen && selectedDate === record.date" aria-controls="selected-day-details" @click="$emit('select', record.date)">
+          <button type="button" :aria-pressed="selectedDate === record.date" aria-controls="selected-day-details" @click="$emit('select', record.date)">
             <strong>{{ dateLabel(record.date) }}</strong>
             <span :class="`schedule-status schedule-status--${record.status}`">{{ label(record) }}</span>
             <span v-if="record.status !== 'unavailable'" class="schedule-time"><span v-for="(time, index) in scheduleTimes(record, english)" :key="index">{{ time }}</span></span>
@@ -32,7 +32,6 @@
     </template>
     <button v-if="!loading && !expanded && upcomingRecords.length > defaultDays" type="button" class="expand-schedule" @click="expanded = true">{{ english ? 'Show more dates' : 'さらに日程を見る' }}</button>
     <slot name="date-picker" />
-    <slot />
     <p v-if="!loading && failures" class="coverage-gap">{{ english ? 'Some dates could not be loaded. Check the official source.' : '一部の日付情報を取得できませんでした。公式情報をご確認ください。' }}</p>
   </div>
 </template>
@@ -43,7 +42,7 @@ import { availabilityForTrack, localDateKey, type TrackAvailability } from '../m
 import { availabilityManifest, availabilityManifestStatus, loadAvailabilityDate, loadAvailabilityTrack } from '../model/availability-range';
 import { availabilitySourceTimestamp, scheduleTimes, summarizeFacilitySchedule } from '../model/facility-schedule';
 import { trackScheduleHeading } from '../model/track-search-copy';
-const props = defineProps<{ trackId: string; openingHeading?: string; english: boolean; generalOpening: boolean; selectedDate: string; detailOpen: boolean; selectedAvailability: TrackAvailability | null; facilityVerifiedAt: string }>();
+const props = defineProps<{ trackId: string; openingHeading?: string; english: boolean; generalOpening: boolean; selectedDate: string; selectedAvailability: TrackAvailability | null; facilityVerifiedAt: string }>();
 defineEmits<{ select: [date: string] }>();
 const records = ref<TrackAvailability[]>([]);
 const loading = ref(true);

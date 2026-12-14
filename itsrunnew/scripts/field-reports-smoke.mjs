@@ -51,7 +51,7 @@ try {
     assert.equal(posts.length,3); assert.equal(posts[2].date,today);assert.equal(posts[2].trackId,trackId);
     assert.match(posts[2].clientId,/^[a-f0-9-]{36}$/);assert.equal(posts[2].clientId,posts[0].clientId);
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),`https://itsrun.info/${locale==='en'?'en/':''}tracks/${trackId}`);
-    assert.equal(await page.locator('.availability-panel .official-information-label').count(),1);
+    assert.equal(await page.locator('.decision-card .official-information-label').count(),1);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
     await section.evaluate(element=>window.scrollTo(0,window.scrollY+element.getBoundingClientRect().top-80));
     await page.screenshot({path:`/tmp/itsrun-reports-check/${locale}-${width}.png`});

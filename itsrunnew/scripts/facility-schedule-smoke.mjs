@@ -34,7 +34,9 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
       return {
         trackId: track.id, date, timezone: 'Asia/Tokyo', status, unknownReason: reason,
         periods: status === 'available' ? Array.from({ length: 14 }, (_, hour) => ({ from: `${String(hour + 9).padStart(2, '0')}:00`, to: `${String(hour + 10).padStart(2, '0')}:00`, status: 'available', scope: 'lane_subset', eligibility: 'local_resident_worker_student', conditions: ['official_general_opening', 'Test condition'] })).filter((_, hour) => day !== 0 && day !== 3 || ![3, 8, 12, 13].includes(hour)) : [],
-        source: { url: track.urls.official, landingPageUrl: null, type: 'official', publicationFormat: 'html', publishedAt: null, documentId: null },
+        source: { url: track.urls.official, landingPageUrl: null, type: 'official', publicationFormat: 'calendar_html',
+          ...(day === 0 ? { supplement: { url: 'https://www.instagram.com/p/example/', publishedAt: '2026-11-13' } } : {}),
+          publishedAt: null, documentId: null },
         freshness: { fetchedAt: scenario === 'phone' ? null : generatedAt, parsedAt: generatedAt, checkedAt: generatedAt, validForDate: date, expiresAt: `${date}T23:59:59+09:00` },
         evidence: { collector: scenario === 'phone' ? 'manual-confirmation' : 'TEST-ONLY', parserVersion: '1', sourceHash: null, confidence: 'high' }, warnings: ['空欄時間はunknown', '公式の日付指定一般開放表', '受付は終了30分前まで'],
       };
@@ -55,7 +57,7 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
       const rows = page.locator('.schedule-list li');
       const expected = state === 'complete' ? 4 : state === 'partial' ? 2 : 0;
       if (await rows.count() !== expected) throw new Error(`${locale} ${state}: expected ${expected} known rows`);
-      if (await page.locator('.availability-result').count()) throw new Error('Date details are duplicated in the initial view');
+      if (await page.locator('.availability-panel .availability-result, .decision-card details[open]').count()) throw new Error('Date details are duplicated in the initial view');
       await page.waitForFunction(expected => document.querySelector('.related-section').open === expected, !['complete', 'partial'].includes(state));
       if (state === 'complete') {
         for (const container of [page.locator('.decision-slots'), rows.nth(2).locator('.schedule-time')]) {
@@ -64,6 +66,12 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
             if (!hours.includes(time)) throw new Error(`Missing visible time ${time}: ${hours}`);
           }
         }
+        const evidence = page.locator('.decision-card .date-panel');
+        if (!(await evidence.innerText()).includes('Instagram')) throw new Error('Missing supplemental attribution');
+        await evidence.locator('summary').click();
+        await evidence.locator('a[href="https://www.instagram.com/p/example/"]').waitFor();
+        if (await evidence.locator('a').first().getAttribute('href') !== example.urls.official ||
+            !(await evidence.innerText()).includes(locale ? 'JST' : '日本時間')) throw new Error('Source or retrieval time missing');
         const listHeight = await page.locator('.schedule-list').evaluate(element => element.getBoundingClientRect().height);
         if (listHeight > (page.viewportSize().width <= 600 ? 510 : 350)) throw new Error(`Schedule is too tall: ${listHeight}px`);
         if ((await page.locator('.schedule-list').innerText()).includes('Test condition')) throw new Error('Detailed conditions leaked into decision cards');
@@ -72,7 +80,7 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
         await rows.nth(0).getByRole('button').click();
         await page.waitForURL(url => url.searchParams.get('date') === dates[1]);
         await page.locator('.availability-panel.availability--unavailable').waitFor();
-        await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details summary'));
+        await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details'));
         const detailTop = await page.locator('#selected-day-details').evaluate(element => element.getBoundingClientRect().top);
         if (detailTop < 60 || detailTop > 150) throw new Error(`Detail lost scroll position: ${detailTop}`);
         if (await page.locator('.related-date').getAttribute('datetime') !== dates[1]) throw new Error('Alternatives lost their date context');
@@ -80,21 +88,21 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
         if (!(await page.locator('.related-section').getAttribute('class')).includes('related-section--urgent')) throw new Error('Unavailable date did not emphasize alternatives');
         await rows.nth(1).getByRole('button').click();
         await page.waitForURL(url => url.searchParams.get('date') === dates[2]);
-        await page.locator('.availability-result').getByText(/Test condition/).waitFor();
-        if (await page.locator('.availability-result li').count() !== 1) throw new Error('Adjacent equivalent hourly slots did not merge');
-        if ((await page.locator('.availability-result').innerText()).includes('official_general_opening')) throw new Error('Internal evidence leaked into the UI');
-        const guidance = await page.locator('.availability-result').innerText();
+        if (await evidence.locator('a[href*="instagram.com"]').count() || await evidence.evaluate(el => el.open)) throw new Error('Previous evidence leaked across dates');
+        await page.locator('.decision-slots').getByText(/Test condition/).waitFor();
+        if (await page.locator('.decision-slots li').count() !== 1) throw new Error('Adjacent equivalent hourly slots did not merge');
+        if ((await page.locator('.decision-card').innerText()).includes('official_general_opening')) throw new Error('Internal evidence leaked into the UI');
+        const guidance = await page.locator('.decision-card').innerText();
         if (/空欄時間|unknown|公式の日付指定一般開放表/.test(guidance)) throw new Error('Collector explanation leaked into visitor guidance');
         if (!guidance.includes('受付は終了30分前まで')) throw new Error('Admission restriction was hidden');
         if (await page.locator('.related-section').evaluate(element => element.open)) throw new Error('Available date did not collapse alternatives');
         // Native selection is accessible while details are collapsed, including
         // dates outside the initial four schedule cards.
-        await page.locator('.date-panel summary').click();
-        await page.locator('.availability-result').waitFor({ state: 'detached' });
+        await page.locator('.availability-result').waitFor({ state: 'hidden' });
         await page.locator('.date-picker input').fill(dates[20]);
         await page.locator('.date-picker input').dispatchEvent('change');
         await page.waitForURL(url => url.searchParams.get('date') === dates[20]);
-        await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details summary'));
+        await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details'));
         if (await rows.count() !== 4) throw new Error('Date selection unnecessarily expanded all days');
         // Expire the cache without spending a minute. A same-generation refresh
         // must keep the range; a changed generation must settle before focus.
@@ -114,7 +122,7 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
           const beforeRequests = dateRequests;
           await rows.nth(changed ? 3 : 2).getByRole('button').click();
           await page.waitForURL(url => url.searchParams.get('date') === dates[changed ? 4 : 3]);
-          await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details summary'));
+          await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details'));
           await page.locator('.facility-schedule[data-schedule-mode="schedule"]').waitFor();
           const finalTop = await page.locator('#selected-day-details').evaluate(element => element.getBoundingClientRect().top);
           if (finalTop < 60 || finalTop > 150) throw new Error(`Refresh lost detail scroll position: ${finalTop}`);
@@ -122,7 +130,6 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
           if (!changed && dateRequests - beforeRequests > 2) throw new Error('Unchanged manifest reloaded the full range');
           refreshDelay = false;
         }
-        await page.locator('.date-panel summary').click();
         await page.locator('.expand-schedule').click();
         if (await rows.count() !== 30) throw new Error('Full future confirmed range did not expand');
         refreshDelay = true;
@@ -130,7 +137,7 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
         await rows.nth(5).getByRole('button').click();
         await rows.nth(4).getByRole('button').click();
         await page.waitForURL(url => url.searchParams.get('date') === dates[5]);
-        await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details summary'));
+        await page.waitForFunction(() => document.activeElement === document.querySelector('#selected-day-details'));
         if (await page.locator('.date-picker input').inputValue() !== dates[5]) throw new Error('Earlier selection overrode the latest date');
         refreshDelay = false;
         // Leave for another facility while an earlier date action is pending.
@@ -161,6 +168,12 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
         await page.waitForFunction(() => document.querySelector('.related-section').open);
         if (!(await page.locator('.decision-card').innerText()).includes(locale ? 'Availability unconfirmed' : '利用できるか不明')) throw new Error('Unknown day lost its uncertainty context');
         if ((await page.locator('.related-section').getAttribute('class')).includes('related-section--urgent')) throw new Error('Unknown day was emphasized as closed');
+      }
+      if (['phone', 'failed', 'stale'].includes(state)) {
+        const evidence = page.locator('.decision-card .date-panel');
+        await evidence.locator('summary').click();
+        if ((await evidence.innerText()).includes('Instagram')) throw new Error('Unknown day claimed supplemental evidence');
+        if (state !== 'stale' && await evidence.locator('small').count()) throw new Error('Unfetched source has a timestamp');
       }
       if (state === 'phone') {
         await page.locator('.facility-schedule').getByText(locale ? /by phone/ : /電話で確認/).waitFor();

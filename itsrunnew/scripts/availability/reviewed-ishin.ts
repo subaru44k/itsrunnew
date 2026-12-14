@@ -25,11 +25,18 @@ const november30Notice = `${root}info_mirasta_kojin_20261130/`;
 const revisedDecember = `${root}wp-content/uploads/info_hojyoriku_202612_20261130.png`;
 const december7Notice = `${root}info_mirasta_kojin_20261207/`;
 const january = `${root}wp-content/uploads/info_hojyoriku_202701_20261207.png`;
+const revisedJanuary = `${root}wp-content/uploads/info_hojyoriku_202701_20261214.png`;
+const december14NoticeHash = '6408eefeb41566e6feed2f5941c204223a7432014f0f520bafc6d24a95d615b3';
 const revisedDecemberHash = '8af4d13e02924a2deca1840e0d2436455e85ccc4b00929bbe47ec46fa17d1d9a';
 const december7Reviewed = new Map([
   [december7Notice, '3e666bd4b1f1bbadbc2ad306f04061f76fd7f9586e8421552b58eae90d8ba468'],
   [revisedDecember, revisedDecemberHash],
   [january, '5a521e5d2b6f59877aa75a55957cac1fdb70cdd53b8e5b5931810a9225b28839'],
+]);
+const december14Reviewed = new Map([
+  [december7Notice, december14NoticeHash],
+  [revisedDecember, revisedDecemberHash],
+  [revisedJanuary, '0e6552dad39ada4df543fccb84fa9db4794e2593bb2c163504b58062128c12f9'],
 ]);
 const novemberReviewed = new Map([
   [novemberNotice, 'c9f64c31eaa696c03a7811a529a3c7e14505dd92ce3abeceb5698e0fb652bfcb'],
@@ -47,6 +54,8 @@ export function reviewedIshinReading(packet: AiPacket) {
   const november11Notice = `${root}info_mirasta_kojin_20261111/`;
   const november11Image = `${root}wp-content/uploads/info_hojyoriku_202611_20261111.png`;
   const december7 = urls.has(december7Notice);
+  // The December 14 revision reused the December 7 notice URL.
+  const december14 = packet.sources.some(s => s.url === december7Notice && s.hash === december14NoticeHash);
   const november30 = urls.has(november30Notice);
   const november11 = urls.has(november11Notice);
   const usesNovember11Image = november30 || november11;
@@ -57,7 +66,7 @@ export function reviewedIshinReading(packet: AiPacket) {
   const expected = revised ? novemberReviewed : reviewed;
   const currentNoticeHash = 'ff39cb297dd973d0d334d16aef28ebdafac7fd01b559eddf12f81df7aa3ab48a';
   const matches = (s: AiPacket['sources'][number]) => {
-    if (december7) return december7Reviewed.get(s.url) === s.hash;
+    if (december7) return (december14 ? december14Reviewed : december7Reviewed).get(s.url) === s.hash;
     if (november30 && s.url === november30Notice) return [
       '5b873a4b7c3f0c3b9b0148eb3d8a3f06344ec1803b0b768182ad994834502c38',
       // The adjacent article lost its New badge on December 1.
@@ -82,7 +91,7 @@ export function reviewedIshinReading(packet: AiPacket) {
   if (!hasRepair && (!(december7 || november30) || repairSources.some(url => urls.has(url)))) return null;
   // Source discovery legitimately omits October after the horizon moves into
   // November. Require every reviewed month requested, including its own image.
-  const monthImages = new Map(december7 ? [['2026-12', revisedDecember], ['2027-01', january]]
+  const monthImages = new Map(december7 ? [['2026-12', revisedDecember], ['2027-01', december14 ? revisedJanuary : january]]
     : revised ? [['2026-11', activeNovember], ['2026-12', activeDecember]] : [['2026-10', october], ['2026-11', november]]);
   for (const [month, url] of monthImages) {
     if (packet.dates.some(date => date.startsWith(month)) && !urls.has(url)) return null;

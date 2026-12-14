@@ -6,13 +6,16 @@ import { fullMonths } from './ai-sources';
 import { sourceInputs } from './ai-source-utils';
 import { reviewedIshinReading } from './reviewed-ishin';
 
-it('uses the official December and January pictures only with the reviewed December 7 notice', async () => {
+it.each([
+  ['20261207', '20261214'],
+  ['20261214', '20261207'],
+])('matches the reviewed %s notice to its own December and January pictures', async (revision, otherRevision) => {
   const root = 'https://www.ishin100.com/main/';
   const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
   const sources = (await Promise.all([
-    sourceInputs('notice', root + 'info_mirasta_kojin_20261207/', gunzipSync(fixture('ishin-20261207-notice.html.gz'))),
+    sourceInputs('notice', root + 'info_mirasta_kojin_20261207/', gunzipSync(fixture(`ishin-${revision}-notice.html.gz`))),
     sourceInputs('december', root + 'wp-content/uploads/info_hojyoriku_202612_20261130.png', fixture('ishin-202612-20261130.png')),
-    sourceInputs('january', root + 'wp-content/uploads/info_hojyoriku_202701_20261207.png', fixture('ishin-202701-20261207.png')),
+    sourceInputs('january', root + `wp-content/uploads/info_hojyoriku_202701_${revision}.png`, fixture(`ishin-202701-${revision}.png`)),
   ])).flat();
   const packet: AiPacket = {
     key: 'ishin',
@@ -46,6 +49,15 @@ it('uses the official December and January pictures only with the reviewed Decem
       });
     }
   }
+  // The revised January 9 row states reserved hours only. The rest of the day is unconfirmed.
+  expect(rows?.get('2027-01-09')).toMatchObject({ status: 'unknown', periods: [], unknown_reason: 'insufficient_information' });
+  const otherJanuary = await sourceInputs(
+    'january',
+    root + `wp-content/uploads/info_hojyoriku_202701_${otherRevision}.png`,
+    fixture(`ishin-202701-${otherRevision}.png`),
+  );
+  expect(reviewedIshinReading({ ...packet, sources: [sources[0], sources[1], ...otherJanuary] })).toBeNull();
+
   for (const [index, source] of sources.entries()) {
     const changed = sources.map((item, i) => i === index ? { ...source, hash: 'changed' } : item);
     expect(reviewedIshinReading({ ...packet, sources: changed })).toBeNull();

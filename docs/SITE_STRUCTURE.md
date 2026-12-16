@@ -34,3 +34,5 @@ ItsRunは、陸上トラック・ランニングコースの検索、個人利�
 | 日次公開、定時起動、障害調査 | [定時起動](AVAILABILITY_SCHEDULER.md)、[公開データ監視](AVAILABILITY_MONITORING.md)、[日次検証](DAILY_VERIFICATION.md)、[移行の記録・費用条件](DEPLOYMENT_MODERNIZATION.md) |
 
 PreviewとProductionは独立したS3 + CloudFrontで、Previewのcontent配備は必要時のみです。Productionは保護された `master` の検証済みアプリ成果物と、日次のデータ収集・公開を別経路で扱います。監視は公開された世代を検証します。変更の検証範囲と配備要否は [検証ポリシー](VALIDATION_POLICY.md) と各配備手順を参照してください。
+
+練馬の2026-12-15更新表は原本と凡例で12/15〜21の全21枠を照合しました。12/16は9〜15時に半面、12/17は12〜15時に緑レーン限定、12/18は朝と午後に陸上トラック優先、12/19・20は終日貸切、12/21は昼に緑レーン限定、午後に半面です。確認済み原本hashだけを採用し、掲載外・未知資料は要確認とします。原本・根拠は `nerima-20261215-provenance.md`、全枠・掲載範囲・資料変更の回帰は `nerima-20261215.test.ts` に保存します。

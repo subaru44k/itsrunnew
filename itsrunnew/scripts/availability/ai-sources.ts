@@ -167,15 +167,15 @@ export async function buildAiPacket(
         /\/info\//.test(a.url) &&
         relevant(a.label),
     );
+    const indexLink = anchors.find((a) =>
+      new URL(a.url).pathname.replace(/\/$/, '') === '/facilities/kouiki/info',
+    );
     let notices = personalNotices(anchors);
     let listingHtml = page.html;
     let listingUrl = page.url;
     if (!notices.length) {
       // The homepage only keeps recent posts; discover older current-month notices
       // through its official index link without adding the index to AI/cache input.
-      const indexLink = anchors.find((a) =>
-        new URL(a.url).pathname.replace(/\/$/, '') === '/facilities/kouiki/info',
-      );
       if (indexLink) {
         const index = await load(indexLink.url, false);
         notices = personalNotices(links(index.html, index.url));
@@ -206,15 +206,24 @@ export async function buildAiPacket(
     // Preserve the selected notice's visible publication date: the calendar image
     // omits its year. Do not use the site's placeholder datetime=2016-00-00 or
     // include unrelated news, which would invalidate the cache every update.
-    const publicationEvidence = notices.slice(0, 3).flatMap((notice) => {
-      const item = [...listingHtml.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)]
-        .find((match) => links(match[1], listingUrl).some((link) => link.url === notice.url));
-      const published = item?.[1].match(/<time\b[^>]*>([\s\S]*?)<\/time>/i)?.[1];
-      const date = published ? htmlText(published).normalize('NFKC') : '';
-      return /^\d{4}年\s*\d{1,2}月\s*\d{1,2}日$/.test(date)
-        ? [`${date} ${notice.label} ${notice.url}`]
-        : [];
-    });
+    const datedNotices = (html: string, url: string) => {
+      const items = [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)];
+      return notices.slice(0, 3).flatMap((notice) => {
+        const item = items.find((match) => links(match[1], url).some((link) => link.url === notice.url));
+        const published = item?.[1].match(/<time\b[^>]*>([\s\S]*?)<\/time>/i)?.[1];
+        const date = published ? htmlText(published).normalize('NFKC') : '';
+        return /^\d{4}年\s*\d{1,2}月\s*\d{1,2}日$/.test(date)
+          ? [`${date} ${notice.label} ${notice.url}`]
+          : [];
+      });
+    };
+    let publicationEvidence = datedNotices(listingHtml, listingUrl);
+    // A featured notice can remain on the homepage after its dated list entry rotates out.
+    if (!publicationEvidence.length && listingUrl === page.url && indexLink) {
+      const index = await load(indexLink.url, false);
+      publicationEvidence = datedNotices(index.html, index.url);
+      listingUrl = index.url;
+    }
     if (publicationEvidence.length) {
       const text = `公式告知一覧に表示された掲載日・告知名:\n${publicationEvidence.join('\n')}`;
       sources.push({ name: 'hiroshima-notice-publication.txt', url: listingUrl, kind: 'text', content: text, hash: digest(text) });

@@ -21,8 +21,13 @@ const fixtures = new Map([
   [`${assets}/4217/9558/2382/4.png`, 'rules.png'],
 ]);
 const now = new Date('2026-12-01T01:30:00Z');
-const fetchFixture = (afterRollover: boolean): typeof fetch => async input => {
+const fetchFixture = (afterRollover: boolean, featuredOnly = false): typeof fetch => async input => {
   const url = String(input);
+  if (featuredOnly && (url === landing || url === `${landing}/info`)) {
+    const name = url === landing ? 'home' : 'index';
+    const data = readFileSync(new URL(`./fixtures/hiroshima-20261216-${name}.html.gz`, import.meta.url));
+    return new Response(Uint8Array.from(gunzipSync(data)));
+  }
   const name = afterRollover && url === notice ? 'notice-no-november.html.gz' :
     afterRollover && url === `${landing}/use/senyo-2` ? 'policy-no-november.html.gz' : fixtures.get(url);
   if (!name) throw new Error(`Unexpected source: ${String(input)}`);
@@ -30,8 +35,17 @@ const fetchFixture = (afterRollover: boolean): typeof fetch => async input => {
   return new Response(Uint8Array.from(name.endsWith('.gz') ? gunzipSync(data) : data));
 };
 
-it.each([false, true])('reads all 31 days from the official packet before and after the archive links roll over (%s)', async afterRollover => {
-  const packet = await buildAiPacket(facility, ['2026-12-01', '2027-01-01'], now, fetchFixture(afterRollover));
+it.each([
+  ['original', false, false],
+  ['after the schedule navigation rollover', true, false],
+  ['with only an undated featured link on the homepage', true, true],
+] as const)('reads all 31 days from the official packet %s', async (_, afterRollover, featuredOnly) => {
+  const packet = await buildAiPacket(facility, ['2026-12-01', '2027-01-01'], now, fetchFixture(afterRollover, featuredOnly));
+  expect(packet.sources.at(-1)).toMatchObject({
+    name: 'hiroshima-notice-publication.txt',
+    url: featuredOnly ? `${landing}/info` : landing,
+    content: expect.stringContaining('2026年12月01日'),
+  });
   const result = reviewedHiroshimaReading(packet);
   expect(result?.publishedAt).toBe('2026-12-01');
   expect(result?.rows.size).toBe(62);

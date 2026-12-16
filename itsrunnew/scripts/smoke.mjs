@@ -81,6 +81,16 @@ const searchOrigin = 'lat=35.68124&lng=139.76712';
 const currentYear = new Date().getFullYear();
 const waitForSelectedDate = (page, date) => page.waitForFunction(expected => new URL(location.href).searchParams.get('date') === expected, date);
 const availabilityClass = status => `availability--${status.replace('_', '-')}`;
+const waitForDetailStatus = async (page, track, status, english = false) => {
+  const record = todayDataset.facilities.find(item => item.trackId === track.id);
+  const isClosure = status === 'unavailable' && (
+    (track.id === odaTrack.id && odaClosureExpected) ||
+    (track.id === 'arakawa-todabashi-athletic-track' && record?.evidence?.collector === 'reviewed-renovation-notice')
+  );
+  const label = isClosure ? (english ? 'Closed' : '休場') : (english ? englishStatusLabels : statusLabels)[status];
+  const statusBadge = page.locator(`#selected-day-details[aria-busy="false"] .decision-status.${availabilityClass(status)}`);
+  await statusBadge.and(page.getByRole('heading', { name: label, exact: true })).waitFor();
+};
 const assertMapAndListLayout = async (page, width) => {
   const position = await page.evaluate(() => {
     const map = document.querySelector('.map-panel').getBoundingClientRect();
@@ -546,7 +556,7 @@ try {
     const canonicalRepresentative = representativeTracks[canonicalStatus];
     await page.goto(`${baseUrl}/tracks/${canonicalRepresentative.id}`, { waitUntil: 'domcontentloaded' });
     await page.locator('.date-panel summary').click();
-    await page.getByRole('heading', { name: statusLabels[canonicalStatus], exact: true }).waitFor();
+    await waitForDetailStatus(page, canonicalRepresentative, canonicalStatus);
     await page.locator('.facility-schedule[aria-busy="false"]').waitFor();
     if (availabilityManifest.generation) {
       // Measure a cold detail document. Reusing the search page can include an
@@ -579,7 +589,7 @@ try {
         continue;
       }
       await page.goto(`${baseUrl}/tracks/${representative.id}?date=${today}`, { waitUntil: 'domcontentloaded' });
-      await page.getByRole('heading', { name: statusLabels[status], exact: true }).waitFor();
+      await waitForDetailStatus(page, representative, status);
       await page.getByRole('heading', { name: status === 'unavailable' ? 'この日の代替候補' : status === 'unknown' ? '利用可否が不明な日の近隣候補' : '近隣施設を比較する', exact: true }).waitFor();
       const officialSchedule = page.locator('.availability-actions a');
       if (await officialSchedule.count() !== 1 || !(await officialSchedule.getAttribute('href'))?.startsWith('https://')) throw new Error(`${status} detail does not show an official schedule link next to availability`);
@@ -620,7 +630,7 @@ try {
       const englishAvailabilityClass = availabilityClass(englishStatus);
       await page.goto(`${baseUrl}/en/tracks/${englishRepresentative.id}?date=${today}`, { waitUntil: 'domcontentloaded' });
       await page.locator(`.availability-panel.${englishAvailabilityClass}`).waitFor();
-      await page.getByRole('heading', { name: englishStatusLabels[englishStatus], exact: true }).waitFor();
+      await waitForDetailStatus(page, englishRepresentative, englishStatus, true);
       await page.getByRole('heading', { name: englishStatus === 'unavailable' ? 'Nearby alternatives for this date' : englishStatus === 'unknown' ? 'Nearby options while availability is unconfirmed' : 'Compare nearby tracks', exact: true }).waitFor();
       await page.locator('.availability-panel').getByRole('link', { name: 'Official schedule / contact information', exact: true }).waitFor();
       await page.locator('.access-section').getByRole('link', { name: 'View this track and nearby tracks on map', exact: true }).waitFor();

@@ -25,7 +25,7 @@ try {
           const report={...body,id:'mock-report',createdAt:new Date().toISOString()}; reports=[report];
           return route.fulfill({status:201,headers,body:JSON.stringify({report})});
         }
-        return route.fulfill({status:getFails?503:200,headers,body:JSON.stringify(getFails?{error:'unavailable'}:{reports:reports.filter(r=>r.date===url.searchParams.get('date')),count:reports.length})});
+        return route.fulfill({status:getFails?503:200,headers,body:JSON.stringify(getFails?{error:'unavailable'}:{through:url.searchParams.get('days')==='7'?url.searchParams.get('date'):undefined,reports:reports.slice(0,5),count:reports.length})});
       }
       if(url.origin!==new URL(base).origin) return route.abort();
       return route.continue();
@@ -69,6 +69,23 @@ try {
     await page.reload();await section.locator('.field-report-item').waitFor();
     assert.equal(await section.locator('.field-report-comment img').count(),0);
     assert.match(await section.locator('.field-report-comment').textContent(),/<img/);
+    const newest = reports[0];
+    assert.match(await section.locator('.field-report-item strong').innerText(),/今日|Today/);
+    reports=Array.from({length:6},(_,i)=>{
+      const date=new Date(Date.parse(today)-(i+1)*86400000).toISOString().slice(0,10);
+      return {...newest,id:String(i),date,createdAt:date+'T08:11:00Z',comment:date};
+    });
+    await page.reload();
+    await section.locator('.field-report-past').first().waitFor();
+    assert.equal(await section.locator('.field-report-item').count(),5);
+    assert.match(await section.locator('.field-reports-empty').innerText(),/今日の投稿はありません|No reports today/);
+    assert.match(await section.locator('.field-report-item time').first().innerText(),/17:11|5:11/);
+    assert.equal(await section.locator('.field-report-comment').first().innerText(),reports[0].date);
+    reports.unshift(newest);
+    await page.reload();
+    await section.locator('.field-report-item').first().waitFor();
+    assert.match(await section.locator('.field-report-item strong').first().innerText(),/今日|Today/);
+    assert.equal(await section.locator('.field-report-past').count(),4);
     if(locale==='ja' && width===390) {
       await page.clock.install({time:new Date(`${today}T14:59:30Z`)});
       await page.reload();await section.locator('form').waitFor();

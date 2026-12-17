@@ -53,10 +53,14 @@
       </div>
       <template v-else>
         <p v-if="reports.length === 0" class="field-reports-empty">{{ copy.empty }}</p>
-        <ol v-else data-testid="field-report-list" class="field-report-list">
+        <p v-else-if="reports[0].date !== currentToday" class="field-reports-empty">
+          {{ isEnglish ? 'No reports today. Earlier reports are shown below.' : '今日の投稿はありません。以下は過去の報告です。' }}
+        </p>
+        <ol v-if="reports.length" data-testid="field-report-list" class="field-report-list">
           <li v-for="report in reports" :key="report.id" class="field-report-item">
             <div class="field-report-item-heading">
-              <strong>{{ outcomeLabel(report.outcome) }}</strong>
+              <strong v-if="report.date === currentToday">{{ isEnglish ? 'Today' : '今日' }} · {{ outcomeLabel(report.outcome) }}</strong>
+              <strong v-else class="field-report-past">{{ isEnglish ? 'Past report' : '過去の報告' }} · {{ outcomeLabel(report.outcome) }}</strong>
               <time :datetime="report.createdAt">{{ copy.submittedAt }}: {{ createdAtLabel(report.createdAt) }} {{ copy.japanTime }}</time>
             </div>
             <p v-if="report.comment" class="field-report-comment">{{ report.comment }}</p>
@@ -131,8 +135,8 @@ const copy = computed(() => isEnglish.value ? {
   unavailable: 'Field reports are currently unavailable.',
   loading: 'Loading field reports…',
   retry: 'Retry',
-  empty: 'No field reports have been submitted for this date.',
-  recentReports: 'Recent field reports',
+  empty: 'No reports in the last 7 days.',
+  recentReports: 'Field reports · Last 7 days',
   browseOnly: 'Past and future dates are for browsing only. Switch to today in Japan time to submit a report.',
   switchToToday: 'Switch to today',
   outcomeQuestion: 'Were you able to use this track today?',
@@ -153,8 +157,8 @@ const copy = computed(() => isEnglish.value ? {
   unavailable: '現地レポートは現在利用できません。',
   loading: '現地レポートを読み込んでいます…',
   retry: '再試行',
-  empty: 'この日の現地レポートはまだありません。',
-  recentReports: '最近の現地レポート',
+  empty: '直近7日間の現地レポートはありません。',
+  recentReports: '直近7日間の現地レポート',
   browseOnly: '過去・将来の日付は閲覧のみです。投稿するには今日（日本時間）へ切り替えてください。',
   switchToToday: '今日に切り替える',
   outcomeQuestion: '今日この競技場を利用しましたか？',
@@ -274,9 +278,9 @@ async function loadReports() {
   reportsLoading.value = true;
   reportsErrorCode.value = null;
   try {
-    const response = await fetchFieldReports(props.trackId, props.selectedDate, controller.signal);
+    const response = await fetchFieldReports(props.trackId, currentToday.value, controller.signal, 7);
     if (requestVersion !== viewVersion || reportsController !== controller) return;
-    reports.value = response.reports.slice(0, 20);
+    reports.value = response.reports.slice(0, 5);
     reportCount.value = response.count;
   } catch (error) {
     if (requestVersion !== viewVersion || reportsController !== controller || isAbortError(error)) return;
@@ -345,7 +349,7 @@ async function submitReport() {
   }
 }
 
-watch([() => props.trackId, () => props.selectedDate], () => {
+watch([() => props.trackId, () => props.selectedDate, currentToday], () => {
   viewVersion += 1;
   reportsController?.abort();
   submitController?.abort();
@@ -404,6 +408,7 @@ onBeforeUnmount(() => {
 .field-report-item:first-child { padding-top: 0; }
 .field-report-item-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .field-report-item-heading strong { color: #283593; }
+.field-report-item-heading strong.field-report-past { color: #545966; }
 .field-report-item-heading time { color: #646a78; font-size: 12px; white-space: nowrap; }
 .field-report-comment { margin: 7px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .field-report-count { margin: 10px 0 14px; color: #646a78; font-size: 12px; }

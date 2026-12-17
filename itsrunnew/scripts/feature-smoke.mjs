@@ -17,7 +17,7 @@ try {
     await page.addInitScript(() => localStorage.setItem('itsrun.analytics-consent.v1', 'denied'));
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
-      if (url.pathname === '/reports') return route.fulfill({ json: { reports: [], count: 0 }, headers: { 'access-control-allow-origin': '*' } });
+      if (url.pathname === '/reports') return route.fulfill({ json: { through: url.searchParams.get("date"), reports: [], count: 0 }, headers: { 'access-control-allow-origin': '*' } });
       return url.origin === new URL(base).origin ? route.continue() : route.abort();
     });
     if (suite === 'archives') await verifyArchives(page, base);

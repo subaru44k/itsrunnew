@@ -174,9 +174,10 @@ function requestContext(parentSignal?: AbortSignal) {
   };
 }
 
-export async function fetchFieldReports(trackId: string, date: string, signal?: AbortSignal): Promise<FieldReportsResponse> {
+export async function fetchFieldReports(trackId: string, date: string, signal?: AbortSignal, days: 1 | 7 = 1): Promise<FieldReportsResponse> {
   if (!isFieldReportsEnabled()) throw new FieldReportsError('unavailable', 503);
   const params = new URLSearchParams({ trackId, date });
+  if (days === 7) params.set('days', '7');
   const request = requestContext(signal);
   try {
     const response = await fetch(`${reportUrl('/reports')}?${params.toString()}`, {
@@ -189,7 +190,16 @@ export async function fetchFieldReports(trackId: string, date: string, signal?: 
       const code = payload && typeof payload === 'object' ? (payload as { error?: unknown }).error : undefined;
       throw reportErrorForStatus(response.status, code);
     }
-    return reportsResponse(payload);
+    const result = reportsResponse(payload);
+    if (days === 7) {
+      const through = (payload as { through?: string }).through;
+      if (through !== date) throw new FieldReportsError('unavailable', 503);
+      const start = new Date(Date.parse(date + 'T00:00:00Z') - 6 * 86400000).toISOString().slice(0, 10);
+      if (result.reports.some(r => r.trackId !== trackId || r.date < start || r.date > date)) {
+        throw new FieldReportsError('unavailable', 503);
+      }
+    }
+    return result;
   } catch (error) {
     if (request.timedOut()) throw new FieldReportsError('unavailable', 503);
     throw error;

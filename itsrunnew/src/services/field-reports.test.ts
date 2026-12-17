@@ -26,3 +26,21 @@ describe('report API client',()=>{
     const api=await service();const id=api.getFieldReportsClientId();expect(id).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);expect(api.getFieldReportsClientId()).toBe(id);
   });
 });
+
+it('accepts only the current seven-day window for the requested facility, including month boundaries', async()=>{
+  const api=await service();
+  const through='2026-10-02';
+  const oldest={...report,date:'2026-09-26',createdAt:'2026-09-26T01:00:00Z'};
+  const valid={through,reports:[oldest],count:1};
+  const fetch=vi.fn();
+  vi.stubGlobal('fetch',fetch);
+  const load=()=>api.fetchFieldReports('track',through,undefined,7);
+  fetch.mockResolvedValueOnce(Response.json(valid));
+  expect((await load()).reports).toEqual([oldest]);
+  expect(fetch.mock.calls[0][0]).toContain('days=7');
+  for(const patch of [{through:undefined},{through:'2026-10-01'},{reports:[report]},
+    {reports:[{...oldest,trackId:'other'}]},{reports:[{...oldest,date:'2026-10-03'}]}]){
+    fetch.mockResolvedValueOnce(Response.json({...valid,...patch}));
+    await expect(load()).rejects.toMatchObject({code:'unavailable'});
+  }
+});

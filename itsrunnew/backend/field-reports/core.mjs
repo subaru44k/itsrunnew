@@ -21,11 +21,21 @@ export function createHandler({ storage, trackIds, origins, secret, now = () => 
     if (event.rawPath !== '/reports') return reply(404,{error:'not_found'});
     try {
       if (method === 'GET') {
-        const {trackId,date} = event.queryStringParameters ?? {};
+        const {trackId,date,days} = event.queryStringParameters ?? {};
+        if (days !== undefined && days !== '7') return reply(400,{error:'invalid_input'});
         if (!trackIds.has(trackId) || !validDate(date)) return reply(400,{error:'invalid_input'});
-        const rows = await storage.list(`REPORT#${trackId}#${date}`);
-        const visible = rows.filter(row => row.status === 'visible' && row.expiresAt > Math.floor(now().getTime()/1000));
-        return reply(200,{ reports:visible.slice(0,20).map(publicReport), count:visible.length });
+        const instant = now();
+        const recent = days === '7';
+        const end = recent ? japanDate(instant) : date;
+        const seconds = Math.floor(instant.getTime()/1000);
+        const partitions = await Promise.all(Array.from({length: recent ? 7 : 1}, (_, i) => {
+          const day = new Date(Date.parse(end + 'T00:00:00Z') - i * 86400000).toISOString().slice(0,10);
+          return storage.list(`REPORT#${trackId}#${day}`);
+        }));
+        // Query returns newest first within each partition. Promise.all preserves day order.
+        const visible = partitions.flat().filter(row => row.status === 'visible' && row.expiresAt > seconds);
+        return reply(200,{ reports:visible.slice(0,recent ? 5 : 20).map(publicReport), count:visible.length,
+          ...(recent ? {through:end} : {}) });
       }
       if (method !== 'POST') return reply(405,{error:'method_not_allowed'});
       if (!origins.includes(origin)) return reply(403,{error:'forbidden'});

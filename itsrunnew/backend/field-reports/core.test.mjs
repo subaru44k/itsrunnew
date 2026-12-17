@@ -67,3 +67,22 @@ it('keeps the API facility allowlist aligned with the published Track Dataset', 
   const tracks = JSON.parse(readFileSync(new URL('../../src/data/tracks.json', import.meta.url), 'utf8'));
   expect([...ids].sort()).toEqual(tracks.map(track => track.id).sort());
 });
+
+it('reads today and six preceding JST dates, filtering before the five-report limit',async()=>{
+  const {storage,event,handler}=setup();
+  event.requestContext.http.method='GET';
+  event.queryStringParameters={trackId:'track',date:'2026-09-20',days:'7'};
+  const row={status:'visible',expiresAt:2000000000};
+  storage.list.mockImplementation(async pk=>[
+    {...row,status:'hidden'}, {...row,expiresAt:0}, {...row,id:pk.slice(-2)}
+  ]);
+  const response=await handler(event);
+  expect(storage.list.mock.calls.map(([key])=>key)).toEqual(['16','15','14','13','12','11','10'].map(d=>'REPORT#track#2026-09-'+d));
+  const result=JSON.parse(response.body);
+  expect(result).toMatchObject({through:'2026-09-16',count:7});
+  expect(result.reports.map(r=>r.id)).toEqual(['16','15','14','13','12']);
+  storage.list.mockRejectedValueOnce(new Error('unavailable'));
+  expect((await handler(event)).statusCode).toBe(503);
+  event.queryStringParameters.days='8';
+  expect((await handler(event)).statusCode).toBe(400);
+});

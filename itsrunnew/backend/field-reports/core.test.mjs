@@ -86,3 +86,25 @@ it('reads today and six preceding JST dates, filtering before the five-report li
   event.queryStringParameters.days='8';
   expect((await handler(event)).statusCode).toBe(400);
 });
+
+it.each(['09:00-12:00','18:00-21:00','23:00-24:00','morning','afternoon','evening'])('stores and publishes the optional visit slot %s', async visitSlot=>{
+  const {storage,event,handler}=setup();
+  event.body=JSON.stringify({...body,visitSlot});
+  const result=await handler(event);
+  expect(result.statusCode).toBe(201);
+  expect(JSON.parse(result.body).report.visitSlot).toBe(visitSlot);
+  storage.list.mockResolvedValueOnce([storage.save.mock.calls[0][0]]);
+  event.requestContext.http.method='GET';
+  event.queryStringParameters={trackId:body.trackId,date:body.date,days:'7'};
+  expect(JSON.parse((await handler(event)).body).reports[0].visitSlot).toBe(visitSlot);
+});
+it.each(['',null,[],123,'25:00-26:00','10:60-12:00','12:00-12:00','13:00-12:00','23:01-24:00','free text'])('rejects invalid or future slot %j',visitSlot=>{
+  expect(validateInput({...body,visitSlot},new Set(['track']),now)).toBe('invalid_input');
+});
+it('uses the visit start in Japan time and accepts an omitted slot',()=>{
+  const early=new Date('2026-09-16T00:00:00Z');
+  const ids=new Set(['track']);
+  expect(validateInput({...body,visitSlot:'afternoon'},ids,early)).toBe('invalid_input');
+  expect(validateInput({...body,visitSlot:'09:00-12:00'},ids,early)).toBeNull();
+  expect(validateInput(body,ids,early)).toBeNull();
+});

@@ -41,6 +41,9 @@ try {
     failure=429;await section.locator('button[type=submit]').click();
     await section.locator('.field-reports-feedback--error').waitFor();
     assert.equal(await section.locator('textarea').inputValue(),'1〜2レーン閉鎖');
+    assert.equal('visitSlot' in posts[0], false);
+    const slot=section.locator('[data-testid=field-report-slot]');
+    await slot.selectOption('morning');
     failure=503;await section.locator('button[type=submit]').click();
     await page.waitForFunction(()=>!document.querySelector('.field-report-form button[type=submit]').disabled);
     assert.equal(await section.locator('textarea').inputValue(),'1〜2レーン閉鎖');
@@ -48,6 +51,9 @@ try {
     await section.locator('.field-reports-feedback--success').waitFor();
     await section.locator('.field-report-item').waitFor();
     assert.equal(await section.locator('.field-report-comment').textContent(),'1〜2レーン閉鎖');
+    assert.equal(posts[2].visitSlot,'morning');
+    assert.equal(await slot.inputValue(),'');
+    assert.match(await section.locator('.report-visit').innerText(),/午前|Morning/);
     assert.equal(posts.length,3); assert.equal(posts[2].date,today);assert.equal(posts[2].trackId,trackId);
     assert.match(posts[2].clientId,/^[a-f0-9-]{36}$/);assert.equal(posts[2].clientId,posts[0].clientId);
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),`https://itsrun.info/${locale==='en'?'en/':''}tracks/${trackId}`);
@@ -70,13 +76,24 @@ try {
     assert.equal(await section.locator('.field-report-comment img').count(),0);
     assert.match(await section.locator('.field-report-comment').textContent(),/<img/);
     const newest = reports[0];
-    assert.match(await section.locator('.field-report-item strong').innerText(),/今日|Today/);
+    assert.match(await section.locator('.field-report-item time').innerText(),/今日|Today/);
     reports=Array.from({length:6},(_,i)=>{
       const date=new Date(Date.parse(today)-(i+1)*86400000).toISOString().slice(0,10);
-      return {...newest,id:String(i),date,createdAt:date+'T08:11:00Z',comment:date};
+      return {...newest,id:String(i),date,outcome:['available','unavailable','partial'][i%3],
+        visitSlot:i===0?'13:00-17:00':undefined,createdAt:date+'T08:11:00Z',comment:date};
     });
     await page.reload();
-    await section.locator('.field-report-past').first().waitFor();
+    await section.locator('.report-outcome.available').first().waitFor();
+    assert.match(await section.locator('.field-report-item time').first().innerText(),/昨日|Yesterday/);
+    assert.equal(await section.locator('.report-visit').count(),1);
+    assert.match(await section.locator('.report-visit').innerText(),/13:00–17:00/);
+    for(const [outcome,symbol] of [['available','✓'],['partial','△'],['unavailable','×']]) {
+      const badge=section.locator('.report-outcome.'+outcome).first();
+      assert((await badge.innerText()).includes(symbol));
+      assert(await badge.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16));
+    }
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+    await section.locator('.field-report-list').screenshot({path:`/tmp/itsrun-reports-check/list-${locale}-${width}.png`});
     assert.equal(await section.locator('.field-report-item').count(),5);
     assert.match(await section.locator('.field-reports-empty').innerText(),/今日の投稿はありません|No reports today/);
     assert.match(await section.locator('.field-report-item time').first().innerText(),/17:11|5:11/);
@@ -84,8 +101,8 @@ try {
     reports.unshift(newest);
     await page.reload();
     await section.locator('.field-report-item').first().waitFor();
-    assert.match(await section.locator('.field-report-item strong').first().innerText(),/今日|Today/);
-    assert.equal(await section.locator('.field-report-past').count(),4);
+    assert.match(await section.locator('.field-report-item time').first().innerText(),/今日|Today/);
+    assert.equal(await section.locator('.report-today').count(),1);
     if(locale==='ja' && width===390) {
       await page.clock.install({time:new Date(`${today}T14:59:30Z`)});
       await page.reload();await section.locator('form').waitFor();

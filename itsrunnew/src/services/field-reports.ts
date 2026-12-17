@@ -5,6 +5,7 @@ export interface FieldReport {
   trackId: string;
   date: string;
   outcome: FieldReportOutcome;
+  visitSlot?: string;
   comment: string;
   createdAt: string;
 }
@@ -18,6 +19,7 @@ export interface CreateFieldReportInput {
   trackId: string;
   date: string;
   outcome: FieldReportOutcome;
+  visitSlot?: string;
   comment: string;
   clientId: string;
   website: '';
@@ -129,6 +131,8 @@ function isFieldReport(value: unknown): value is FieldReport {
     && typeof report.trackId === 'string'
     && typeof report.date === 'string'
     && (report.outcome === 'available' || report.outcome === 'partial' || report.outcome === 'unavailable')
+    && (report.visitSlot === undefined || (typeof report.visitSlot === 'string'
+      && /^(morning|afternoon|evening|[0-2]\d:[0-5]\d-[0-2]\d:[0-5]\d)$/.test(report.visitSlot)))
     && typeof report.comment === 'string'
     && typeof report.createdAt === 'string';
 }

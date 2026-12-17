@@ -4,9 +4,13 @@
 
 ## 表示と対象日
 
-施設詳細では予定の選択日にかかわらず、日本時間の今日を含む直近7日間の公開投稿を新しい順に最大5件表示します。今日と過去のラベル、投稿日時を各行に表示し、過去分しかないときは今日の投稿がないことを明記します。日本時間の今日だけ投稿でき、過去・未来の日付では今日へ戻る導線を出します。APIもJST日付を検証するため、開いたまま日付を跨いでも前日の報告には保存しません。時刻は利用時刻ではなく投稿時刻です。件数は7日間の公開分の合計です。未投稿、読込中、通信障害は別の状態です。
+施設詳細では予定の選択日にかかわらず、日本時間の今日を含む直近7日間の公開投稿を新しい順に最大5件表示します。結果バッジと投稿日時（曜日・時刻、当日と前日は今日・昨日も付記）を各行に表示し、過去分しかないときは今日の投稿がないことを明記します。日本時間の今日だけ投稿でき、過去・未来の日付では今日へ戻る導線を出します。APIもJST日付を検証するため、開いたまま日付を跨いでも前日の報告には保存しません。投稿日時と、投稿者が選んだ訪問時間帯は別の項目です。件数は7日間の公開分の合計です。未投稿、読込中、通信障害は別の状態です。
 
 `FieldReports.vue` と `services/field-reports.ts` がUIと通信を担当します。`VITE_FIELD_REPORTS_API` が未設定なら投稿不可の案内を表示します。localStorageは投稿共有の保存先ではありません。既存canonical、robots、route、sitemap、静的施設HTMLには投稿を追加せず、API応答もnoindex/no-storeです。
+
+### 訪問時間帯
+
+当日の確認済みの利用枠を終了分も含めて提示し、まだ始まっていない枠は選べません。時刻が不明な施設では午前（12時前）・午後（12時から18時前）・夜間（18時以降）の概算です。利用できなかった場合も訪問した枠を選べます。初期値は未選択で送信時に省略し、旧投稿にも時刻を推定して補いません。選んだ時間帯は公開されます。公式の利用判定には使用せず、GA4にも送りません。
 
 ## APIとデータ
 
@@ -14,8 +18,9 @@
 
 - `GET /reports?trackId=…&date=YYYY-MM-DD`: `{reports, count}`。最新20件、visibleかつ有効期限内だけ返します。
 - `GET /reports?trackId=…&date=YYYY-MM-DD&days=7` はサーバーのJST今日を基準に日別7区画を並列取得し、非表示・期限切れを除外して新着5件、合計件数、基準日 `through` を返します。1区画でも障害なら503。旧APIや日付のずれによる誤表示を避けるため、クライアントはthroughとJST今日の一致を確認します。公開時は各環境で独立APIを先に配備し、throughと件数を確認してからアプリを公開します。ロールバックは逆順です。
-- `POST /reports`: `{trackId,date,outcome,comment,clientId,website:''}`。outcomeは`available|partial|unavailable`。成功201、入力400、日付跨ぎ409、制限429、障害503。
-- レポート項目: `schemaVersion:1`, `id`, `trackId`, `date`, `outcome`, `comment`, サーバー生成`createdAt`, `status:visible|hidden`, `expiresAt`。
+- `POST /reports`: `{trackId,date,outcome,visitSlot?,comment,clientId,website:''}`。outcomeは`available|partial|unavailable`。成功201、入力400、日付跨ぎ409、制限429、障害503。
+- レポート項目: `schemaVersion:1`, `id`, `trackId`, `date`, `outcome`, 任意の`visitSlot`, `comment`, サーバー生成`createdAt`, `status:visible|hidden`, `expiresAt`。
+- `visitSlot` は `09:00-12:00` などの開始・終了時刻、または `morning|afternoon|evening`。APIは形式、時間の前後関係と開始済みかをJSTで検証します。施設の実績を証明する値ではありません。公開は追加フィールドを受け付ける独立APIを先に更新し、続いてアプリを配備します。
 - DynamoDB key: `pk=REPORT#施設ID#日付`, `sk=投稿ISO時刻#UUID`。将来属性を足せますが汎用フォーム基盤は作りません。
 - 施設allowlist: `backend/field-reports/track-ids.json`。施設追加時はtracks.jsonから再生成し、APIも再配備してください。unit testで不一致を検出します。
 

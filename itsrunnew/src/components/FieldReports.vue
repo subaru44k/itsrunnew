@@ -29,6 +29,15 @@
           </label>
         </fieldset>
 
+        <label class="field-report-slot-label">
+          <span>{{ isEnglish ? 'When did you visit? (optional)' : '訪れた時間帯（任意）' }}</span>
+          <select v-model="visitSlot" :disabled="submitting" data-testid="field-report-slot">
+            <option value="">{{ isEnglish ? 'Not specified' : '指定しない' }}</option>
+            <option v-for="slot in slotOptions" :key="slot" :value="slot" :disabled="slotStart(slot) > nowTime">
+              {{ slotLabel(slot) }}
+            </option>
+          </select>
+        </label>
         <label class="field-report-comment-label">
           <span>{{ copy.commentLabel }}</span>
           <textarea v-model="comment" maxlength="200" rows="4" :placeholder="copy.commentPlaceholder" :disabled="submitting" />
@@ -59,10 +68,16 @@
         <ol v-if="reports.length" data-testid="field-report-list" class="field-report-list">
           <li v-for="report in reports" :key="report.id" class="field-report-item">
             <div class="field-report-item-heading">
-              <strong v-if="report.date === currentToday">{{ isEnglish ? 'Today' : '今日' }} · {{ outcomeLabel(report.outcome) }}</strong>
-              <strong v-else class="field-report-past">{{ isEnglish ? 'Past report' : '過去の報告' }} · {{ outcomeLabel(report.outcome) }}</strong>
-              <time :datetime="report.createdAt">{{ copy.submittedAt }}: {{ createdAtLabel(report.createdAt) }} {{ copy.japanTime }}</time>
+              <strong class="report-outcome" :class="report.outcome">
+                <span aria-hidden="true">{{ symbols[report.outcome] }}</span>{{ outcomeLabel(report.outcome) }}
+              </strong>
+              <time :datetime="report.createdAt">
+                <span v-if="report.date === currentToday" class="report-today">{{ isEnglish ? 'Today' : '今日' }}</span>
+                <span v-else-if="report.date === yesterday">{{ isEnglish ? 'Yesterday' : '昨日' }}</span>
+                {{ isEnglish ? 'Posted' : '' }} {{ createdAtLabel(report.createdAt) }} {{ isEnglish ? 'JST' : '投稿' }}
+              </time>
             </div>
+            <p v-if="report.visitSlot" class="report-visit">{{ isEnglish ? 'Visit' : '訪問時間帯' }} · {{ slotLabel(report.visitSlot) }}</p>
             <p v-if="report.comment" class="field-report-comment">{{ report.comment }}</p>
           </li>
         </ol>
@@ -74,6 +89,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { tokyoTime } from '../model/facility-schedule';
 import { useI18n } from 'vue-i18n';
 import {
   createFieldReport,
@@ -90,6 +106,7 @@ import { trackProductEvent } from '../services/analytics';
 const props = withDefaults(defineProps<{
   trackId: string;
   selectedDate: string;
+  visitSlots: string[];
   locale?: 'ja' | 'en';
 }>(), { locale: undefined });
 
@@ -112,6 +129,32 @@ const comment = ref('');
 const submitting = ref(false);
 const submitFeedback = ref<{ kind: 'success' | 'error'; code?: FieldReportErrorCode } | null>(null);
 const currentToday = ref(todayInJapan());
+const yesterday = computed(() => new Date(Date.parse(currentToday.value) - 86400000).toISOString().slice(0, 10));
+const symbols = { available: '✓', partial: '△', unavailable: '×' };
+const visitSlot = ref('');
+const nowTime = ref(tokyoTime(new Date()));
+const slotOptions = computed(() => props.visitSlots.length ? props.visitSlots : ['morning', 'afternoon', 'evening']);
+watch(slotOptions, slots => {
+  if (!slots.includes(visitSlot.value)) visitSlot.value = '';
+});
+function slotStart(slot: string) {
+  if (slot === 'morning') return '00:00';
+  if (slot === 'afternoon') return '12:00';
+  if (slot === 'evening') return '18:00';
+  return slot.slice(0, 5);
+}
+function slotLabel(slot: string) {
+  const labels: Record<string, string> = {
+    morning: isEnglish.value ? 'Morning (before noon)' : '午前（12時まで）',
+    afternoon: isEnglish.value ? 'Afternoon (12:00–18:00)' : '午後（12〜18時）',
+    evening: isEnglish.value ? 'Evening (from 18:00)' : '夜間（18時以降）',
+    '09:00-12:00': isEnglish.value ? 'Morning' : '午前',
+    '13:00-17:00': isEnglish.value ? 'Afternoon' : '午後',
+    '18:00-21:00': isEnglish.value ? 'Evening' : '夜間',
+  };
+  if (!slot.includes('-')) return labels[slot];
+  return [labels[slot], slot.replace('-', '–')].filter(Boolean).join(' ');
+}
 const outcomeOptions = computed(() => isEnglish.value
   ? [
       { value: 'available' as const, label: 'I could use it' },
@@ -129,8 +172,7 @@ const copy = computed(() => isEnglish.value ? {
   intro: 'These are unverified field reports from visitors. They may differ from the official schedule and do not guarantee current availability.',
   targetDate: 'Target date:',
   japanTime: '(Japan time)',
-  submittedAt: 'Submission time',
-  privacyNote: 'No login is required. Comments are public. Do not include personal information.',
+  privacyNote: 'No login is required. Visit times and comments are public. Do not include personal information.',
   privacyLink: 'Privacy',
   unavailable: 'Field reports are currently unavailable.',
   loading: 'Loading field reports…',
@@ -151,8 +193,7 @@ const copy = computed(() => isEnglish.value ? {
   intro: '利用者からの未確認の現地報告です。公式予定とは異なり、現在の利用可否を保証しません。',
   targetDate: '対象日：',
   japanTime: '（日本時間）',
-  submittedAt: '投稿時刻',
-  privacyNote: 'ログイン不要です。コメントは公開されます。個人情報は記入しないでください。',
+  privacyNote: 'ログイン不要です。時間帯・コメントは公開されます。個人情報は記入しないでください。',
   privacyLink: 'プライバシー',
   unavailable: '現地レポートは現在利用できません。',
   loading: '現地レポートを読み込んでいます…',
@@ -226,6 +267,7 @@ function todayInJapan() {
 
 function updateToday() {
   currentToday.value = todayInJapan();
+  nowTime.value = tokyoTime(new Date());
 }
 
 function formatDateOnly(date: string) {
@@ -245,8 +287,7 @@ function createdAtLabel(createdAt: string) {
   if (Number.isNaN(parsed.getTime())) return createdAt;
   return new Intl.DateTimeFormat(isEnglish.value ? 'en-US' : 'ja-JP', {
     timeZone: 'Asia/Tokyo',
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).format(parsed);
 }
 
@@ -328,6 +369,7 @@ async function submitReport() {
       trackId: props.trackId,
       date: props.selectedDate,
       outcome: selectedOutcome.value,
+      ...(visitSlot.value ? { visitSlot: visitSlot.value } : {}),
       comment: comment.value,
       clientId: getFieldReportsClientId(),
       website: '',
@@ -335,6 +377,7 @@ async function submitReport() {
     if (requestVersion !== viewVersion || submitController !== controller) return;
     trackProductEvent('field_report_complete', eventParameters());
     selectedOutcome.value = '';
+    visitSlot.value = '';
     comment.value = '';
     submitFeedback.value = { kind: 'success' };
     void loadReports();
@@ -361,6 +404,7 @@ watch([() => props.trackId, () => props.selectedDate, currentToday], () => {
   reportsErrorCode.value = null;
   reportsLoading.value = false;
   selectedOutcome.value = '';
+  visitSlot.value = '';
   comment.value = '';
   submitFeedback.value = null;
   hasStarted = false;
@@ -403,13 +447,19 @@ onBeforeUnmount(() => {
 .field-reports-error p,.field-reports-feedback { margin: 0 0 8px; }
 .field-reports-feedback--success { color: #00695c; background: #e0f2f1; }
 .field-reports-feedback--error { color: #8e1717; background: #ffebee; }
-.field-report-list { display: grid; gap: 0; padding: 0; margin: 0; list-style: none; }
-.field-report-item { padding: 12px 0; border-bottom: 1px solid #e2e5ee; }
-.field-report-item:first-child { padding-top: 0; }
-.field-report-item-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.field-report-item-heading strong { color: #283593; }
-.field-report-item-heading strong.field-report-past { color: #545966; }
-.field-report-item-heading time { color: #646a78; font-size: 12px; white-space: nowrap; }
+.field-report-slot-label { display: grid; gap: 5px; margin-bottom: 14px; font-weight: 700; }
+.field-report-slot-label select { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #9da3b4; border-radius: 6px; background: white; color: #11234a; font-weight: 400; appearance: auto; }
+.field-report-list { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.field-report-item { min-width: 0; padding: 14px; border: 1px solid #dce2ef; border-radius: 10px; background: white; }
+.field-report-item-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.report-outcome { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 8px; font-size: 17px; font-weight: 700; line-height: 1.45; }
+.report-outcome span { font-size: 20px; line-height: 1; }
+.report-outcome.available { color: #07633e; background: #dff7eb; }
+.report-outcome.partial { color: #8a4200; background: #fff0d6; }
+.report-outcome.unavailable { color: #a01e29; background: #ffe5e7; }
+.field-report-item-heading time { color: #505b71; font-size: 13px; }
+.report-today { color: #1744d2; font-weight: 700; }
+.report-visit { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: #11234a; }
 .field-report-comment { margin: 7px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .field-report-count { margin: 10px 0 14px; color: #646a78; font-size: 12px; }
 .field-report-list-heading { margin: 20px 0 10px; color: #283593; font-size: 18px; }
@@ -433,6 +483,6 @@ onBeforeUnmount(() => {
 .field-reports-link-button { padding: 0; border: 0; color: inherit; background: transparent; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 @media (max-width: 600px) {
   .field-reports { padding: 16px; }
-  .field-report-item-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .field-report-item-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
 }
 </style>

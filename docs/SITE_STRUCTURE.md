@@ -18,7 +18,7 @@ ItsRunは、陸上トラック・ランニングコースの検索、個人利�
 
 - **施設情報**は [tracks.json](../itsrunnew/src/data/tracks.json) と [running-courses.json](../itsrunnew/src/data/running-courses.json) が正本です。公開施設数は配備revisionを特定してから、そのrevisionのデータで集計します。収集根拠と採否は [施設データ](TRACK_DATA.md) と [施設追加・再確認の手順](TRACK_EXPANSION_PLAYBOOK.md) を参照してください。
 - **公式の個人利用予定**は [collector](../itsrunnew/scripts/availability/) がブラウザの外で収集します。1回の収集から日別・施設別JSONを作り、照合後に世代ファイルを先に公開し、最後にmanifestを切り替えます。検索は日別、施設詳細の予定一覧は施設別を使います。失敗・期限切れ・未確認は `unknown` です。コースの利用可否は [専用collector](../itsrunnew/scripts/course-availability/) の週次snapshotです。[予定データの仕様と手順](AVAILABILITY.md)
-- **匿名の現地レポート**は独立したAPI Gateway・Lambda・DynamoDBを使います。FieldReports.vueは日本時間の今日を含む7日分を1回のGETで取得し、今日を先頭に新着5件まで投稿日時付きで表示します。公式の判定を上書きしません。運営用のscripts/audit-field-reports.mjsは公開コメントを抽出し、scripts/moderate-field-report.mjsは非表示・復元・本文のみの削除を扱います。[APIと運用手順](FIELD_REPORTS.md)
+- **匿名の現地レポート**は独立したAPI Gateway・Lambda・DynamoDBを使います。FieldReports.vueは日本時間の今日を含む7日分を1回のGETで取得し、今日を先頭に新着5件まで表示します。利用結果を記号・色・文字のバッジで区別し、訪問時間帯（任意）と日本時間の投稿日時を分けます。TrackDetail.vueから確認済みの当日枠を渡し、時刻不明時は午前・午後・夜間を選べます。公式の判定を上書きしません。運営用のscripts/audit-field-reports.mjsは公開コメントを抽出し、scripts/moderate-field-report.mjsは非表示・復元・本文のみの削除を扱います。[APIと運用手順](FIELD_REPORTS.md)
 
 ## 作業別の参照先
 

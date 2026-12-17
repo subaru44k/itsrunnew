@@ -101,6 +101,7 @@
 
       <div class="detail-content">
         <FieldReports
+          :visit-slots="reportSlots"
           :key="`${track.id}|${selectedDate}`"
           :track-id="track.id"
           :selected-date="selectedDate"
@@ -384,6 +385,11 @@ const plannedClosure = computed(() => availability.value?.status === 'unavailabl
   : null);
 const useEnded = computed(() => {
   return !!availability.value && hasUse.value && selectedDate.value === today.value && confirmedPeriodsHaveEnded(availability.value, clock.value);
+});
+const reportSlots = computed(() => {
+  if (selectedLoading.value || !hasUse.value) return [];
+  return [...new Set(mergedPeriods.value.flatMap(({ from, to }) =>
+    from && to && from < to ? [`${from}-${to}`] : []))];
 });
 const decisionSlots = computed(() => {
   if (selectedLoading.value || !hasUse.value) return [];

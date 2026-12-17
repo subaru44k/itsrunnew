@@ -100,6 +100,8 @@ GA4は正式domainに限定し、日本以外・地域判定不能ではアク�
 
 ## 現地確認レポート
 
+7日間の表示を有効にする際は独立APIの `days=7` 対応をアプリより先に配備してください。監査とコメント削除の手順は[現地レポートの運用](../docs/FIELD_REPORTS.md)を参照してください。
+
 施設詳細に匿名の利用結果3択＋任意200文字コメントを追加しています。公式availabilityを変更せず、日本時間の今日だけ投稿できます。共有データのため、静的フロントエンドとは別にAPI Gateway / Lambda / DynamoDBを使います。
 
 `npm run reports:install`でAPI依存を準備し、`npm run reports:synth -- -c environment=preview`、`npm run reports:deploy -- -c environment=preview`で独立stackを配備します。出力API URLを`VITE_FIELD_REPORTS_API`へ設定してbuildします。未設定では投稿を無効化します。Productionは別stack・別データです。既存schedule backendは追加しません。

@@ -178,3 +178,5 @@ GA4の送信リクエスト生成確認は `node scripts/analytics-smoke.mjs`（
 上柚木の10/23更新PDFに重ねた公認更新工事の休場告知を、`reviewed-kamiyugi.ts`で原本hash一致時だけ判定します。2026/11/2〜2027/2/28（予定）の119日は利用不可で、表の「ー」を閉鎖と解釈したものではありません。2026年URLの年またぎ発見は当該URLと告知期間だけ許し、取得後のhashで検証します。休場前の表は既存判定を保持し、11/2以降の未知資料はsource_changed、再開後の利用可は推測しません。原本・確認根拠は `scripts/availability/fixtures/kamiyugi-20261102-provenance.md`、全119日と境界・差替えguardは `kamiyugi-20261102.test.ts` に保持します。
 
 公開後の`npm run test:release`はトラックに加え、配備した成果物に含まれるランニングコースの件数・日英route・起動も検証します。共有TypeScriptの可否判定には既存依存のtsx loaderを使います。
+
+平塚の[12/18更新表](scripts/availability/fixtures/hiratsuka-20261218-provenance.md)は改修工事の要約表と公式告知を照合し、告知に明記された2026/12/14〜2027/2/19を利用不可とします。期間外の利用可否は要確認です。

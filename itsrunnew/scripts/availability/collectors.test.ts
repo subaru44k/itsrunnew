@@ -346,7 +346,7 @@ describe('availability collectors', () => {
     const closureEnd = await collectAvailability('2026-11-30', { now, fetchImpl });
     expect(closureEnd.find(item => item.trackId === 'yoyogi-park-athletic-track')).toMatchObject({ status: 'unavailable' });
     const afterPlannedClosure = await collectAvailability('2026-12-01', { now, fetchImpl });
-    expect(afterPlannedClosure.find(item => item.trackId === 'yoyogi-park-athletic-track')).toMatchObject({ status: 'unknown', unknownReason: 'insufficient_information' });
+    expect(afterPlannedClosure.find(item => item.trackId === 'yoyogi-park-athletic-track')).toMatchObject({ status: 'unknown', unknownReason: 'source_changed' });
 
     const wednesday = await collectAvailability('2026-08-26', { now, fetchImpl });
     expect(wednesday.find(item => item.trackId === 'toneri-park-athletic-track')?.status).toBe('available');

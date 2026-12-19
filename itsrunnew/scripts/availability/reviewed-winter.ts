@@ -194,6 +194,8 @@ export function reviewedDates() {
   add('hattori', dec, [21, 22], [slot('13:00', '17:00', trackOnly)]);
   add('hattori', dec, [23, 24, 25, 26, 27], [closed('団体利用のため個人利用不可')]);
   add('hattori', dec, [28], [slot('09:00', '12:00', trackOnly)]);
+  add('hattoriYearEnd', dec, [29, 30, 31], [closed('スポーツ施設の年末年始休業')]);
+  add('hattoriYearEnd', jan, [1, 2, 3], [closed('スポーツ施設の年末年始休業')]);
   return schedule;
 }
 

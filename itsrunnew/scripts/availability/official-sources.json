@@ -191,6 +191,11 @@
       ]
     }
   },
+  "hattoriYearEnd": {
+    "trackId": "hattori-ryokuchi-athletics-stadium",
+    "url": "https://hattori-ryokuchi.com/%e5%b9%b4%e6%9c%ab%e5%b9%b4%e5%a7%8b%e4%bc%91%e6%a5%ad%e6%9c%9f%e9%96%93%e3%81%ae%e3%81%8a%e7%9f%a5%e3%82%89%e3%81%9b/",
+    "sha256": "5e46b3447673ea39e02ea9c9beb1f56136d0e8071f9bc22491fe44cc5529f2e7"
+  },
   "koshigayaJan": {
     "trackId": "koshigaya-shirakobato-track",
     "url": "https://kouen-kyougijyou.kosi-kanri.com/contents/wp-content/uploads/2026/09/dc8affd450092e48f680e920f4e03ed7-5.pdf",

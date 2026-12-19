@@ -1,0 +1,158 @@
+{
+  "mitsuzawa": {
+    "trackId": "mitsuzawa-park-athletic-stadium",
+    "url": "https://www.hama-midorinokyokai.or.jp/park/mitsuzawa/details/20261kojin.php",
+    "sha256": "f142f0568f1a6742bf214587cfcfac1e43baf79eeec75ee22a1f256dd71e0a4c"
+  },
+  "ayase": {
+    "trackId": "ayase-citizen-sports-center-track",
+    "url": "https://shisetsu.mizuno.jp/m-7507-0001/news/page/18723",
+    "sha256": "4a3fda7c544770bb19d28e8acce7055b6eef7214b702ea9555477d3e5258408d"
+  },
+  "kasugai": {
+    "trackId": "spore-kasugai-athletic-stadium",
+    "url": "https://www.spofure-kasugai.or.jp/sports/asamiya/asamiyakojinnriyou/",
+    "sha256": "2c4b6e49820f2a55948f49c08f6ee60c1e3046a831195d880f7624c9561dd753"
+  },
+  "kashiwa": {
+    "trackId": "kashiwanoha-park-athletic-stadium",
+    "url": "https://www.cue-net.or.jp/file.jsp?id=1696",
+    "sha256": "1ece7cc0914c25f39fb532198f1e32ded087affc16fb9fe9ee150d51a2e5205b"
+  },
+  "kanaoka": {
+    "trackId": "osaka-kanaoka-park-athletics-stadium",
+    "url": "https://sakai-espa.com/topics/kanaoka/kyouyou.files/2026_11-12.pdf",
+    "sha256": "4f2d63de0f198da3817562fcc1fa01a36590e2294d89504bb3c846a56d311ea6"
+  },
+  "toyokawa": {
+    "trackId": "okaken-athlete-field",
+    "url": "https://toyokawa-sports.net/important/%E3%80%90%E9%87%8D%E8%A6%81%E3%80%91okaken%E3%82%A2%E3%82%B9%E3%83%AA%E3%83%BC%E3%83%88%E3%83%95%E3%82%A3%E3%83%BC%E3%83%AB%E3%83%89%E4%BC%91%E9%A4%A8%E3%81%AE%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B/",
+    "sha256": "c5da34f2ca0e9d280cf0043a0e93b31050b3cb8d4986245d1043d1881524547f"
+  },
+  "takatsukiDec": {
+    "trackId": "takatsuki-athletics-stadium",
+    "url": "https://shisetsu.mizuno.jp/storage/rel_doc/m-7202/105_13021102_3.pdf",
+    "sha256": "029edb454aaecf0a51607e83446c107727cc9c9c0316b2e33b9435e037a704b5",
+    "landing": "https://shisetsu.mizuno.jp/m-7202/news/page/22048"
+  },
+  "takatsukiJan": {
+    "trackId": "takatsuki-athletics-stadium",
+    "url": "https://shisetsu.mizuno.jp/storage/rel_doc/m-7202/105_10281252_2.pdf",
+    "sha256": "cca8398f4b0b25ddb8f448d0def53c4844d92dbf7367801ad195405957c3ef7b",
+    "landing": "https://shisetsu.mizuno.jp/m-7202/news/page/22048"
+  },
+  "hiroshimaDec": {
+    "trackId": "balcom-bmw-hiroshima-main-stadium",
+    "url": "https://shisetsu.mizuno.jp/storage/rel_doc/m-7103/502_07271243_1.pdf",
+    "sha256": "54741e409ff10e4ab06c2c640faffe4631ef3f5c5220a222bcfadc7b9807ff4e",
+    "landing": "https://shisetsu.mizuno.jp/m-7103/news/page/25592"
+  },
+  "hiroshimaJan": {
+    "trackId": "balcom-bmw-hiroshima-main-stadium",
+    "url": "https://shisetsu.mizuno.jp/storage/rel_doc/m-7103/502_09461215_3.pdf",
+    "sha256": "4c479c871e7c357df1c629c94128c08042f5d0fd4b0eddd965c17d9f13c6e9dc",
+    "landing": "https://shisetsu.mizuno.jp/m-7103/news/page/25592"
+  },
+  "suitaDec": {
+    "trackId": "suita-general-sports-ground",
+    "url": "https://playground.suita-shisetsu.com/wp-content/uploads/2026/09/%E5%80%8B%E4%BA%BA%E4%BD%BF%E7%94%A8%E4%BA%88%E5%AE%9A%E8%A1%A8R8%E5%B9%B412%E6%9C%88%EF%BC%89.pdf",
+    "sha256": "295a2f5d5bbedd87b9add9811ebbab11f810d7349c940ecbbf651110697fd64d",
+    "landing": "https://playground.suita-shisetsu.com/information/post-220/"
+  },
+  "musashinoJan": {
+    "trackId": "musashino-athletic-track",
+    "url": "https://www.musashino.or.jp/_res/projects/default_project/_page_/001/002/996/202701ri.pdf",
+    "sha256": "58a5ac09f199344689ed7365b1cc262843d6b4cbbc62a5251f8b3bf9a1a5cbb0",
+    "landing": "https://www.musashino.or.jp/sports/1001575/1002996.html"
+  },
+  "musashinoDec": {
+    "trackId": "musashino-athletic-track",
+    "url": "https://www.musashino.or.jp/_res/projects/default_project/_page_/001/002/996/202612ri.pdf",
+    "sha256": "0640a646b09cea776b43974e9fd52d90bad908381b98ec659f121e72f72b4edf",
+    "landing": "https://www.musashino.or.jp/sports/1001575/1002996.html"
+  },
+  "okudoDec": {
+    "trackId": "okudo-sports-center-track",
+    "url": "https://spo.katsushika-web.net/uploads/athletics_personal_schedule.pdf",
+    "sha256": "99aac33d4a50c8a63e11d0ab134347f33c2bba080a5d2861256c1c5175c8d8f0",
+    "landing": "https://spo.katsushika-web.net/info/info-6043/"
+  },
+  "koshigayaDec": {
+    "trackId": "koshigaya-shirakobato-track",
+    "url": "https://kouen-kyougijyou.kosi-kanri.com/contents/wp-content/uploads/2026/09/5c8fe2551e6d7711ad4906bb76109f5a-11.pdf",
+    "sha256": "927953708ca41cfa9d1609bbe6fa1bcb94e2f188436db5376f0fb0c6df4a6721",
+    "landing": "https://kouen-kyougijyou.kosi-kanri.com/event/202609309050"
+  },
+  "urayasuDec": {
+    "trackId": "urayasu-athletic-stadium",
+    "url": "https://www.urayasu-zaidan.or.jp/_res/projects/default_project/_page_/001/002/148/2026.12.pdf",
+    "sha256": "e2af8cb393e3ba08452f387150467f16118d773f899b1759ad7b40e7f72926d1",
+    "landing": "https://www.urayasu-zaidan.or.jp/rikujyo/1002148/index.html"
+  },
+  "gionDec": {
+    "trackId": "sagamihara-gion-stadium-track",
+    "url": "https://a-stadium.jpn.org/0812-riyouyotei1215.pdf",
+    "sha256": "e5fcbe590bf6e2fe69d6a6aa06489d062eb5eb5ed797788c93edf1994a251fc0",
+    "landing": "https://a-stadium.jpn.org/"
+  },
+  "gionJan": {
+    "trackId": "sagamihara-gion-stadium-track",
+    "url": "https://a-stadium.jpn.org/0901-riyouyotei1215.pdf",
+    "sha256": "f1fd5cbba68b3d21ae579b2acb9762bb4a928a60c6c482d4f885549041bd3c92",
+    "landing": "https://a-stadium.jpn.org/"
+  },
+  "mizuhoDec": {
+    "trackId": "paloma-mizuho-north-athletic-stadium",
+    "url": "https://mizuho-loop.jp/wp-content/uploads/2026/11/%E5%8C%97%E9%99%B8%E5%80%8B%E4%BA%BA%E8%B5%B0%E8%A1%8C%E5%8F%AF%E8%83%BD%E6%97%A5%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC12%E6%9C%88261205.pdf",
+    "sha256": "446fba5c0f5446def43c8f88297562df11add8f96aead8b9bf38b65bbefb05ca",
+    "landing": "https://mizuho-loop.jp/news/2026/11/27/%E3%80%9011-25%E6%9B%B4%E6%96%B0%E3%80%91%E3%83%91%E3%83%AD%E3%83%9E%E7%91%9E%E7%A9%82%E3%82%B9%E3%83%9D%E3%83%BC%E3%83%84%E3%83%91%E3%83%BC%E3%82%AF-%E5%88%A9%E7%94%A8%E3%82%AB%E3%83%AC%E3%83%B3-2/"
+  },
+  "mihamaDec": {
+    "trackId": "mihama-sports-park-athletic-stadium",
+    "url": "https://mihama-sportspark.aichi.jp/wp-content/uploads/2026/12/20261216%E7%8F%BE%E5%9C%A8_%E9%99%B8%E4%B8%8A%E7%AB%B6%E6%8A%80%E5%A0%B4%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E4%BA%88%E5%AE%9A%E3%80%9012%E6%9C%88%E5%88%86%E3%80%91.pdf",
+    "sha256": "728a2b6ed00d223b8d63e6281f1615684a24d036d3ab3ae3e8298fc497ab80c5",
+    "landing": "https://mihama-sportspark.aichi.jp/news/%E3%80%908%E6%9C%88%E5%88%86%E3%80%91%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E5%B0%82%E7%94%A8%E6%97%A5%E3%83%BB%E6%99%82%E9%96%93%E5%B8%AF%E3%81%AE%E4%BA%88%E5%AE%9A/"
+  },
+  "mihamaJan": {
+    "trackId": "mihama-sports-park-athletic-stadium",
+    "url": "https://mihama-sportspark.aichi.jp/wp-content/uploads/2026/12/20261216%E7%8F%BE%E5%9C%A8_%E9%99%B8%E4%B8%8A%E7%AB%B6%E6%8A%80%E5%A0%B4%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E4%BA%88%E5%AE%9A%E3%80%901%E6%9C%88%E5%88%86%E3%80%912.pdf",
+    "sha256": "8248be71da96b768c1295afdecd42973f0db597c4081c388dc66077d7b9db913",
+    "landing": "https://mihama-sportspark.aichi.jp/news/%E3%80%908%E6%9C%88%E5%88%86%E3%80%91%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E5%B0%82%E7%94%A8%E6%97%A5%E3%83%BB%E6%99%82%E9%96%93%E5%B8%AF%E3%81%AE%E4%BA%88%E5%AE%9A/"
+  },
+  "heiwadaiDec": {
+    "trackId": "heiwadai-athletic-stadium",
+    "url": "https://www.midorimachi.jp/images/park/26121116433717.pdf",
+    "sha256": "fd7f26b88cc890660d7c31b06763566f912251e3e5cd94e820811f1713b9cf3b",
+    "landing": "https://www.midorimachi.jp/maiduru/guides/"
+  },
+  "kumagayaDec": {
+    "trackId": "kumagaya-sports-culture-park-track",
+    "url": "https://www.parks.or.jp/kumagaya/guide/files/1816/001816/att_0000120.jpg",
+    "sha256": "2d1e80f18dcea6e95801ebfbb70d40f2b009521ab4f274e544f24e380c832242",
+    "landing": "https://www.parks.or.jp/kumagaya/guide/001/001816.html"
+  },
+  "kumagayaJan": {
+    "trackId": "kumagaya-sports-culture-park-track",
+    "url": "https://www.parks.or.jp/kumagaya/guide/files/1816/001816/att_0000121.jpg",
+    "sha256": "21306e1bc0b08331c019ef4ec1d5c58db86c4b0989f211965d392a827d605fb2",
+    "landing": "https://www.parks.or.jp/kumagaya/guide/001/001816.html"
+  },
+  "ryuhokuDec": {
+    "trackId": "okazaki-ryuhoku-stadium",
+    "url": "https://www.ryuhoku-sf.jp/news/data/12%E6%9C%8815%E6%97%A5%EF%BD%9E.jpg",
+    "sha256": "99bc60d4ce8375160d13e0697b083ee6628bbd5e25f05a7b60d7d6253871d935",
+    "landing": "https://www.ryuhoku-sf.jp/news/detail.php?no=611"
+  },
+  "suitaJan": {
+    "trackId": "suita-general-sports-ground",
+    "url": "https://playground.suita-shisetsu.com/wp-content/uploads/2026/10/%E5%80%8B%E4%BA%BA%E4%BD%BF%E7%94%A8%E4%BA%88%E5%AE%9A%E8%A1%A8R9%E5%B9%B41%E6%9C%88%EF%BC%89.pdf",
+    "sha256": "41af7e8ff3922afc13bc60ae4297c911701f92d64421b5ed75333233076b1772",
+    "landing": "https://playground.suita-shisetsu.com/information/post-255/"
+  },
+  "field": {
+    "trackId": "sagamihara-gion-field"
+  },
+  "auxiliary": {
+    "trackId": "balcom-bmw-hiroshima-auxiliary-stadium"
+  }
+}

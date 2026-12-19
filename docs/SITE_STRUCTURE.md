@@ -44,3 +44,5 @@ PreviewとProductionは独立したS3 + CloudFrontで、Previewのcontent配備�
 練馬の12月18日更新表は12/18〜24の7日21枠を原本と凡例で確認しました。19・20日は全枠団体利用、21〜24日の昼は緑レーンでジョギング・ウォーキングのみ。22日は朝と午後、23日は朝に半面を開放します。原本・確認根拠は `nerima-20261218-provenance.md`、全枠・期間境界・資料変更の回帰は `nerima-20261218.test.ts` に保持します。
 
 織田フィールドは[公式の競技場欄と臨時告知](../itsrunnew/scripts/availability/yoyogi-official.ts)を確認し、定期開放・休場と[Instagram補足](../itsrunnew/scripts/availability/reviewed-yoyogi-calendar.ts)を分けて判定します。終了済みの検査案内は12月19日以降、施設案内と再開告知から別々に削除されても判定できます。[照合手順](AVAILABILITY.md#織田フィールドの公式案内と補足)・[原本](../itsrunnew/scripts/availability/fixtures/yoyogi-20261219-provenance.md)・[回帰テスト](../itsrunnew/scripts/availability/yoyogi-instagram.test.ts)
+
+[公式日程の追加照合](../itsrunnew/scripts/availability/reviewed-winter.ts)はrange収集時に新規18施設と既存3施設を扱います。[取得先と原本hash](../itsrunnew/scripts/availability/official-sources.json)を使い、同じ収集から日別・施設別を作ります。[照合範囲と更新方法](AVAILABILITY.md#公式日程の追加照合)

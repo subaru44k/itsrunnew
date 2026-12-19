@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { expect, it } from 'vitest';
+import { dateKeys } from './range';
+import { applyWinter, winterRecords } from './reviewed-winter';
+import sources from './official-sources.json';
+
+const now = new Date('2026-12-19T01:00Z');
+const dates = dateKeys('2026-12-19', 31);
+const bodies = new Map<string, Buffer>();
+function read(name: string) {
+  return readFileSync(new URL('./fixtures/official-20261219/' + name, import.meta.url));
+}
+for (const [key, source] of Object.entries(sources)) {
+  if (!('url' in source)) continue;
+  if ('landing' in source) bodies.set(source.landing, gunzipSync(read(key + '.html.gz')));
+  const ext = source.url.endsWith('.jpg')
+    ? '.jpg'
+    : source.url.endsWith('.pdf') || key === 'kashiwa'
+      ? '.pdf'
+      : '.html.gz';
+  const data = read(key + ext);
+  bodies.set(source.url, ext.endsWith('gz') ? gunzipSync(data) : data);
+}
+bodies.set('https://toyokawa-sports.net/important/', gunzipSync(read('important.html.gz')));
+const fetchFixture: typeof fetch = async (url) => new Response(new Uint8Array(bodies.get(String(url))!));
+
+it('matches the reviewed publication window, dates, exceptions and venue boundaries', async () => {
+  const records = await winterRecords(dates, now, fetchFixture);
+  const at = (key: keyof typeof sources, date: string) =>
+    records.find((r) => r.trackId === sources[key].trackId && r.date === date);
+  expect(records.filter((r) => r.unknownReason && r.unknownReason !== 'outside_published_period')).toEqual([]);
+  expect(new Set(records.map((r) => r.trackId)).size).toBe(21);
+  expect(at('ayase', '2026-12-23')?.periods.map((p) => p.status)).toEqual([
+    'available',
+    'unavailable',
+    'unavailable',
+    'available',
+    'available',
+    'available',
+    'available',
+  ]);
+  expect(at('ayase', '2026-12-26')?.status).toBe('unknown');
+  expect(at('kasugai', '2027-01-07')?.periods[0]).toMatchObject({ from: '15:00', to: '21:00' });
+  expect(at('mitsuzawa', '2026-12-27')).toBeUndefined();
+  expect(at('musashinoDec', '2026-12-23')).toBeUndefined();
+  const monthly = at('musashinoDec', '2026-12-21')!;
+  const daily = {
+    ...monthly,
+    status: 'unknown' as const,
+    unknownReason: 'outside_published_period' as const,
+    periods: [],
+  };
+  expect(applyWinter(daily, monthly, '2026-12-21')).toBe(daily);
+  expect(applyWinter(daily, monthly, dates[0])).toBe(monthly);
+  expect(applyWinter({ ...daily, unknownReason: 'fetch_failed' }, monthly, dates[0]).status).toBe('unknown');
+  expect(at('okudoDec', '2026-12-23')?.status).toBe('unavailable');
+  expect(at('okudoDec', '2026-12-24')?.periods[1]).toMatchObject({ from: '13:30', to: '15:30', scope: 'lane_subset' });
+  expect(at('field', '2026-12-21')?.periods[0].to).toBe('12:30');
+  expect(at('gionDec', '2026-12-21')?.periods[0].to).toBe('19:00');
+  expect(at('suitaDec', '2026-12-23')?.periods[0].conditions.join()).toContain('ジョギング');
+  expect(at('mihamaJan', '2027-01-14')?.periods[0].from).toBe('19:00');
+  expect(at('urayasuDec', '2026-12-23')?.periods[0].conditions.join()).toContain('車いす優先');
+  expect(at('kumagayaJan', '2027-01-04')?.periods[0].to).toBe('17:00');
+  expect(at('heiwadaiDec', '2027-01-04')).toBeUndefined();
+  expect(at('ryuhokuDec', '2026-12-19')?.status).toBe('unavailable');
+  expect(at('mizuhoDec', '2026-12-23')?.periods.map((p) => p.from)).toEqual(['09:30', '19:00']);
+  expect(at('takatsukiJan', '2027-01-16')?.periods[0].from).toBe('09:00');
+  expect(at('kashiwa', '2026-12-21')?.periods[0].conditions.join()).toContain('16時');
+  expect(at('koshigayaDec', '2026-12-23')).toBeUndefined();
+  expect(at('auxiliary', '2027-01-01')?.status).toBe('unavailable');
+  expect(at('kanaoka', '2027-01-04')).toBeUndefined();
+});
+
+it('fails closed on document replacement, broken links, unknown symbols, outages and reopening notices', async () => {
+  const rows = await winterRecords(dates, now, async (input) => {
+    const url = String(input);
+    if (url === sources.ayase.url) return new Response(bodies.get(url)!.toString().replace('✕', '？'));
+    if (url === sources.kasugai.url) throw Error('offline');
+    if (url.endsWith('/important/'))
+      return new Response(bodies.get(url)!.toString() + '<p class="txt">陸上競技場再開</p>');
+    if (url === sources.toyokawa.url || url === sources.okudoDec.url) return fetchFixture(input);
+    return new Response('changed');
+  });
+  expect(rows.every((r) => r.status === 'unknown' && !r.periods.length)).toBe(true);
+  expect(rows.find((r) => r.trackId === sources.kasugai.trackId)?.unknownReason).toBe('fetch_failed');
+});

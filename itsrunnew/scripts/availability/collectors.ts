@@ -989,7 +989,7 @@ const fixedConfigs: FixedConfig[] = [
       const open = fullDayFixed(date, [3]) || fullDayFixed(date, [0], [1]) || fullDayFixed(date, [6], [3]);
       return open
         ? { status: 'available', periods: [publicPeriod('09:00', '21:00', 'full_track', ['track_only'])], warnings: ['用具を使用する場合や当日変更は施設へ確認'] }
-        : { status: 'unknown', unknownReason: 'insufficient_information', warnings: ['公式Xの追加個人利用日はcollector対象外'] };
+        : { status: 'unknown', unknownReason: 'insufficient_information', warnings: ['追加個人利用日は公式Xの最新告知を確認'] };
     },
   },
   {

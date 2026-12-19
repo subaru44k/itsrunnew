@@ -73,6 +73,7 @@ const official = computed(() => {
 });
 const linkLabel = computed(() => {
   if (unknown.value) return copy('公式の確認先', 'Official contact and guidance');
+  if (official.value.startsWith('https://x.com/')) return copy('公式Xの投稿', 'Official post on X');
   if (format.value === 'pdf' && /\.pdf(?:[?#]|$)/i.test(official.value)) return copy('公式資料（PDF）', 'Official document (PDF)');
   return schedule.value ? copy('公式の利用予定', 'Official schedule') : copy('公式の利用案内', 'Official guidance');
 });

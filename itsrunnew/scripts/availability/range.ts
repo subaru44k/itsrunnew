@@ -1,3 +1,4 @@
+import { applyX, reviewedX } from './reviewed-x';
 import { winterRecords, applyWinter } from './reviewed-winter';
 import type { AvailabilityDataset } from '../../src/model/availability';
 import { collectAvailability } from './collectors';
@@ -58,6 +59,7 @@ export async function collectAvailabilityRange(from: string, days: number, optio
   const additional = await collectAdditionalAvailability(dates, { now, fetchImpl: cached.fetch });
   const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo'}).format(now);
   const winter = new Map((await winterRecords(dates,now,cached.fetch)).map(record => [record.date + record.trackId,record]));
+  const xPosts = await reviewedX(dates,now,cached.fetch);
   const datasets: AvailabilityDataset[] = [];
   for (const date of dates) {
     const legacy = await collectAvailability(date, { now, fetchImpl: cached.fetch, pdfCollector });
@@ -65,6 +67,7 @@ export async function collectAvailabilityRange(from: string, days: number, optio
     const replacementIds = new Set(additions.map(record => record.trackId));
     const facilities = [...legacy.filter(record => !replacementIds.has(record.trackId)), ...additions]
       .map(record => applyWinter(record, winter.get(date + record.trackId), today))
+      .map(record => applyX(record, xPosts.get(date + record.trackId)))
       .sort((a, b) => a.trackId.localeCompare(b.trackId));
     datasets.push({ schemaVersion: 1, date, timezone: 'Asia/Tokyo', generatedAt: now.toISOString(), facilities });
   }

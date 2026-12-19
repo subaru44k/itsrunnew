@@ -62,6 +62,7 @@
     "collect:courses": "tsx scripts/course-availability/collect.ts",
     "validate:courses": "tsx scripts/course-availability/validate.ts",
     "capture:oda-instagram": "node scripts/availability/capture-yoyogi-instagram.mjs",
+    "capture:track-x": "node scripts/availability/capture-track-x.mjs",
     "draft:oda-instagram": "node scripts/availability/draft-yoyogi-instagram.mjs"
   },
   "dependencies": {

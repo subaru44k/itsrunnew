@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
+import { evaluateHealth } from './health';
 import { collectAvailability } from './collectors';
 import { collectAvailabilityRange } from './range';
 import { sourceUrls } from './config';
-import { reviewedYoyogiCalendar, yoyogiClosureNoticeUrl, yoyogiNoticeDigest, yoyogiPostSlots } from './reviewed-yoyogi-calendar';
+import { reviewedYoyogiCalendar, yoyogiClosureNoticeUrl, yoyogiPostSlots } from './reviewed-yoyogi-calendar';
+import { reviewedYoyogiNotices, yoyogiNoticeDigest } from './yoyogi-official';
 
 const fixture = (name: string) => gunzipSync(readFileSync(new URL(`./fixtures/yoyogi-20261201-${name}.html.gz`, import.meta.url))).toString();
+const current = (kind: string) => gunzipSync(readFileSync(new URL(`./fixtures/yoyogi-20261219-${kind}.html.gz`, import.meta.url))).toString();
 const facility = fixture('facility');
 const notice = fixture('notice');
 const now = new Date('2026-12-01T03:00:00Z');
@@ -54,13 +57,14 @@ it('falls back to official-only data when either source is unavailable or change
 });
 
 it('rejects a photo opening that overlaps a blocked official period even on a reviewed photo opening day', async () => {
+  const expected = reviewedYoyogiNotices(facility, '2026-12-03')!;
   const approved = async () => yoyogiNoticeDigest(notice);
   const official = await schedule('2026-12-03', fetchSources(facility, null));
   const blocked = { from: '11:00', to: '14:00', status: 'unavailable', scope: 'full_track', eligibility: 'public', conditions: ['official closure'] } as const;
   const periods = [{ ...blocked, conditions: [...blocked.conditions] }];
   const wholeDay = { ...official, status: 'unavailable' as const, periods };
-  expect(await reviewedYoyogiCalendar(wholeDay, approved)).toBe(wholeDay);
-  const part = await reviewedYoyogiCalendar({ ...official, periods }, approved);
+  expect(await reviewedYoyogiCalendar(wholeDay, expected, approved)).toBe(wholeDay);
+  const part = await reviewedYoyogiCalendar({ ...official, periods }, expected, approved);
   expect(part.periods).toEqual([periods[0], expect.objectContaining({ from: '18:00', to: '21:00', status: 'available' })]);
   expect(part.status).toBe('partially_available');
 });
@@ -144,7 +148,6 @@ it('preserves all December decisions after the official facility page updates on
 });
 
 it('keeps the December 19 publication window after the expired suspension is removed from both pages', async () => {
-  const current = (kind: string) => gunzipSync(readFileSync(new URL(`./fixtures/yoyogi-20261219-${kind}.html.gz`, import.meta.url))).toString();
   const page = current('facility');
   const update = current('notice');
   const collect = async (fetchImpl: typeof fetch) => {
@@ -164,4 +167,67 @@ it('keeps the December 19 publication window after the expired suspension is rem
   expect((await schedule('2026-12-21', fetchSources(page, update + '臨時休場'))).status).toBe('unknown');
   expect((await schedule('2026-12-19', fetchSources(page + '臨時休場', update))).status).toBe('unknown');
   expect((await schedule('2026-12-17', fetchSources(page, update))).status).toBe('unknown');
+});
+
+it('ignores unrelated park edits and retirement of the reviewed historical announcements', async () => {
+  const page = current('facility');
+  const update = current('notice');
+  const cleaned = page.replace(/<p>令和<span>8<\/span>年.*?貸切利用は1月から再開いたします。<\/p>/, '');
+  expect(cleaned).not.toContain('貸切利用は1月から再開いたします。');
+  const revised = cleaned.replace('サイクリングセンター', 'サイクリングセンター（更新）')
+    .replace('毎週水曜日', '毎週<strong>水曜日</strong>');
+  const fetchImpl = fetchSources(revised, update + '<footer>公園協会</footer>');
+  const official = await schedule('2026-12-23', fetchImpl);
+  expect(official.status).toBe('available');
+  expect(official.source.supplement).toBeUndefined();
+  expect(official.evidence.sourceHash).not.toBe((await schedule('2026-12-23', fetchSources(page, update))).evidence.sourceHash);
+  expect((await schedule('2026-12-21', fetchImpl)).source.supplement).toBeDefined();
+  expect((await schedule('2026-12-30', fetchImpl)).status).toBe('unavailable');
+  expect((await schedule('2027-01-04', fetchImpl)).status).toBe('unknown');
+});
+
+it('allows the two official pages to retire the inspection independently after it ends', async () => {
+  const before = fixture('reopened-facility');
+  const withoutText = before.replace(/<p>下記の期間は.*?<\/p>/, '');
+  expect(withoutText).not.toBe(before);
+  for (const [page, news] of [[before, current('notice')], [withoutText, fixture('reopened-notice')], [current('facility'), fixture('reopened-notice')]]) {
+    expect((await schedule('2026-12-21', fetchSources(page, news))).source.supplement).toBeDefined();
+  }
+  expect((await schedule('2026-12-16', fetchSources(withoutText, current('notice')))).status).toBe('unknown');
+});
+
+it('rejects new alerts, dates, restrictions, attachments and ambiguous track sections', async () => {
+  const page = current('facility');
+  for (const changed of [
+    page.replace('９時～２１時', '９時～２０時').replace('夜間のみ（１８時～２１時）', '夜間のみ（１９時～２１時）'),
+    page.replace('１２月２９日から翌年', '１２月２８日から翌年'),
+    page.replace('【整備日】', '【整備日】12月23日も休場'),
+    page.replace('【一般開放日】', '<img src="new.jpg">【一般開放日】'),
+    page.replace('【一般開放日】', '<del>【一般開放日】</del>'),
+    page + '<h3>陸上競技場</h3>',
+    '<aside>12月23日は臨時休場</aside>' + page,
+    page + '<img alt="織田フィールド利用停止" src="notice.jpg">',
+    fixture('reopened-facility').replace('１２月１７日(木)', '１２月２４日(木)'),
+  ]) {
+    const result = await schedule('2026-12-23', fetchSources(changed, current('notice')));
+    expect(result).toMatchObject({ status: 'unknown', unknownReason: 'source_changed', periods: [] });
+    expect(result.source.supplement).toBeUndefined();
+  }
+});
+
+it('keeps official evening hours without adding unverified Instagram periods when the notice fails', async () => {
+  for (const news of [null, current('notice') + '<p>臨時休場</p>']) {
+    const record = await schedule('2026-12-22', fetchSources(current('facility'), news));
+    expect(hours(record)).toEqual([['18:00', '21:00']]);
+    expect(record.source.supplement).toBeUndefined();
+  }
+});
+
+it('reports a material facility change on the first monitor check', async () => {
+  const changed = current('facility').replace('【一般開放日】', '【一般開放日】12月23日は検査中');
+  const { datasets } = await collectAvailabilityRange('2026-12-19', 31, {
+    now: new Date('2026-12-19T01:41:35Z'), fetchImpl: fetchSources(changed, current('notice')),
+  });
+  const { events } = evaluateHealth(datasets, [{ id: trackId, name: { ja: '織田フィールド' } }]);
+  expect(events).toMatchObject([{ kind: 'opened', finding: { causes: ['source_changed'], severity: 'error' } }]);
 });

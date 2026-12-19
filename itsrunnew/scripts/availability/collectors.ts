@@ -1,4 +1,5 @@
-import { reviewedYoyogiCalendar, yoyogiNoticeDigest, yoyogiPostInspectionHash } from './reviewed-yoyogi-calendar';
+import { reviewedYoyogiCalendar } from './reviewed-yoyogi-calendar';
+import { reviewedYoyogiNotices, yoyogiNoticeDigest } from './yoyogi-official';
 import { reviewedNissanTable } from './reviewed-nissan';
 import { assertOfficialPageAvailable } from './source-availability';
 import { createHash } from 'node:crypto';
@@ -889,7 +890,7 @@ interface FixedConfig {
   url: string;
   collector: string;
   evidence: string[];
-  evaluate: (date: string, text: string, sourceHash: string) => { status: TrackAvailability['status']; periods?: AvailabilityPeriod[]; unknownReason?: UnknownReason; warnings?: string[] };
+  evaluate: (date: string, text: string, notices?: readonly string[]) => { status: TrackAvailability['status']; periods?: AvailabilityPeriod[]; unknownReason?: UnknownReason; warnings?: string[] };
 }
 
 function fullDayFixed(date: string, weekdays: number[], nth?: number[]) {
@@ -954,20 +955,10 @@ const fixedConfigs: FixedConfig[] = [
   {
     trackId: 'yoyogi-park-athletic-track', url: sourceUrls.yoyogi, collector: 'yoyogi-fixed',
     evidence: ['一般開放日', '毎週水曜日', '夜間のみ'],
-    evaluate: (date, text, sourceHash) => {
+    evaluate: (date, _text, notices) => {
       if (date >= '2026-07-01' && date <= '2026-11-30') return { status: 'unavailable', periods: [unavailablePeriod(null, null, ['certification_renewal_construction'])], warnings: ['工事期間は延長される可能性あり'] };
       if (date >= '2026-12-01') {
-        const facilityNotice = text.normalize('NFKC').replace(/\s+/g, '');
-        const reopening = facilityNotice.includes('令和8年12月1日より陸上競技場の利用を再開いたします。')
-          || facilityNotice.includes('貸切利用は1月から、一般利用は12月から再開しますが、下記の期間は三種公認検定日及び認定更新に伴う検査と改修のため休業日となりますので、ご了承ください。');
-        const inspectionVerified = facilityNotice.includes('利用停止期間:令和8年12月11日(金)~令和8年12月17日(木)')
-          || (date >= '2026-12-19' && sourceHash === yoyogiPostInspectionHash);
-        const reopened = reopening && inspectionVerified && [
-          '毎週水曜日、第1日曜日、第3土曜日:終日(9時~21時)',
-          '毎週火曜日、金曜日、土曜日:夜間のみ(18時~21時)',
-          '12月29日から翌年1月3日及び整備日',
-        ].every(phrase => facilityNotice.includes(phrase));
-        if (!reopened) return { status: 'unknown', unknownReason: 'insufficient_information', warnings: ['工事後の利用再開は公式の最新案内を確認'] };
+        if (!notices) return { status: 'unknown', unknownReason: 'source_changed', warnings: ['陸上競技場の利用条件・臨時告知を再確認'] };
         if (date >= '2026-12-11' && date <= '2026-12-17') {
           return { status: 'unavailable', periods: [unavailablePeriod(null, null, ['certification_renewal_construction'])], warnings: ['公認更新に伴う検査・改修のため休場'] };
         }
@@ -1028,16 +1019,18 @@ async function collectFixed(config: FixedConfig, context: CollectorContext) {
   try {
     const source = await request(config.url, context.fetchImpl);
     const text = stripHtml(source.html);
-    if (config.evidence.some(value => !text.includes(value))) throw new Error('Fixed schedule evidence changed');
-    const result = config.evaluate(context.date, text, source.sourceHash);
+    const evidenceText = config.collector === 'yoyogi-fixed' ? text.replace(/\s/g, '') : text;
+    if (config.evidence.some(value => !evidenceText.includes(value))) throw new Error('Fixed schedule evidence changed');
+    const notices = config.collector === 'yoyogi-fixed' ? reviewedYoyogiNotices(source.html, context.date) : undefined;
+    const result = config.evaluate(context.date, text, notices);
     const record = makeRecord({
       trackId: config.trackId, date: context.date, now: context.now, status: result.status,
       periods: result.periods, unknownReason: result.unknownReason ?? null, url: config.url,
       publicationFormat: 'fixed_schedule', collector: config.collector, fetchedAt: toIso(context.now),
       sourceHash: source.sourceHash, confidence: 'medium', warnings: result.warnings,
     });
-    if (config.collector !== 'yoyogi-fixed') return record;
-    return reviewedYoyogiCalendar(record, async url => yoyogiNoticeDigest((await request(url, context.fetchImpl)).html));
+    if (!notices) return record;
+    return reviewedYoyogiCalendar(record, notices, async url => yoyogiNoticeDigest((await request(url, context.fetchImpl)).html));
   } catch (error) {
     const reason: UnknownReason = error instanceof TypeError || /HTTP|fetch|abort|network/i.test(String(error)) ? 'fetch_failed' : 'source_changed';
     return unknownRecord({ trackId: config.trackId, date: context.date, now: context.now, unknownReason: reason, url: config.url, publicationFormat: 'fixed_schedule', collector: config.collector, warnings: [String(error)] });

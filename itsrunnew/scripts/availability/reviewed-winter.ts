@@ -1,0 +1,357 @@
+import { createHash } from 'node:crypto';
+import type { AvailabilityPeriod, TrackAvailability } from '../../src/model/availability';
+import { makeRecord } from './collectors';
+import sources from './official-sources.json';
+import { assertOfficialPageAvailable } from './source-availability';
+
+type Key = Exclude<keyof typeof sources, 'field' | 'auxiliary'>;
+type Entry = { key: Key; trackId: string; periods: AvailabilityPeriod[] };
+type Schedule = Map<string, Entry[]>;
+const digest = (input: string | Uint8Array) => createHash('sha256').update(input).digest('hex');
+const dec = '2026-12';
+const jan = '2027-01';
+const dayKey = (month: string, day: number) => month + '-' + String(day).padStart(2, '0');
+const important = 'https://toyokawa-sports.net/important/';
+
+function slot(
+  from: string,
+  to: string,
+  condition = '',
+  scope: AvailabilityPeriod['scope'] = 'full_track',
+): AvailabilityPeriod {
+  return { from, to, scope, eligibility: 'public', status: 'available', conditions: condition ? [condition] : [] };
+}
+function closed(reason = '公式予定表で終日利用不可'): AvailabilityPeriod {
+  return {
+    from: null,
+    to: null,
+    scope: 'full_track',
+    eligibility: 'public',
+    status: 'unavailable',
+    conditions: [reason],
+  };
+}
+
+// Only transcribed cells. A missing day never means open or closed.
+function reviewedDates() {
+  const schedule: Schedule = new Map();
+  function add(key: Key, month: string, days: number[], periods: AvailabilityPeriod[], trackId = sources[key].trackId) {
+    for (const day of days) {
+      const date = dayKey(month, day);
+      const entries = [...(schedule.get(date) ?? [])];
+      if (entries.some((item) => item.trackId === trackId))
+        throw Error('Duplicate official schedule ' + trackId + date);
+      entries.push({ key, trackId, periods });
+      schedule.set(date, entries);
+    }
+  }
+  add(
+    'mitsuzawa',
+    dec,
+    [23],
+    [
+      slot(
+        '13:30',
+        '16:30',
+        '本場トラックのみ。当日窓口受付は13:15〜15:30。天候による中止は公式HP・Instagram・Xで確認',
+      ),
+    ],
+  );
+  const kasugai = slot(
+    '15:00',
+    '21:00',
+    '陸上のみ。当日窓口受付。投てきは砲丸のみ。走幅跳・走高跳・砲丸は雨天不可、終了20分前まで。予約状況で変更あり',
+  );
+  add('kasugai', dec, [22, 24], [kasugai]);
+  add('kasugai', jan, [5, 7], [kasugai]);
+  const musashino = (from: string, to: string) =>
+    slot(from, to, 'A開放。変更は当日の開放状況を確認', 'track_and_jogging_course');
+  add('musashinoDec', dec, [21, 28], [musashino('09:00', '17:00')]);
+  add('musashinoDec', dec, [22], [musashino('13:00', '17:00')]);
+  add('musashinoDec', dec, [25], [musashino('09:00', '13:00')]);
+  add('musashinoDec', dec, [19, 20, 26, 27, 29, 30, 31], [closed()]);
+  add('musashinoJan', jan, [4, 5, 12, 18, 22, 25, 26, 29], [musashino('09:00', '17:00')]);
+  add('musashinoJan', jan, [19], [musashino('13:00', '17:00')]);
+  add('musashinoJan', jan, [1, 2, 3, 8, 9, 10, 11, 15, 17, 23], [closed()]);
+  const okudo = (from: string, to: string, limited = false) =>
+    slot(
+      from,
+      to,
+      (limited ? '内側2レーンを除く。' : '') + '天然芝立入不可。受付20:10まで。貸切延長・予備日変更は体育館へ確認',
+      limited ? 'lane_subset' : 'full_track',
+    );
+  add('okudoDec', dec, [19, 20, 26, 27], [okudo('09:00', '17:30', true), okudo('17:30', '21:00')]);
+  add('okudoDec', dec, [21, 25], [okudo('09:00', '21:00')]);
+  add('okudoDec', dec, [22], [okudo('09:00', '18:00'), okudo('18:00', '21:00', true)]);
+  add('okudoDec', dec, [23], [closed('休場日')]);
+  add('okudoDec', dec, [24], [okudo('09:00', '13:30'), okudo('13:30', '15:30', true), okudo('15:30', '21:00')]);
+  add('koshigayaDec', dec, [20, 21, 22], [closed('競技場の占用利用日')]);
+  add('koshigayaDec', dec, [29, 30, 31], [closed('年末休場')]);
+
+  const urayasu = (from: string, to: string, note = '') =>
+    slot(from, to, note + '陸上競技のみ。当日の変更は公式X（@urayasu_rikujyo）または電話で確認');
+  add('urayasuDec', dec, [21, 28], [urayasu('09:00', '17:00')]);
+  add('urayasuDec', dec, [23], [urayasu('09:00', '17:00', '車いす優先。'), urayasu('17:00', '21:00')]);
+  add('urayasuDec', dec, [26], [urayasu('09:00', '15:00')]);
+  add('urayasuDec', dec, [20, 27, 29, 30, 31], [closed()]);
+  add(
+    'kashiwa',
+    dec,
+    [21],
+    [slot('09:00', '17:00', '共同利用。受付は16時まで。走行・歩行のみ、用具・フィールド不可。照明なし')],
+  );
+  add('kashiwa', jan, [2, 3, 12, 26], [closed()]);
+  const kuma = slot('08:30', '17:00', 'メイン。当日窓口受付16時まで。砲丸・ハンマー・やり投げ不可。天候で場所変更あり');
+  add('kumagayaDec', dec, [19, 21, 25, 30], [kuma]);
+  add('kumagayaJan', jan, [4, 10, 14, 24, 30], [kuma]);
+
+  // The operator explicitly designates unscheduled hours as individual athletics.
+  const stadium = (end: string) =>
+    slot('08:30', end, '専用延長時は利用不可。日没後は投てき以外の陸上競技のみ。最新状況を公式サイトで確認');
+  add('gionDec', dec, [21, 22, 24, 28, 29], [stadium('19:00')]);
+  add('gionDec', dec, [23, 25], [stadium('21:00')]);
+  add('gionDec', dec, [27], [closed()]);
+  add('gionDec', dec, [31], [slot('08:30', '12:30', 'スタジアム。午後は大会準備')]);
+  add('gionJan', jan, [2, 3, 4, 5, 7, 11, 14, 19, 21, 23, 24, 25, 26, 28], [stadium('19:00')]);
+  add('gionJan', jan, [6, 8, 13, 15, 20, 22, 27, 29], [stadium('21:00')]);
+  add('gionJan', jan, [16, 17, 18], [closed()]);
+  const field = sources.field.trackId;
+  const morning = slot('08:30', '12:30', 'フィールド。午後の投てき枠は対象外');
+  const afternoon = slot('12:30', '19:00', 'フィールド。日没後は短・中・長距離のみ。専用延長時は利用不可');
+  add('gionDec', dec, [21, 22, 28], [morning], field);
+  add('gionDec', dec, [24, 31], [afternoon], field);
+  add('gionJan', jan, [4, 5, 12, 19, 25, 26], [morning], field);
+  add('gionJan', jan, [7, 8, 14, 15, 21, 22, 28, 29], [afternoon], field);
+  add('gionJan', jan, [18], [closed('受変電設備点検')], field);
+
+  const running =
+    'トラックのみ。市外の方は利用資格と料金を事前確認。市内在勤・在学の方は証明書持参。アンツーカーのため雨天・グラウンド不良時は利用不可の場合あり';
+  add('takatsukiDec', dec, [19], [slot('13:00', '17:00', running)]);
+  add('takatsukiJan', jan, [16], [slot('09:00', '17:00', running)]);
+  const suita = (from: string, to: string) => slot(from, to, '1レーンは走行不可', 'lane_subset');
+  const jog = slot('09:00', '11:00', '5・6レーンでジョギング・ウォーキングのみ', 'lane_subset');
+  add('suitaDec', dec, [19, 20, 25, 27, 29, 30, 31], [closed()]);
+  add('suitaDec', dec, [21, 28], [suita('20:00', '21:00')]);
+  add('suitaDec', dec, [22], [suita('13:00', '15:00')]);
+  add('suitaDec', dec, [23, 24], [jog]);
+  add('suitaDec', dec, [26], [suita('11:00', '15:00')]);
+  add('suitaJan', jan, [1, 2, 3, 9, 10, 11, 17, 23, 24, 31], [closed()]);
+  add('suitaJan', jan, [4, 18], [suita('20:00', '21:00')]);
+  add('suitaJan', jan, [5, 6, 7], [jog]);
+  add('suitaJan', jan, [8], [suita('09:00', '13:00'), suita('19:00', '21:00')]);
+  add('suitaJan', jan, [12, 15, 16, 19, 26, 30], [suita('11:00', '15:00')]);
+  add('suitaJan', jan, [13, 14, 20, 21, 27, 28], [jog, suita('11:00', '15:00')]);
+  add('suitaJan', jan, [22], [suita('09:00', '15:00'), suita('19:00', '21:00')]);
+  add('suitaJan', jan, [25], [suita('11:00', '15:00'), suita('20:00', '21:00')]);
+  add('suitaJan', jan, [29], [suita('09:00', '11:00')]);
+  add('ryuhokuDec', dec, [19, 20], [closed()]);
+  add(
+    'ryuhokuDec',
+    dec,
+    [21, 22],
+    [slot('09:00', '21:00', '中学生以下は指導者か保護者の付添い必須。投てき不可。跳躍・水濠の条件は受付で確認')],
+  );
+  for (const id of [sources.hiroshimaDec.trackId, sources.auxiliary.trackId]) {
+    add('hiroshimaDec', dec, [30, 31], [closed('休場日')], id);
+    add('hiroshimaJan', jan, [1, 2], [closed('休場日')], id);
+  }
+  const north = (from: string, to = '21:00') => slot(from, to, '北陸上競技場。当日の変更は管理事務所へ確認');
+  add('mizuhoDec', dec, [19], [north('13:30')]);
+  add('mizuhoDec', dec, [20], [north('13:00')]);
+  add('mizuhoDec', dec, [21, 26, 27, 28, 29, 30, 31], [closed()]);
+  add('mizuhoDec', dec, [22], [north('09:30')]);
+  add('mizuhoDec', dec, [23], [north('09:30', '14:30'), north('19:00')]);
+  add('mizuhoDec', dec, [24], [north('09:30', '14:30')]);
+  const evening = (from = '17:00') =>
+    slot(from, '21:00', '陸上・ジョギング・ウォーキング。棒高跳不可。種目別時間と最新予定は窓口へ確認');
+  add('mihamaDec', dec, [19, 20, 21, 26, 27, 28, 29, 30, 31], [closed()]);
+  add('mihamaDec', dec, [22, 23, 24, 25], [evening()]);
+  add('mihamaJan', jan, [1, 2, 3, 4, 9, 10, 11, 12, 16, 17, 18, 23, 24, 25, 31], [closed()]);
+  add('mihamaJan', jan, [5, 6, 7, 8, 13, 15, 19, 20, 22, 26, 27, 29], [evening()]);
+  add('mihamaJan', jan, [14, 21, 28], [evening('19:00')]);
+  for (const key of ['heiwadaiDec', 'kanaoka', 'yachiyo'] as const) {
+    add(key, dec, [29, 30, 31], [closed('年末年始休業')]);
+    add(key, jan, [1, 2, 3], [closed('年末年始休業')]);
+  }
+  for (const key of ['kawagoe', 'odawara'] as const) {
+    add(key, dec, [28, 29, 30, 31], [closed('年末年始休業')]);
+    add(key, jan, key === 'kawagoe' ? [1, 2, 3, 4, 5] : [1, 2, 3], [closed('年末年始休業')]);
+  }
+  add('ono', dec, [31], [closed('年末年始休場')]);
+  add('ono', jan, [1], [closed('年末年始休場')]);
+  return schedule;
+}
+
+function ayaseRows(main: string) {
+  const stamp = main.match(/datetime="(\d{4})\.(\d\d)\.(\d\d)"/);
+  const table = main.match(/<table\b[^>]*>[\s\S]*?<\/table>/g);
+  if (
+    !stamp ||
+    !main.includes('綾瀬市民スポーツセンター') ||
+    !main.includes('陸上競技場トラック利用可能状況') ||
+    table?.length !== 1 ||
+    /rowspan|colspan|中止|休場|貸切|変更/.test(main)
+  )
+    return;
+  const rows = [...table[0].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)].map((row) =>
+    [...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((cell) => cell[1].replace(/<[^>]+>/g, '').trim()),
+  );
+  if (rows.shift()?.join() !== '日付,曜日,7-9時,9-11時,11-13時,13-15時,15-17時,17-19時,19-21時' || rows.length !== 7)
+    return;
+  const dates = new Map<string, AvailabilityPeriod[]>();
+  const start = new Date(stamp.slice(1).join('-') + 'T00:00:00Z');
+  const label = (date: Date) => date.getUTCMonth() + 1 + '/' + date.getUTCDate();
+  if (
+    !main
+      .normalize('NFKC')
+      .replace(/\s/g, '')
+      .includes(label(start) + '(' + '日月火水木金土'[start.getUTCDay()] + ')現在')
+  )
+    return;
+  const hour = (index: number) => String(7 + index * 2).padStart(2, '0') + ':00';
+  for (let offset = 1; offset <= 7; offset++) {
+    const date = new Date(start.getTime() + offset * 86400000);
+    const row = rows.find(([day]) => day === label(date));
+    if (
+      !row ||
+      row[1] !== '日月火水木金土'[date.getUTCDay()] ||
+      row.length !== 9 ||
+      row.slice(2).some((value) => !['〇', '✕'].includes(value))
+    )
+      return;
+    dates.set(
+      date.toISOString().slice(0, 10),
+      row
+        .slice(2)
+        .map((value, i) =>
+          value === '〇'
+            ? slot(hour(i), hour(i + 1), 'トラック利用')
+            : { ...closed('トラック利用不可'), from: hour(i), to: hour(i + 1) },
+        ),
+    );
+  }
+  return dates;
+}
+
+async function verify(key: Key, fetchImpl: typeof fetch) {
+  const source = sources[key];
+  async function get(url: string) {
+    const response = await fetchImpl(url, { signal: AbortSignal.timeout(20000) });
+    if (!response.ok) throw Error('official request failed');
+    return response;
+  }
+  async function page(url: string) {
+    const html = await (await get(url)).text();
+    assertOfficialPageAvailable(html);
+    return html.replace(/<!--[\s\S]*?-->/g, '');
+  }
+  if ('landing' in source) {
+    const html = await page(source.landing);
+    const linked = [...html.matchAll(/<(?:a|img)\s[^>]*?\b(?:href|src)=["']([^"']+)["']/gi)].some(([, link]) => {
+      try {
+        return new URL(link, source.landing).href === source.url;
+      } catch {
+        return false;
+      }
+    });
+    if (
+      !linked ||
+      (key.startsWith('kumagaya') && !html.includes('9月16日～3月14日 8時30分～17時00分（最終受付16時00分）'))
+    )
+      return;
+  }
+  if (key === 'toyokawa') {
+    const index = await page(important);
+    if (
+      !index.toLowerCase().includes(source.url.toLowerCase()) ||
+      index.match(/<p class="txt">[^<]*(?:OKAKEN|陸上競技場|アスリートフィールド)[^<]*<\/p>/gi)?.join() !==
+        '<p class="txt">【重要】OKAKENアスリートフィールド休館のお知らせ</p>'
+    )
+      return;
+  }
+  const response = await get(source.url);
+  if ('landing' in source || key === 'kashiwa' || key === 'kanaoka') {
+    return digest(new Uint8Array(await response.arrayBuffer())) === source.sha256 ? { hash: source.sha256 } : undefined;
+  }
+  const html = await response.text();
+  assertOfficialPageAvailable(html);
+  if ('annualClosure' in source) {
+    const text = html
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/\s+/g, '');
+    return digest(text) === source.sha256 ? { hash: source.sha256 } : undefined;
+  }
+  const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0].replace(/\r/g, '');
+  if (!main) return;
+  const hash = digest(main);
+  if (key === 'ayase') {
+    const rows = ayaseRows(main);
+    return rows ? { hash, rows } : undefined;
+  }
+  return hash === source.sha256 ? { hash } : undefined;
+}
+
+export async function winterRecords(dates: string[], now: Date, fetchImpl: typeof fetch) {
+  const schedule = reviewedDates();
+  const checks = new Map<Key, Awaited<ReturnType<typeof verify>> | null>();
+  const records: TrackAvailability[] = [];
+  for (const date of dates) {
+    const entries = [...(schedule.get(date) ?? [])];
+    entries.push({ key: 'ayase', trackId: sources.ayase.trackId, periods: [] });
+    if (date >= '2026-10-13' && date <= '2027-03-31')
+      entries.push({
+        key: 'toyokawa',
+        trackId: sources.toyokawa.trackId,
+        periods: [closed('第3種公認工事のため休館。短縮の可能性あり')],
+      });
+    for (const { key, trackId, periods } of entries) {
+      if (!checks.has(key)) checks.set(key, await verify(key, fetchImpl).catch(() => null));
+      const result = checks.get(key);
+      const source = sources[key];
+      const slots = result ? (result.rows?.get(date) ?? periods) : [];
+      const open = slots.filter((period) => period.status === 'available');
+      records.push(
+        makeRecord({
+          trackId,
+          date,
+          now,
+          periods: slots,
+          url: source.url,
+          landingPageUrl: 'landing' in source ? source.landing : null,
+          publicationFormat: source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
+          collector: 'official-schedule-' + key,
+          sourceHash: result?.hash,
+          fetchedAt: result === null ? null : now.toISOString(),
+          confidence: slots.length ? 'high' : 'low',
+          status: !slots.length
+            ? 'unknown'
+            : !open.length
+              ? 'unavailable'
+              : open.length !== slots.length || open.some((period) => period.scope === 'lane_subset')
+                ? 'partially_available'
+                : 'available',
+          unknownReason: slots.length
+            ? null
+            : result === null
+              ? 'fetch_failed'
+              : !result
+                ? 'source_changed'
+                : 'outside_published_period',
+        }),
+      );
+    }
+  }
+  return records;
+}
+
+export function applyWinter(record: TrackAvailability, replacement: TrackAvailability | undefined, today: string) {
+  if (!replacement) return record;
+  if (
+    [sources.musashinoDec.trackId, sources.koshigayaDec.trackId].includes(record.trackId) &&
+    (record.date <= today || record.unknownReason !== 'outside_published_period')
+  )
+    return record;
+  return replacement;
+}

@@ -328,7 +328,7 @@ export function parseMisatoPdf(pdf: ExtractedPdf, date: string): PdfParseResult 
   const dates = dateRows(items, text => /^(\d{1,2})$/.test(text) ? Number(text) : null, 85);
   const target = dates.find(row => row.day === day);
   if (!target) throw new PdfCollectorError('source_changed', 'Target date row missing from Misato schedule');
-  const closureLabels = items.filter(item => item.x >= 120 && /整備休場中/.test(compact(item.text)));
+  const closureLabels = items.filter(item => item.x >= 120 && /^(?:整備休場中|休場日)$/.test(compact(item.text)));
   for (const label of closureLabels) {
     const rules = (pdf.horizontalRules ?? []).filter(rule => rule.page === label.page && rule.fromX <= 120 && rule.toX >= 510);
     const upper = Math.min(...rules.filter(rule => rule.y > label.y).map(rule => rule.y));
@@ -343,7 +343,7 @@ export function parseMisatoPdf(pdf: ExtractedPdf, date: string): PdfParseResult 
       throw new PdfCollectorError('source_changed', 'Misato closure cell does not span all time slots');
     if (target.item.y < upper && target.item.y > lower) return {
       status: 'unavailable', periods: [period(null, null, 'unavailable', ['explicit_facility_suspension'])],
-      warnings: ['整備のため休場中です。', '整備状況により休場が延長される場合があります。公式情報をご確認ください。'], confidence: 'high',
+      warnings: compact(label.text) === '休場日' ? ['公式予定表で終日休場'] : ['整備のため休場中です。', '整備状況により休場が延長される場合があります。公式情報をご確認ください。'], confidence: 'high',
     };
   }
   // All date rows have equal spacing in this template. Use half a row above day
@@ -364,7 +364,7 @@ export function parseMisatoPdf(pdf: ExtractedPdf, date: string): PdfParseResult 
   return {
     status: aggregate(periods), periods, unknownReason: aggregate(periods) === 'unknown' ? 'insufficient_information' : undefined,
     warnings: ['空欄は予約可能日であり個人利用可とは判定しない', '専用申請は10日前まで変更可能',
-      ...(closureLabels.length ? ['整備状況により休場が延長される場合があります。公式情報をご確認ください。'] : [])],
+      ...(closureLabels.some(label => compact(label.text) === '整備休場中') ? ['整備状況により休場が延長される場合があります。公式情報をご確認ください。'] : [])],
     confidence: 'high',
   };
 }
@@ -735,7 +735,7 @@ export const pdfSourceConfigs: PdfSourceConfig[] = [
   { trackId: 'fuchu-citizen-athletic-track', name: '府中市民陸上競技場', landingPageUrl: 'https://www.city.fuchu.tokyo.jp/shisetu/supotu/kyogi/shimin.html', discovery: 'annual_pdf_discovery', parser: 'fuchu-vector-calendar-guard', parserVersion: '1.0.0' },
   { trackId: 'wadabori-park-first-track', name: '和田堀公園 第一競技場', landingPageUrl: 'https://www.tokyo-park.or.jp/park/wadabori/news/index.html', discovery: 'monthly_pdf_discovery', parser: 'wadabori-half-day-first', parserVersion: '1.1.0' },
   { trackId: 'wadabori-park-seibiyama-track', name: '和田堀公園 第二競技場（済美山運動場）', landingPageUrl: 'https://www.tokyo-park.or.jp/park/wadabori/news/index.html', discovery: 'monthly_pdf_discovery', parser: 'wadabori-half-day-second', parserVersion: '1.1.0' },
-  { trackId: 'misato-senario-house-field', name: 'セナリオハウスフィールド三郷', landingPageUrl: 'https://www.misato-hall.com/module/3299.htm', discovery: 'monthly_pdf_discovery', parser: 'misato-three-slot-reservation', parserVersion: '1.1.0' },
+  { trackId: 'misato-senario-house-field', name: 'セナリオハウスフィールド三郷', landingPageUrl: 'https://www.misato-hall.com/module/3299.htm', discovery: 'monthly_pdf_discovery', parser: 'misato-three-slot-reservation', parserVersion: '1.2.0' },
   { trackId: 'ageo-athletic-stadium', name: '上尾運動公園 陸上競技場', landingPageUrl: 'https://www.parks.or.jp/saitamasuijo/guide/006/006231.html', discovery: 'monthly_pdf_discovery', parser: 'ageo-individual-use-list', parserVersion: '1.1.0' },
   { trackId: 'hachioji-fujimori-athletic-stadium', name: '東京フットボールセンター八王子富士森競技場', landingPageUrl: 'https://www.city.hachioji.tokyo.jp/life/010/002/003/004/p012068.html', discovery: 'latest_pdf_discovery', parser: 'fujimori-multi-month-matrix', parserVersion: '1.0.0' },
   { trackId: 'kamiyugi-park-athletic-stadium', name: '上柚木公園陸上競技場', landingPageUrl: 'https://kamiyugi-park.jp/facility/athletics-stadium/', discovery: 'latest_pdf_discovery', parser: 'kamiyugi-multi-month-matrix', parserVersion: '1.1.0' },
@@ -794,6 +794,24 @@ class PdfSourceClient {
   }
 }
 
+function misatoDocument(html: string, base: string, date: string) {
+  const { year, month } = dateParts(date);
+  // The index shows a school/fiscal year. The file prefix uses the calendar year.
+  const body = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  const guide = compact(body.replace(/<[^>]*>/g, ''));
+  if (!guide.includes(`令和${reiwaYear(year) - (month < 4 ? 1 : 0)}年度`)) return undefined;
+  const links = htmlLinks(body, base).filter(link => compact(link.text) === `${month}月分予約状況`);
+  if (!links.length) return undefined;
+  const target = new URL(links[0].url);
+  const prefix = `/secure/4855/${reiwaYear(year)}${month}`;
+  if (links.length !== 1 || target.origin !== 'https://www.misato-hall.com' || target.username || target.password ||
+      !target.pathname.startsWith(prefix) || !/^(?:-\d+)?\.pdf$/.test(target.pathname.slice(prefix.length)) ||
+      !guide.includes('1レーンはトラック保護のため、共用利用時の使用を禁止')) {
+    throw new PdfCollectorError('source_changed', 'Misato calendar or shared-use policy changed');
+  }
+  return target.href;
+}
+
 async function discoverPdf(config: PdfSourceConfig, date: string, client: PdfSourceClient) {
   const { year, month } = dateParts(date);
   const landing = await client.html(config.landingPageUrl);
@@ -808,8 +826,7 @@ async function discoverPdf(config: PdfSourceConfig, date: string, client: PdfSou
   }
   if (config.trackId === 'fuchu-citizen-athletic-track') return links.find(link => text(link).includes(`令和${reiwaYear(year)}年度市民陸上競技場カレンダー`))?.url;
   if (config.trackId === 'misato-senario-house-field') {
-    if (!compact(landing.html).includes(`令和${reiwaYear(year)}年度`)) return undefined;
-    return links.find(link => text(link).includes(`${month}月分予約状況`) && !text(link).includes('会議室'))?.url;
+    return misatoDocument(landing.html, landing.finalUrl, date);
   }
   if (config.trackId === 'ageo-athletic-stadium') return links.find(link => text(link).includes(`${month}月「個人利用日」予定表`))?.url;
   if (config.trackId === 'hachioji-fujimori-athletic-stadium') return links.find(link => text(link).includes('一般開放予定表'))?.url;
@@ -861,7 +878,20 @@ function parserFor(config: PdfSourceConfig, pdf: ExtractedPdf, date: string) {
   if (config.trackId === 'fuchu-citizen-athletic-track') return parseFuchuPdf(pdf, date);
   if (config.trackId === 'wadabori-park-first-track') return parseWadaboriPdf(pdf, date, 'first');
   if (config.trackId === 'wadabori-park-seibiyama-track') return parseWadaboriPdf(pdf, date, 'second');
-  if (config.trackId === 'misato-senario-house-field') return parseMisatoPdf(pdf, date);
+  if (config.trackId === 'misato-senario-house-field') {
+    const { year, month, day } = dateParts(date);
+    const items = pageItems(pdf);
+    const row = items.find(i => i.x < 75 && compact(i.text) === String(day));
+    const weekday = '日月火水木金土'[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+    if (!row || !items.some(i => i.x >= 75 && i.x < 95 && Math.abs(i.y - row.y) < 3 && compact(i.text) === weekday))
+      throw new PdfCollectorError('source_changed', 'Misato weekday does not match date');
+    const result = parseMisatoPdf(pdf, date);
+    for (const slot of result.periods) if (slot.status === 'available') {
+      slot.scope = 'lane_subset';
+      slot.conditions.push('misato_lane_one_closed');
+    }
+    return result;
+  }
   if (config.trackId === 'ageo-athletic-stadium') return parseAgeoPdf(pdf, date);
   if (config.trackId === 'hachioji-fujimori-athletic-stadium') return parseFujimoriPdf(pdf, date);
   if (config.trackId === 'kamiyugi-park-athletic-stadium') return parseKamiyugiPdf(pdf, date);

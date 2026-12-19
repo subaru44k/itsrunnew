@@ -367,3 +367,37 @@ describe('PDF source discovery and failures', () => {
     await expect(extractPdf(new TextEncoder().encode('%PDF-corrupt'))).rejects.toMatchObject({ reason: 'extraction_failed' });
   });
 });
+
+describe('Misato January rollover', () => {
+  const config = pdfSourceConfigs.find(c => c.trackId === 'misato-senario-house-field')!;
+  const index = '令和８年度 1レーンはトラック保護のため、共用利用時の使用を禁止' +
+    '<a href="/secure/4855/911-1.pdf">11月分予約状況</a><a href="/secure/4855/91kaigi.pdf">1月分会議室予約状況</a>' +
+    '<a href="/secure/4855/91-5.pdf">1月分予約状況</a>';
+  const build = (html = index, weekday = '月') => {
+    const pdf = document([misato.text.split('\n').slice(0, 6).join('\n').replace('8月分', '1月分')], [
+      item('1', 58, 620), item('金', 80, 621), item('2', 58, 603), item('土', 80, 604),
+      item('休場日', 280, 601), item('3', 58, 587), item('日', 80, 587),
+      item('4', 58, 570), item(weekday, 80, 570), item('共用利用', 432, 570),
+    ]);
+    pdf.horizontalRules = [633, 582].map(y => ({ fromX: 100, toX: 521, y, page: 1 }));
+    pdf.verticalRules = [99, 520].map(x => ({ fromY: 582, toY: 633, x, page: 1 }));
+    return createPdfCollector(async input => String(input) === config.landingPageUrl
+      ? new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+      : new Response('%PDF-synthetic', { headers: { 'content-type': 'application/pdf' } }), async () => pdf);
+  };
+  it('checks the year, weekday, merged closure, lane restriction and reservable blank', async () => {
+    const collector = build();
+    const now = new Date('2026-12-19T01:00Z');
+    for (const day of ['01', '02', '03']) {
+      expect((await collector.collect(config, '2027-01-' + day, now)).status).toBe('unavailable');
+    }
+    const r = await collector.collect(config, '2027-01-04', now);
+    expect(r.pdfUrl).toBe('https://www.misato-hall.com/secure/4855/91-5.pdf');
+    expect(r.periods.map(p => p.status)).toEqual(['unknown', 'unknown', 'available']);
+    expect(r.periods[2]).toMatchObject({ from: '18:00', to: '21:00', scope: 'lane_subset' });
+    expect(r.periods[2].conditions).toContain('misato_lane_one_closed');
+    for (const invalid of [build(index, '日'), build(index.replace('91-5','81-5')), build(index.replace('禁止','可能'))]) {
+      await expect(invalid.collect(config, '2027-01-04', now)).rejects.toMatchObject({ reason: 'source_changed' });
+    }
+  });
+});

@@ -3,7 +3,10 @@ import { localDateKey, type AvailabilityPeriod, type ScheduleSupplement, type Tr
 import reviewedPosts from './reviewed-yoyogi-posts.json';
 
 export const yoyogiClosureNoticeUrl = 'https://www.tokyo-park.or.jp/park/yoyogi/news/2026/7_1_11_30.html';
+// December 19 revision removes the expired inspection notice, retaining the reopening and regular hours.
+export const yoyogiPostInspectionHash = 'sha256:efecce71c5b70a3efb6e72a955dc9c750e1b7621b2e51fdbec01c79d40cd051f';
 const december2026OfficialVersions = new Map([
+  [yoyogiPostInspectionHash, 'sha256:05e01a069f72e270c361ea7099a6b7eaf347e49ca4d51a38e4c13f082f423d97'],
   ['sha256:6eced7260dfda52eaa549b0acdb88b46b95f27390f043d4d07a4318936383e70',
     'sha256:2c3bc194cff17f3d0f2867b37cb4e4ff5d8c73d9b46ba3a981d12b6593849bc5'],
   ['sha256:704505b1d0444b7de4233f29d632af15397b64069cd32307bed001bb64a9b670',
@@ -54,6 +57,7 @@ export function yoyogiPostSlots(date: string, checkedAt: string, posts: readonly
 export async function reviewedYoyogiCalendar(record: TrackAvailability, getNoticeHash: (url: string) => Promise<string>): Promise<TrackAvailability> {
   if (record.trackId !== 'yoyogi-park-athletic-track' || record.status === 'unavailable' ||
       !/^\d{4}-\d{2}-(0[1-9]|[12]\d|3[01])$/.test(record.date)) return record;
+  if (record.evidence.sourceHash === yoyogiPostInspectionHash && record.date < '2026-12-19') return record;
   const expectedNoticeHash = reviewedCalendars.get(record.date.slice(0, 7))?.get(record.evidence.sourceHash ?? '');
   if (!expectedNoticeHash) return record;
 

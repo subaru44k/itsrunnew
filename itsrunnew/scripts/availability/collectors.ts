@@ -1,4 +1,4 @@
-import { reviewedYoyogiCalendar, yoyogiNoticeDigest } from './reviewed-yoyogi-calendar';
+import { reviewedYoyogiCalendar, yoyogiNoticeDigest, yoyogiPostInspectionHash } from './reviewed-yoyogi-calendar';
 import { reviewedNissanTable } from './reviewed-nissan';
 import { assertOfficialPageAvailable } from './source-availability';
 import { createHash } from 'node:crypto';
@@ -889,7 +889,7 @@ interface FixedConfig {
   url: string;
   collector: string;
   evidence: string[];
-  evaluate: (date: string, text: string) => { status: TrackAvailability['status']; periods?: AvailabilityPeriod[]; unknownReason?: UnknownReason; warnings?: string[] };
+  evaluate: (date: string, text: string, sourceHash: string) => { status: TrackAvailability['status']; periods?: AvailabilityPeriod[]; unknownReason?: UnknownReason; warnings?: string[] };
 }
 
 function fullDayFixed(date: string, weekdays: number[], nth?: number[]) {
@@ -954,14 +954,15 @@ const fixedConfigs: FixedConfig[] = [
   {
     trackId: 'yoyogi-park-athletic-track', url: sourceUrls.yoyogi, collector: 'yoyogi-fixed',
     evidence: ['一般開放日', '毎週水曜日', '夜間のみ'],
-    evaluate: (date, text) => {
+    evaluate: (date, text, sourceHash) => {
       if (date >= '2026-07-01' && date <= '2026-11-30') return { status: 'unavailable', periods: [unavailablePeriod(null, null, ['certification_renewal_construction'])], warnings: ['工事期間は延長される可能性あり'] };
       if (date >= '2026-12-01') {
         const facilityNotice = text.normalize('NFKC').replace(/\s+/g, '');
         const reopening = facilityNotice.includes('令和8年12月1日より陸上競技場の利用を再開いたします。')
           || facilityNotice.includes('貸切利用は1月から、一般利用は12月から再開しますが、下記の期間は三種公認検定日及び認定更新に伴う検査と改修のため休業日となりますので、ご了承ください。');
-        const reopened = reopening && [
-          '利用停止期間:令和8年12月11日(金)~令和8年12月17日(木)',
+        const inspectionVerified = facilityNotice.includes('利用停止期間:令和8年12月11日(金)~令和8年12月17日(木)')
+          || (date >= '2026-12-19' && sourceHash === yoyogiPostInspectionHash);
+        const reopened = reopening && inspectionVerified && [
           '毎週水曜日、第1日曜日、第3土曜日:終日(9時~21時)',
           '毎週火曜日、金曜日、土曜日:夜間のみ(18時~21時)',
           '12月29日から翌年1月3日及び整備日',
@@ -1028,7 +1029,7 @@ async function collectFixed(config: FixedConfig, context: CollectorContext) {
     const source = await request(config.url, context.fetchImpl);
     const text = stripHtml(source.html);
     if (config.evidence.some(value => !text.includes(value))) throw new Error('Fixed schedule evidence changed');
-    const result = config.evaluate(context.date, text);
+    const result = config.evaluate(context.date, text, source.sourceHash);
     const record = makeRecord({
       trackId: config.trackId, date: context.date, now: context.now, status: result.status,
       periods: result.periods, unknownReason: result.unknownReason ?? null, url: config.url,

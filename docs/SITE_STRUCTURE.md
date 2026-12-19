@@ -63,3 +63,5 @@ MacのChromeで `itsrunnew/` から `npm run capture:track-x` を実行する。
 ### 月替わりと差し替えの回帰
 
 三郷は[PDF収集](../itsrunnew/scripts/availability/pdf.ts)で年度・暦年・月名・曜日と共用利用時の制限を照合し、一般の休場日も全時間帯の罫線で確認する。検索と詳細で共用枠に1レーン使用禁止を表示する。瑞穂北は巡回で検出した12月13日版の登録URLとハッシュに一致する場合だけ、12月28日の午前枠を採用する。[照合記録](AVAILABILITY.md#巡回からの修正例)を参照。
+
+万博記念競技場は2026年12月〜2027年3月のみ[収集処理](../itsrunnew/scripts/availability/collectors.ts)が公式の改修休業のHTMLを毎回照合します。期間外は既存のPDF収集を維持します。[期間境界と告知変更の検証](../itsrunnew/scripts/availability/expo70-closure.test.ts)を参照してください。

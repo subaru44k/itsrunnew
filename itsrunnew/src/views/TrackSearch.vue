@@ -209,6 +209,7 @@ import {
   type TrackAvailability,
   type UnknownReason,
 } from '../model/availability';
+import { mergedAvailablePeriods, visitorConditions } from '../model/facility-schedule';
 import { availabilityActionUrl as resolveAvailabilityActionUrl } from '../model/availability-link';
 import {
   addDateOnlyDays,
@@ -739,17 +740,13 @@ function scopeLabel(scope: TrackAvailability['periods'][number]['scope']) {
   return labels[scope][isEnglish.value ? 1 : 0];
 }
 function availablePeriodLabels(availability: TrackAvailability) {
-  const periods = availability.periods.filter(period => period.status === 'available');
-  const merged: typeof periods = [];
-  for (const period of periods) {
-    const previous = merged.at(-1);
-    if (previous && previous.to === period.from && previous.scope === period.scope && previous.eligibility === period.eligibility) previous.to = period.to;
-    else merged.push({ ...period, conditions: [...period.conditions] });
-  }
+  const merged = mergedAvailablePeriods(availability);
   return merged.map(period => {
     const time = period.from && period.to ? `${period.from}〜${period.to}` : (isEnglish.value ? 'During opening hours' : '開場時間内');
     const eligibility = period.eligibility === 'local_resident_worker_student' ? (isEnglish.value ? ' / Eligible local users only' : '・市内在住・在勤・在学者のみ') : '';
-    return `${time}（${scopeLabel(period.scope)}）${eligibility}`;
+    const conditions = availability.evidence.collector.startsWith('official-schedule-')
+      ? visitorConditions(period.conditions, isEnglish.value) : [];
+    return [`${time}（${scopeLabel(period.scope)}）${eligibility}`, ...conditions].join(' / ');
   });
 }
 function freshnessLabel(availability: TrackAvailability) {

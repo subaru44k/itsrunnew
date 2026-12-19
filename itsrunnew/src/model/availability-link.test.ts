@@ -16,6 +16,14 @@ function availabilityWithSource(overrides: Partial<TrackAvailability['source']>)
 }
 
 describe('availability action URL selection', () => {
+  it('links confirmed additional schedules to their evidence and retains the guide on failure', () => {
+    const track = trackWithUrls({ schedule: 'https://example.test/guide' });
+    const record = availabilityWithSource({ url: 'https://example.test/official.pdf' });
+    record.evidence = { ...record.evidence, collector: 'official-schedule-urayasuDec' };
+    expect(availabilityActionUrl(track, { ...record, status: 'available' })).toBe(record.source.url);
+    expect(availabilityActionUrl(track, { ...record, status: 'unknown' })).toBe(track.urls.schedule);
+  });
+
   it('prefers the curated schedule URL over a rotating direct PDF', () => {
     const scheduleUrl = 'https://example.test/curated-schedule';
     const rotatingPdfUrl = 'https://example.test/rotating-schedule.pdf';

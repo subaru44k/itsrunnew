@@ -96,3 +96,13 @@ describe('production artifact release contract', () => {
     expect(productionWorkflow).not.toContain('continue-on-error:');
   });
 });
+
+it('compares the validated range before writing and reports the outcome even on a held deployment', () => {
+  const compare = productionWorkflow.indexOf('publication-drop.mjs compare');
+  expect(compare).toBeGreaterThan(productionWorkflow.indexOf('npm run validate:availability:fresh'));
+  expect(compare).toBeLessThan(productionWorkflow.indexOf('name: Publish only availability'));
+  expect(productionWorkflow.indexOf('publication-drop.mjs notify')).toBeGreaterThan(productionWorkflow.indexOf('name: Verify published data bytes'));
+  expect(productionWorkflow).toContain("always() && (steps.drops.outputs.count > 0 || steps.drops.outcome == 'failure')");
+  expect(productionWorkflow).toContain('name: availability-drops');
+  expect(productionWorkflow).toContain('python3 scripts/availability/monitor-email.py');
+});

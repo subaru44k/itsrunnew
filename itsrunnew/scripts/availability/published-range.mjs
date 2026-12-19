@@ -1,7 +1,7 @@
 import { createAvailabilityPublication } from './publication.mjs';
 import { validatePublishedRange } from './freshness.mjs';
 
-export async function readPublishedRange(baseUrl, trackIds, { fetchImpl = fetch, now = new Date() } = {}) {
+async function readGeneration(baseUrl, fetchImpl) {
   const base = new URL('/availability/', baseUrl);
   async function read(key) {
     const response = await fetchImpl(new URL(key, base), { cache: 'no-cache', signal: AbortSignal.timeout(10000) });
@@ -17,8 +17,22 @@ export async function readPublishedRange(baseUrl, trackIds, { fetchImpl = fetch,
     if (generation !== manifest.generation) throw new Error('Published date generation mismatch');
     return dataset;
   })));
-  validatePublishedRange(manifest, datasets, trackIds, now);
+
   const expected = createAvailabilityPublication(manifest, datasets, manifest.sourceCommit).manifest;
   if (JSON.stringify(expected) !== JSON.stringify(manifest)) throw new Error('Published availability content identity mismatch');
+  return { manifest, datasets };
+}
+
+export async function readPublishedRange(baseUrl, trackIds, { fetchImpl = fetch, now = new Date() } = {}) {
+  const range = await readGeneration(baseUrl, fetchImpl);
+  validatePublishedRange(range.manifest, range.datasets, trackIds, now);
+  return range;
+}
+
+// Historical input only. Validate at generation time because yesterday's first date has expired.
+// Never return these records to the publication or monitoring path as current availability.
+export async function readComparisonBaseline(baseUrl, fetchImpl = fetch) {
+  const { manifest, datasets } = await readGeneration(baseUrl, fetchImpl);
+  validatePublishedRange(manifest, datasets, datasets[0].facilities.map(row => row.trackId), new Date(manifest.generatedAt));
   return { manifest, datasets };
 }

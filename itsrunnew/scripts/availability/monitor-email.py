@@ -32,7 +32,8 @@ def send(directory, env=os.environ, smtp_factory=smtplib.SMTP_SSL, test=False):
     message['From'] = sender
     message['To'] = recipient
     prefix = '接続テスト / ' if test else ''
-    message['Subject'] = f'[ItsRun] availability監視: {prefix}{len(events)}件の状態変化'
+    subject = '利用予定の大幅な減少' if any('lostKnown' in event for event in events) else 'availability監視'
+    message['Subject'] = f'[ItsRun] {subject}: {prefix}{len(events)}件の状態変化'
     body = (directory / 'notification.txt').read_text()
     message.set_content(('これは手動実行で指定された通知の接続テストです。\n\n' if test else '') + body)
     with smtp_factory('smtp.gmail.com', 465, context=ssl.create_default_context(), timeout=30) as client:

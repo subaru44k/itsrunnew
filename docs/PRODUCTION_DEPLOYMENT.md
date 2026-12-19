@@ -26,7 +26,7 @@
 
 `Node 24 validation` がproduction設定（広告有効・Production現地レポートAPI）でappを1回buildします。feature/daily検証は `ITSRUN_PREBUILT_DIST` の隔離copyへfixtureまたは実収集JSONだけを差し替え、availability以外の全file hashが元artifactと同じことを検査します。成功master pushだけ、SHA・validation run ID・app全file hash・施設ID hash・公開要否を含む `production-release-<SHA>` artifactを7日保持します。合成データを差し込んだcopyは公開しません。
 
-Productionのplan jobは成功した同じrepositoryのmaster push検証だけを受け入れ、PR/forkのartifactを拒否します。app jobはartifactをhash照合して復元し、公開manifestのschemaと施設IDを照合してappの担当ファイルだけを更新します。再build、再収集、unitの再実行はしません。data jobはPopplerと既存AI cacheを使ってfresh 31-day availabilityを収集し、鮮度・全施設・全partitionの一致を検査して `availability/` だけを更新します。定時/通常手動実行はdata jobだけです。app/data両方の変更ではdata成功後にappを公開します。
+Productionのplan jobは成功した同じrepositoryのmaster push検証だけを受け入れ、PR/forkのartifactを拒否します。app jobはartifactをhash照合して復元し、公開manifestのschemaと施設IDを照合してappの担当ファイルだけを更新します。再build、再収集、unitの再実行はしません。data jobはPopplerと既存AI cacheを使ってfresh 31-day availabilityを収集し、鮮度・全施設・全partitionの一致を検査して `availability/` だけを更新します。書き込み前には[日付をそろえた急減比較](AVAILABILITY_MONITORING.md#各データ公開時の急減通知)を行います。停止時はActionsの比較結果と原本を調べ、誤判定を修正してから再公開します。定時/通常手動実行はdata jobだけです。app/data両方の変更ではdata成功後にappを公開します。
 
 app/dataは別々のconcurrency groupで直列化し、無関係なdocs/dataのrunが待機中appを取り消さないようにします。旧SHAから現在masterへの差分がその配備scopeへ関係する、比較不明、300 file以上なら公開を拒否します。後続が文書や相手scopeだけなら公開を許可します。これにより文書pushが直前appの公開を妨げません。両scopeは互いのファイルを更新・削除しません。
 

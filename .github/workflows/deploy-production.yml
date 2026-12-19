@@ -111,6 +111,11 @@ jobs:
         run: npm run collect:courses
       - name: Validate freshness and every publication partition
         run: npm run validate:availability:fresh
+      - name: Compare overlapping dates before publication
+        id: drops
+        env:
+          ROLLBACK_GENERATION: ${{ needs.plan.outputs.generation }}
+        run: node scripts/availability/publication-drop.mjs compare "$RUNNER_TEMP/availability-drops"
       - name: Prepare only the owned data prefix
         run: |
           mkdir -p dist
@@ -137,6 +142,29 @@ jobs:
           PUBLISH_RESULT: ${{ steps.publish.outcome }}
           VERIFY_RESULT: ${{ steps.verify.outcome }}
         run: node scripts/publication-summary.mjs
+
+      - name: Notify availability drops with publication outcome
+        if: always() && (steps.drops.outputs.count > 0 || steps.drops.outcome == 'failure')
+        env:
+          COMPARE_RESULT: ${{ steps.drops.outcome }}
+          DROP_COUNT: ${{ steps.drops.outputs.count }}
+          PUBLISH_RESULT: ${{ steps.publish.outcome }}
+          VERIFY_RESULT: ${{ steps.verify.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          AVAILABILITY_SMTP_USER: ${{ secrets.AVAILABILITY_SMTP_USER }}
+          AVAILABILITY_SMTP_APP_PASSWORD: ${{ secrets.AVAILABILITY_SMTP_APP_PASSWORD }}
+          AVAILABILITY_ALERT_TO: ${{ secrets.AVAILABILITY_ALERT_TO }}
+        run: |
+          node scripts/availability/publication-drop.mjs notify "$RUNNER_TEMP/availability-drops"
+          python3 scripts/availability/monitor-email.py "$RUNNER_TEMP/availability-drops"
+      - name: Retain availability drops for recovery
+        if: always() && steps.drops.outputs.count > 0
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: availability-drops
+          path: ${{ runner.temp }}/availability-drops/report.json
+          if-no-files-found: error
+          retention-days: 30
 
   app:
     needs: [plan, refresh]

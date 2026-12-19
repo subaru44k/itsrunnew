@@ -180,3 +180,7 @@ GA4の送信リクエスト生成確認は `node scripts/analytics-smoke.mjs`（
 公開後の`npm run test:release`はトラックに加え、配備した成果物に含まれるランニングコースの件数・日英route・起動も検証します。共有TypeScriptの可否判定には既存依存のtsx loaderを使います。
 
 平塚の[12/18更新表](scripts/availability/fixtures/hiratsuka-20261218-provenance.md)は改修工事の要約表と公式告知を照合し、告知に明記された2026/12/14〜2027/2/19を利用不可とします。期間外の利用可否は要確認です。
+
+### 本番の利用予定が急減したとき
+
+Productionのデータ公開前に前回と同じ日付を比較します。停止・急減通知を受けたら、該当runのsummaryと `availability-drops` を確認し、[判定条件と復旧手順](../docs/AVAILABILITY_MONITORING.md#各データ公開時の急減通知)に沿って公式資料と照合してください。

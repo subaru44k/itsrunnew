@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { validateFreshRange } from './freshness.mjs';
-import { readPublishedRange } from './published-range.mjs';
+import { readComparisonBaseline, readPublishedRange } from './published-range.mjs';
 import { createAvailabilityPublication } from './publication.mjs';
 import { makeDailyFixture } from '../daily-fixtures.mjs';
 import tracks from '../../src/data/tracks.json';
@@ -26,8 +26,10 @@ describe('published health input', () => {
     const publication = fixture();
     const fetchImpl = async url => ({ ok: true, status: 200, json: async () => structuredClone(publication.files[new URL(url).pathname.slice('/availability/'.length)]) });
     await expect(readPublishedRange('https://site.example', sample.map(track => track.id), { fetchImpl, now: new Date('2026-11-06T15:01:00Z') })).rejects.toThrow('consecutive');
+    expect((await readComparisonBaseline('https://site.example', fetchImpl)).manifest).toEqual(publication.manifest);
     const key = `generations/${publication.manifest.generation}/dates/${publication.manifest.startDate}.json`;
     publication.files[key].facilities[0].status = 'unknown';
+    await expect(readComparisonBaseline('https://site.example', fetchImpl)).rejects.toThrow('identity mismatch');
     await expect(readPublishedRange('https://site.example', sample.map(track => track.id), { fetchImpl, now: generated })).rejects.toThrow('identity mismatch');
   });
 });

@@ -59,3 +59,7 @@ MacのChromeで `itsrunnew/` から `npm run capture:track-x` を実行する。
 ## 公式資料の巡回と解析
 
 [定期巡回](../itsrunnew/scripts/availability/watch-official.ts)は[公式一覧](../itsrunnew/scripts/availability/schedule-indexes.ts)と各収集設定を参照し、[本文・リンク・資料変更と期限](../itsrunnew/scripts/availability/source-watch.ts)をMac上で調べる。公式Xと服部緑地Instagramは[画像の文字認識](../itsrunnew/scripts/availability/vision-ocr.py)と[照合候補](../itsrunnew/scripts/availability/social-review.mjs)をローカル作成する。候補を直接公開せず、修正は保護masterを経由する。クラウドでは公開済みデータの長期未判定をhealth.tsで検出する。[手順と通知](AVAILABILITY_MONITORING.md#資料の更新と自動復旧)と[Macの準備](../itsrunnew/README.md#公式資料の定期巡回)を参照。
+
+### 月替わりと差し替えの回帰
+
+三郷は[PDF収集](../itsrunnew/scripts/availability/pdf.ts)で年度・暦年・月名・曜日と共用利用時の制限を照合し、一般の休場日も全時間帯の罫線で確認する。検索と詳細で共用枠に1レーン使用禁止を表示する。瑞穂北は巡回で検出した12月13日版の登録URLとハッシュに一致する場合だけ、12月28日の午前枠を採用する。[照合記録](AVAILABILITY.md#巡回からの修正例)を参照。

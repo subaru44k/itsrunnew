@@ -66,6 +66,7 @@ const collectorNotes = new Set([
 export function visitorConditions(conditions: string[], english: boolean) {
   const restrictions: Record<string, [string, string]> = {
     annual_pass_required_for_individual_use: ['個人利用は年間定期利用者のみ', 'Annual pass holders only'],
+    misato_lane_one_closed: ['共用利用時は1レーン使用禁止', 'Lane 1 is closed during shared use'],
     equipment_not_allowed: ['用具の使用不可', 'Equipment use is not allowed'],
     track_only: ['トラックのみ利用可', 'Track only'],
     track_only_available: ['トラックのみ利用可', 'Track only'],

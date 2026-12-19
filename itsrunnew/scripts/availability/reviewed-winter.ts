@@ -167,7 +167,8 @@ export function reviewedDates() {
   const north = (from: string, to = '21:00') => slot(from, to, '北陸上競技場。当日の変更は管理事務所へ確認');
   add('mizuhoDec', dec, [19], [north('13:30')]);
   add('mizuhoDec', dec, [20], [north('13:00')]);
-  add('mizuhoDec', dec, [21, 26, 27, 28, 29, 30, 31], [closed()]);
+  add('mizuhoDec', dec, [21, 26, 27, 29, 30, 31], [closed()]);
+  add('mizuhoDec', dec, [28], [north('09:30', '12:30')]);
   add('mizuhoDec', dec, [22], [north('09:30')]);
   add('mizuhoDec', dec, [23], [north('09:30', '14:30'), north('19:00')]);
   add('mizuhoDec', dec, [24], [north('09:30', '14:30')]);

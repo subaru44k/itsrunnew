@@ -203,3 +203,5 @@ python3 -m venv ~/.local/share/itsrun/vision-env
 ```
 
 `npm run capture:track-x` または `node scripts/availability/capture-hattori-instagram.mjs --recent` が出力した今回のディレクトリを `node scripts/availability/social-review.mjs RUN_DIRECTORY` に渡します。1時間以内のsnapshot、アカウント・URL・投稿時刻・画像ハッシュを確認し、review.jsonに文字・位置・日付・時間・注意事項の候補を保存します。不完全な取得、OCRエラー、8時45分以降の久留米の当日投稿欠落は再確認します。表示順やOCRだけで枠を確定せず、必ず原本を照合します。取得物は私有ディレクトリに残り、リポジトリや公開物には含めません。
+
+公式巡回から更新した三郷の月替わり・瑞穂北の資料差し替えは[照合記録](../docs/AVAILABILITY.md#巡回からの修正例)を参照。検索・詳細の共用枠には三郷の1レーン使用禁止も表示します。

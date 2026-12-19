@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
 import { dateKeys } from './range';
-import { applyWinter, winterRecords } from './reviewed-winter';
+import { applyWinter, winterRecords, reviewedDates } from './reviewed-winter';
 import sources from './official-sources.json';
 
 const now = new Date('2026-12-19T01:00Z');
@@ -30,7 +30,11 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   const records = await winterRecords(dates, now, fetchFixture);
   const at = (key: keyof typeof sources, date: string) =>
     records.find((r) => r.trackId === sources[key].trackId && r.date === date);
-  expect(records.filter((r) => r.unknownReason && r.unknownReason !== 'outside_published_period')).toEqual([]);
+  // The archived 12/05 index must no longer validate the revised 12/13 document.
+  const outdated = records.filter(r => r.trackId === sources.mizuhoDec.trackId);
+  expect(outdated).toHaveLength(12);
+  expect(outdated.every(r => r.unknownReason === 'source_changed' && !r.periods.length)).toBe(true);
+  expect(records.filter((r) => !outdated.includes(r) && r.unknownReason && r.unknownReason !== 'outside_published_period')).toEqual([]);
   expect(new Set(records.map((r) => r.trackId)).size).toBe(26);
   expect(at('kawagoe', '2027-01-05')?.status).toBe('unavailable');
   expect(at('kawagoe', '2027-01-06')).toBeUndefined();
@@ -70,7 +74,11 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   expect(at('kumagayaJan', '2027-01-04')?.periods[0].to).toBe('17:00');
   expect(at('heiwadaiDec', '2027-01-04')).toBeUndefined();
   expect(at('ryuhokuDec', '2026-12-19')?.status).toBe('unavailable');
-  expect(at('mizuhoDec', '2026-12-23')?.periods.map((p) => p.from)).toEqual(['09:30', '19:00']);
+  const north = (date: string) => reviewedDates().get(date)?.find(x => x.key === 'mizuhoDec')?.periods;
+  expect(north('2026-12-23')?.map((p) => p.from)).toEqual(['09:30', '19:00']);
+  expect(north('2026-12-28')).toMatchObject([{from:'09:30',to:'12:30',status:'available'}]);
+  expect(north('2026-12-29')?.[0].status).toBe('unavailable');
+  expect(sources.mizuhoDec.url).toMatch(/261213\.pdf$/);
   expect(at('takatsukiJan', '2027-01-16')?.periods[0].from).toBe('09:00');
   expect(at('kashiwa', '2026-12-21')?.periods[0].conditions.join()).toContain('16時');
   expect(at('koshigayaDec', '2026-12-23')).toBeUndefined();

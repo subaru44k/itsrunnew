@@ -23,6 +23,7 @@ for (const [key, source] of Object.entries(sources)) {
   bodies.set(source.url, ext.endsWith('gz') ? gunzipSync(data) : data);
 }
 bodies.set('https://toyokawa-sports.net/important/', gunzipSync(read('important.html.gz')));
+bodies.set('https://kouen-kyougijyou.kosi-kanri.com/guide/facility01/',gunzipSync(read('koshigaya-policy.html.gz')));
 const fetchFixture: typeof fetch = async (url) => new Response(new Uint8Array(bodies.get(String(url))!));
 
 it('matches the reviewed publication window, dates, exceptions and venue boundaries', async () => {
@@ -30,7 +31,7 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   const at = (key: keyof typeof sources, date: string) =>
     records.find((r) => r.trackId === sources[key].trackId && r.date === date);
   expect(records.filter((r) => r.unknownReason && r.unknownReason !== 'outside_published_period')).toEqual([]);
-  expect(new Set(records.map((r) => r.trackId)).size).toBe(25);
+  expect(new Set(records.map((r) => r.trackId)).size).toBe(26);
   expect(at('kawagoe', '2027-01-05')?.status).toBe('unavailable');
   expect(at('kawagoe', '2027-01-06')).toBeUndefined();
   expect(at('ono', '2026-12-27')).toBeUndefined();
@@ -89,4 +90,49 @@ it('fails closed on document replacement, broken links, unknown symbols, outages
   });
   expect(rows.every((r) => r.status === 'unknown' && !r.periods.length)).toBe(true);
   expect(rows.find((r) => r.trackId === sources.kasugai.trackId)?.unknownReason).toBe('fetch_failed');
+});
+
+it('limits Hattori to the reviewed carousel and requires the official account and guidance', async () => {
+  const rows = async (fetchImpl: typeof fetch, clock = now) =>
+    (await winterRecords(dates, clock, fetchImpl)).filter((r) => r.trackId === sources.hattori.trackId);
+  const week = await rows(fetchFixture);
+  expect(week.map((r) => r.date)).toEqual(dateKeys('2026-12-21', 8));
+  expect(week.map((r) => [r.periods[0].from, r.periods[0].to])).toEqual([
+    ['13:00', '17:00'],
+    ['13:00', '17:00'],
+    ...Array(5).fill([null, null]),
+    ['09:00', '12:00'],
+  ]);
+  expect(week[6].status).toBe('unavailable');
+  expect(week[7].periods[0].conditions.join()).toContain('立入禁止');
+  expect(week.every((r) => r.source.supplement?.imageHashes?.length === 2)).toBe(true);
+  expect(await rows(fetchFixture, new Date('2026-12-17T04:15:54Z'))).toEqual([]);
+  for (const old of ['160円', 'instagram.com/hattori.sports.ws']) {
+    const changed = await rows(async (url) =>
+      url === sources.hattori.url
+        ? new Response(bodies.get(url)!.toString().replace(old, 'changed'))
+        : fetchFixture(url),
+    );
+    expect(
+      changed.every((r) => r.unknownReason === 'source_changed' && !r.source.supplement && !r.periods.length),
+    ).toBe(true);
+  }
+});
+
+it('accepts only the explicit January athletics day with the official time policy',async()=>{
+  const select=async (fetchImpl:typeof fetch)=>(await winterRecords(dateKeys('2027-01-01',31),now,fetchImpl)).filter(r=>r.trackId===sources.koshigayaJan.trackId);
+  const rows=await select(fetchFixture);
+  expect(rows.map(r=>Number(r.date.slice(-2)))).toEqual([1,2,3,6,17,24,30]);
+  expect(rows[5].periods[0]).toMatchObject({from:'09:00',to:'17:00',status:'available'});
+  const changed=await select(async url=>String(url).includes('facility01') ? new Response('changed') : fetchFixture(url));
+  expect(changed.every(r=>r.unknownReason==='source_changed')).toBe(true);
+});
+
+it('ignores Kawagoe footer traffic counts but not reopening date changes', async () => {
+  const { url, trackId } = sources.kawagoe;
+  const check = async (html: string) => (await winterRecords(['2027-01-05'], now, async input =>
+    input === url ? new Response(html) : fetchFixture(input))).find(r => r.trackId === trackId);
+  const updated = bodies.get(url)!.toString().replace(/閲覧数：\d+/, '閲覧数：9999999').replace(/訪問者数：\d+/, '訪問者数：8888888');
+  expect((await check(updated))?.status).toBe('unavailable');
+  expect((await check(updated.replace('令和9年1月5日','令和9年1月4日')))?.unknownReason).toBe('source_changed');
 });

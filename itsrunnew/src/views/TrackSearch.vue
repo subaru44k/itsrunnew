@@ -715,6 +715,7 @@ function scheduleSupplements(availability: TrackAvailability) {
 }
 function availabilityDescription(availability: TrackAvailability) {
   if (availability.status === 'unknown') return unknownReasonLabel(availability.unknownReason);
+  if (availability.source.supplement && availability.status === 'unavailable') return isEnglish.value ? 'No individual use on the reviewed Instagram schedule.' : 'Instagramの予定表で個人利用不可を確認しています。';
   if (availability.source.supplement) return isEnglish.value ? 'Includes opening hours from reviewed Instagram posts. Check the official source before visiting.' : 'Instagramの投稿で確認した開放枠を含みます。利用前に公式情報をご確認ください。';
   if (availability.status === 'partially_available') return isEnglish.value ? 'Only the official periods or areas below are confirmed.' : '下記の時間帯・利用範囲のみ公式情報で確認できています。';
   if (availability.status === 'unavailable') return isEnglish.value ? `An official closure or unavailable notice applies on ${selectedDateShortLabel.value.toLowerCase()}.` : `公式情報で${selectedDateShortLabel.value}の休場・利用休止を確認しています。`;

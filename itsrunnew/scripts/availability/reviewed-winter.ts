@@ -77,7 +77,8 @@ function reviewedDates() {
     slot(
       from,
       to,
-      (limited ? '内側2レーンを除く。' : '') + '天然芝立入不可。受付20:10まで。貸切延長・予備日変更は体育館へ確認',
+      (limited ? '内側2レーンを除く。' : '') +
+        '天然芝立入不可。受付20:10まで。貸切延長・予備日・降雪による変更は利用前に体育館へ確認',
       limited ? 'lane_subset' : 'full_track',
     );
   add('okudoDec', dec, [19, 20, 26, 27], [okudo('09:00', '17:30', true), okudo('17:30', '21:00')]);
@@ -88,6 +89,14 @@ function reviewedDates() {
   add('koshigayaDec', dec, [20, 21, 22], [closed('競技場の占用利用日')]);
   add('koshigayaDec', dec, [29, 30, 31], [closed('年末休場')]);
 
+  add('koshigayaJan', jan, [1, 2, 3], [closed('年始休場')]);
+  add('koshigayaJan', jan, [6, 17, 30], [closed('競技場の占用利用日')]);
+  add(
+    'koshigayaJan',
+    jan,
+    [24],
+    [slot('09:00', '17:00', '陸上練習のみ。団体と共用。中学生以下は成人の付添いが必要。当日の利用状況を確認')],
+  );
   const urayasu = (from: string, to: string, note = '') =>
     slot(from, to, note + '陸上競技のみ。当日の変更は公式X（@urayasu_rikujyo）または電話で確認');
   add('urayasuDec', dec, [21, 28], [urayasu('09:00', '17:00')]);
@@ -179,6 +188,11 @@ function reviewedDates() {
   }
   add('ono', dec, [31], [closed('年末年始休場')]);
   add('ono', jan, [1], [closed('年末年始休場')]);
+  // The second image sets the individual hours. The Dec 27 group booking announcement does not apply.
+  const trackOnly = 'トラックのみ。芝生を含むトラック内側は立入禁止。1人2時間160円';
+  add('hattori', dec, [21, 22], [slot('13:00', '17:00', trackOnly)]);
+  add('hattori', dec, [23, 24, 25, 26, 27], [closed('団体利用のため個人利用不可')]);
+  add('hattori', dec, [28], [slot('09:00', '12:00', trackOnly)]);
   return schedule;
 }
 
@@ -260,6 +274,14 @@ async function verify(key: Key, fetchImpl: typeof fetch) {
     )
       return;
   }
+  if (key === 'koshigayaJan') {
+    const policy = (await page('https://kouen-kyougijyou.kosi-kanri.com/guide/facility01/')).replace(/<[^>]*>|\s/g, '');
+    if (
+      !policy.includes('全日（9：00～17：00）') ||
+      !policy.includes('個人利用：占用利用・施設の都合（設備点検や清掃等）以外で使用できます。（陸上競技のみ）')
+    )
+      return;
+  }
   if (key === 'toyokawa') {
     const index = await page(important);
     if (
@@ -275,7 +297,11 @@ async function verify(key: Key, fetchImpl: typeof fetch) {
   }
   const html = await response.text();
   assertOfficialPageAvailable(html);
-  if ('annualClosure' in source) {
+  if (key === 'hattori' || 'annualClosure' in source) {
+    if (key === 'hattori') {
+      const section = html.split('<h3 class="wp-block-heading">陸上競技場</h3>')[1]?.split('<h3')[0];
+      if (!section?.includes('href="https://www.instagram.com/hattori.sports.ws"')) return;
+    }
     const text = html
       .replace(/<!--[\s\S]*?-->/g, '')
       .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
@@ -307,40 +333,41 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         periods: [closed('第3種公認工事のため休館。短縮の可能性あり')],
       });
     for (const { key, trackId, periods } of entries) {
+      if (key === 'hattori' && now.getTime() < Date.parse('2026-12-17T04:15:55Z')) continue;
       if (!checks.has(key)) checks.set(key, await verify(key, fetchImpl).catch(() => null));
       const result = checks.get(key);
       const source = sources[key];
       const slots = result ? (result.rows?.get(date) ?? periods) : [];
       const open = slots.filter((period) => period.status === 'available');
-      records.push(
-        makeRecord({
-          trackId,
-          date,
-          now,
-          periods: slots,
-          url: source.url,
-          landingPageUrl: 'landing' in source ? source.landing : null,
-          publicationFormat: source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-          collector: 'official-schedule-' + key,
-          sourceHash: result?.hash,
-          fetchedAt: result === null ? null : now.toISOString(),
-          confidence: slots.length ? 'high' : 'low',
-          status: !slots.length
-            ? 'unknown'
-            : !open.length
-              ? 'unavailable'
-              : open.length !== slots.length || open.some((period) => period.scope === 'lane_subset')
-                ? 'partially_available'
-                : 'available',
-          unknownReason: slots.length
-            ? null
-            : result === null
-              ? 'fetch_failed'
-              : !result
-                ? 'source_changed'
-                : 'outside_published_period',
-        }),
-      );
+      const record = makeRecord({
+        trackId,
+        date,
+        now,
+        periods: slots,
+        url: source.url,
+        landingPageUrl: 'landing' in source ? source.landing : null,
+        publicationFormat: source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
+        collector: 'official-schedule-' + key,
+        sourceHash: result?.hash,
+        fetchedAt: result === null ? null : now.toISOString(),
+        confidence: slots.length ? 'high' : 'low',
+        status: !slots.length
+          ? 'unknown'
+          : !open.length
+            ? 'unavailable'
+            : open.length !== slots.length || open.some((period) => period.scope === 'lane_subset')
+              ? 'partially_available'
+              : 'available',
+        unknownReason: slots.length
+          ? null
+          : result === null
+            ? 'fetch_failed'
+            : !result
+              ? 'source_changed'
+              : 'outside_published_period',
+      });
+      if (key === 'hattori' && slots.length) record.source.supplement = sources.hattori.supplement;
+      records.push(record);
     }
   }
   return records;

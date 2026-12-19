@@ -293,6 +293,8 @@ range CLIのHTTP取得は監視と共通のbounded wrapperを使用し、通信�
 
 [公式の陸上競技場欄](https://hattori-ryokuchi.com/guide/sports/)にある個人利用の指定先と案内本文を収集ごとに照合します。[12月17日投稿](https://www.instagram.com/hattori.sports.ws/p/DhCTE-YnXue/)の表紙と2枚目を12月19日に照合し、表示画像2枚のSHA-256・投稿日をofficial-sources.jsonに記録。12/21・22は13〜17時、23〜27は団体利用のため不可、28は9〜12時。芝を含む内側は立入禁止です。団体の予約募集は個人利用に転用しません。公式案内の取得日時は投稿の再確認日時ではありません。
 
+12月18日掲載の[公式休業告知](https://hattori-ryokuchi.com/%e5%b9%b4%e6%9c%ab%e5%b9%b4%e5%a7%8b%e4%bc%91%e6%a5%ad%e6%9c%9f%e9%96%93%e3%81%ae%e3%81%8a%e7%9f%a5%e3%82%89%e3%81%9b/)はスポーツ施設の2026/12/29〜2027/1/3の休業を明示します。告知本文のハッシュを照合した場合にこの6日を休場とし、週表の出典は各日付に保持します。1/4以降の開放は推定しません。原本は `hattori-year-end-20261220.html.gz` に保存しています。
+
 ローカルChromeで `node scripts/availability/capture-hattori-instagram.mjs --recent` を実行し、公式プロフィールの表示範囲（最大12投稿、過去30日、各10枚まで）を確認します。引数なしで投稿一覧、投稿ID指定で単体を確認できます。専用の保存先は `~/.local/share/itsrun/hattori/runs/` です。画像と投稿説明・更新日・後続の変更を定期ジョブで照合し、対象期間とハッシュ、リンク、全日の回帰を更新します。Cookie・画像配信URL・プロフィールを保存せず、CI・本番はInstagramに接続しません。
 
 ## 公式Xによる個人利用情報の補足

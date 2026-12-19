@@ -13,6 +13,10 @@ function read(name: string) {
 }
 for (const [key, source] of Object.entries(sources)) {
   if (!('url' in source)) continue;
+  if (key === 'hattoriYearEnd') {
+    bodies.set(source.url, gunzipSync(read('../hattori-year-end-20261220.html.gz')));
+    continue;
+  }
   if ('landing' in source) bodies.set(source.landing, gunzipSync(read(key + '.html.gz')));
   const ext = source.url.endsWith('.jpg')
     ? '.jpg'
@@ -103,7 +107,8 @@ it('fails closed on document replacement, broken links, unknown symbols, outages
 it('limits Hattori to the reviewed carousel and requires the official account and guidance', async () => {
   const rows = async (fetchImpl: typeof fetch, clock = now) =>
     (await winterRecords(dates, clock, fetchImpl)).filter((r) => r.trackId === sources.hattori.trackId);
-  const week = await rows(fetchFixture);
+  const all = await rows(fetchFixture);
+  const week = all.filter(r => r.date < '2026-12-29');
   expect(week.map((r) => r.date)).toEqual(dateKeys('2026-12-21', 8));
   expect(week.map((r) => [r.periods[0].from, r.periods[0].to])).toEqual([
     ['13:00', '17:00'],
@@ -114,7 +119,17 @@ it('limits Hattori to the reviewed carousel and requires the official account an
   expect(week[6].status).toBe('unavailable');
   expect(week[7].periods[0].conditions.join()).toContain('立入禁止');
   expect(week.every((r) => r.source.supplement?.imageHashes?.length === 2)).toBe(true);
-  expect(await rows(fetchFixture, new Date('2026-12-17T04:15:54Z'))).toEqual([]);
+  const holidays = all.filter(r => r.date >= '2026-12-29');
+  expect(holidays.map(r => r.date)).toEqual(dateKeys('2026-12-29', 6));
+  expect(holidays.every(r => r.status === 'unavailable' && r.source.url === sources.hattoriYearEnd.url && !r.source.supplement)).toBe(true);
+  const changedHoliday = await rows(async url =>
+    url === sources.hattoriYearEnd.url
+      ? new Response(bodies.get(url)!.toString().replace('【スポーツ施設】', '【売店】'))
+      : fetchFixture(url),
+  );
+  expect(changedHoliday.slice(-6).every(r => r.unknownReason === 'source_changed' && !r.periods.length)).toBe(true);
+  expect(changedHoliday.slice(0, 8)).toEqual(week);
+  expect((await rows(fetchFixture, new Date('2026-12-17T04:15:54Z'))).filter(r => r.date < '2026-12-29')).toEqual([]);
   for (const old of ['160円', 'instagram.com/hattori.sports.ws']) {
     const changed = await rows(async (url) =>
       url === sources.hattori.url
@@ -122,7 +137,7 @@ it('limits Hattori to the reviewed carousel and requires the official account an
         : fetchFixture(url),
     );
     expect(
-      changed.every((r) => r.unknownReason === 'source_changed' && !r.source.supplement && !r.periods.length),
+      changed.slice(0, 8).every((r) => r.unknownReason === 'source_changed' && !r.source.supplement && !r.periods.length),
     ).toBe(true);
   }
 });

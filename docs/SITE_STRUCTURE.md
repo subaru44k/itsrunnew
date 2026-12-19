@@ -45,5 +45,7 @@ PreviewとProductionは独立したS3 + CloudFrontで、Previewのcontent配備�
 
 織田フィールドは[公式の競技場欄と臨時告知](../itsrunnew/scripts/availability/yoyogi-official.ts)を確認し、定期開放・休場と[Instagram補足](../itsrunnew/scripts/availability/reviewed-yoyogi-calendar.ts)を分けて判定します。終了済みの検査案内は12月19日以降、施設案内と再開告知から別々に削除されても判定できます。[照合手順](AVAILABILITY.md#織田フィールドの公式案内と補足)・[原本](../itsrunnew/scripts/availability/fixtures/yoyogi-20261219-provenance.md)・[回帰テスト](../itsrunnew/scripts/availability/yoyogi-instagram.test.ts)
 
-[公式日程の追加照合](../itsrunnew/scripts/availability/reviewed-winter.ts)はrange収集時に新規22施設と既存3施設を扱います。[取得先と原本hash](../itsrunnew/scripts/availability/official-sources.json)を使い、同じ収集から日別・施設別を作ります。[照合範囲と更新方法](AVAILABILITY.md#公式日程の追加照合)
+[公式日程の追加照合](../itsrunnew/scripts/availability/reviewed-winter.ts)はrange収集時に新規23施設と既存3施設を扱います。[取得先と原本hash](../itsrunnew/scripts/availability/official-sources.json)を使い、同じ収集から日別・施設別を作ります。[照合範囲と更新方法](AVAILABILITY.md#公式日程の追加照合)
 検索で施設を選んだときも詳細と同じ条件で隣接枠をまとめます。追加照合した日程では時間ごとの制限を併記し、確認済みなら予定表ボタンから当該原本を開きます。
+
+[更新候補探索](../itsrunnew/scripts/availability/discover-official-schedules.ts)と[服部緑地の公開投稿取得](../itsrunnew/scripts/availability/capture-hattori-instagram.mjs)はローカル確認専用です。[服部緑地の週別補足](AVAILABILITY.md#服部緑地の週別補足)は公式案内と確認済みの週だけを照合し、検索・詳細で団体利用による不可と開放を区別します。

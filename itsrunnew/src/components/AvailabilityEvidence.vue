@@ -7,7 +7,7 @@
     <div class="availability-result">
       <strong>{{ unknown ? (english ? 'How to check' : '確認方法') : (english ? 'Sources' : '利用情報の根拠') }}</strong>
       <p v-if="unknown">{{ reason }}</p>
-      <p v-else-if="posts.length">{{ english ? 'We supplement the official guidance with the schedule in the linked Instagram posts.' : '公式の利用案内に加え、Instagramの投稿に掲載された予定表で開放枠を確認しています。' }}</p>
+      <p v-else-if="posts.length">{{ english ? 'We supplement the official guidance with the schedule in the linked Instagram posts.' : '公式の利用案内に加え、Instagramの投稿に掲載された予定表で利用可否を確認しています。' }}</p>
       <p v-else-if="fixed">{{ english ? 'Based on the regular public hours in the official guidance.' : '公式の利用案内にある通常の開放ルールに基づいています。' }}</p>
       <p v-else-if="schedule">{{ english ? 'Based on the official schedule for this date.' : '公式の予定表で選択日の利用状況を確認しています。' }}</p>
       <a :href="official" @click="trackEvidence('evidence_official_click')" target="_blank" rel="noopener">{{ linkLabel }}<LinkIcon /></a>

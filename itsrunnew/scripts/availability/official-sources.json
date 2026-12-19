@@ -178,5 +178,24 @@
     "url": "https://ycp.or.jp/sports-ground/use/",
     "sha256": "3fcba205bf12a4871455491a7f814670956cd5a6d364ecf8d7e7830d1aa593ce",
     "annualClosure": true
+  },
+  "hattori": {
+    "trackId": "hattori-ryokuchi-athletics-stadium",
+    "url": "https://hattori-ryokuchi.com/guide/sports/",
+    "sha256": "13bd39ce7f58c90a8a9eb87215f09b177293fae6c5e628adeab9c580e6b86d71",
+    "supplement": {
+      "url": "https://www.instagram.com/hattori.sports.ws/p/DhCTE-YnXue/",
+      "publishedAt": "2026-12-17",
+      "imageHashes": [
+        "sha256:c8d860075dd6807009bbb37fcd5e921a1ce3b6816dc2069b1782c4142b568e77",
+        "sha256:000b933cad2f4ad2a03313704e4bac8ff93e439581533ba045386f07b795bb7e"
+      ]
+    }
+  },
+  "koshigayaJan": {
+    "trackId": "koshigaya-shirakobato-track",
+    "url": "https://kouen-kyougijyou.kosi-kanri.com/contents/wp-content/uploads/2026/09/dc8affd450092e48f680e920f4e03ed7-5.pdf",
+    "landing": "https://kouen-kyougijyou.kosi-kanri.com/event/202609189002",
+    "sha256": "55212ea905cb1c6f5bc70f941eb50dc4cb2963fbca6445837ae60a0cd71c6ebe"
   }
 }

@@ -10,6 +10,15 @@
 
 このworkflowはmasterだけで実行でき、concurrencyで直列化する。`contents: read` と `actions: read` のみを付与し、Issue作成・AWS認証・Gitへの自動commitは行わない。
 
+## 各データ公開時の急減通知
+
+朝の定期監視とは別に、Productionのdata jobが鮮度・全partition検証後、書き込み前に [publication-drop.mjs](../itsrunnew/scripts/availability/publication-drop.mjs) で直前の公開世代と比較します。比較用の旧世代は生成時点の整合性・全日付と世代IDを検証します。日付が変わっても重複する施設・日付だけを比較し、旧データを新世代へ流用しません。
+
+- 施設ごとに、判定済みから要確認への変化と、利用可・一部可から不可・要確認への変化を別に数えます。それぞれ全件消失、または3日以上かつ50%以上で通知します。織田はInstagram補足が消えて以前の開放枠を確認できなくなった場合も1日から検出します。休場への変更は判定失敗と区別します。
+- 同一JST日の異なるコード版で、判定済み3日以上がすべて要確認になり、各日の原本hashが前回と同じで原因が解析・抽出・資料変更・情報不足の場合は、通常公開を停止します。明示的な世代復元は減少を報告し、この自動停止の対象外とします。比較元の取得・検証は1回再試行し、失敗時は停止・通知します。新しい休場情報や日付更新を妨げないよう、それ以外の減少は要確認を維持して公開結果を報告します。
+- 変化があれば公開・検証結果または停止を既存のSMTP通知先へ1通に集約します。定時監視の翌日判定とは独立です。Actionsの該当Deploy Production runに `availability-drops` artifactの `report.json` を30日保持します。通知失敗時も保存を試みます。再実行で同じ停止が起きた場合や定時監視でも異常が続く場合には再通知されることがあります。
+- ローカルの日次調査では未処理の報告を確認し、前後の世代、原本、現行の判定を照合します。正当な休場は保持し、誤判定は再現テストと修正PR、必須CI、公開後の両partition確認を経て復旧します。公開ジョブは自分でコードを修正しません。
+
 ## 検知と通知
 
 - `fetch_failed`、`parse_failed`、`extraction_failed`、`invalid_content_type`、`source_changed`、`source_stale` は明確な異常として、初回から通知する。これらはdata更新で記録された結果を評価します。公式sourceの収集側では一時的な通信障害・408・429・5xxを1回再試行する。Nodeの `UND_ERR_CONNECT_TIMEOUT` だけは同じ公式GET/HEADをcurlで取得する（HTTPS限定・証明書検証有効・20 MB/20秒・redirect 5回）。代替取得も失敗すればunknownを維持する。HTTP errorや証明書error、POSTへ代替取得を適用しない。取得の失敗段階（headers/body/http）、HTTP status、通信error code、再試行の復旧をdata更新のActionsログに残す。公開データだけを読むmonitorの `fetch-diagnostics.json` は空配列です。query・認証情報・応答本文・error messageは含めない。

@@ -41,6 +41,11 @@ class EmailTests(unittest.TestCase):
         self.assertIn('○○競技場', message.get_content())
         self.assertNotIn('private-test-password', message.as_string())
 
+    def test_drop_subject(self):
+        self.events([{'lostKnown': 24}])
+        module.send(self.path, self.env, self.factory)
+        self.assertIn('利用予定の大幅な減少', self.client.send_message.call_args.args[0]['Subject'])
+
     def test_manual_connection_test_sends_even_without_changes(self):
         self.events([])
         self.assertTrue(module.send(self.path, self.env, self.factory, test=True))

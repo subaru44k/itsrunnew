@@ -142,3 +142,26 @@ it('preserves all December decisions after the official facility page updates on
   expect(await schedule('2026-12-03', fetchSources(currentFacility, currentNotice.replace('令和8年12月17日（木）', '令和8年12月18日（金）'))))
     .toMatchObject({ status: 'unknown' });
 });
+
+it('keeps the December 19 publication window after the expired suspension is removed from both pages', async () => {
+  const current = (kind: string) => gunzipSync(readFileSync(new URL(`./fixtures/yoyogi-20261219-${kind}.html.gz`, import.meta.url))).toString();
+  const page = current('facility');
+  const update = current('notice');
+  const collect = async (fetchImpl: typeof fetch) => {
+    const { datasets } = await collectAvailabilityRange('2026-12-19', 31, { now: new Date('2026-12-19T01:41:35Z'), fetchImpl });
+    return datasets.map(({ facilities }) => {
+      const { date, status, periods, source, unknownReason } = pick(facilities);
+      return { date, status, periods, source, unknownReason };
+    });
+  };
+  const previous = await collect(fetchSources(fixture('reopened-facility'), fixture('emphasized-notice')));
+  const result = await collect(fetchSources(page, update));
+  expect(result.filter(day => day.source.supplement)).toHaveLength(8);
+  expect(result.filter(day => day.status === 'unavailable')).toHaveLength(6);
+  expect(result.filter(day => day.status === 'unknown')).toHaveLength(7);
+  expect(result).toEqual(previous);
+  expect((await schedule('2026-12-21', fetchSources(page, notice))).status).toBe('unknown');
+  expect((await schedule('2026-12-21', fetchSources(page, update + '臨時休場'))).status).toBe('unknown');
+  expect((await schedule('2026-12-19', fetchSources(page + '臨時休場', update))).status).toBe('unknown');
+  expect((await schedule('2026-12-17', fetchSources(page, update))).status).toBe('unknown');
+});

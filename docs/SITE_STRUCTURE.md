@@ -42,3 +42,5 @@ PreviewとProductionは独立したS3 + CloudFrontで、Previewのcontent配備�
 平塚の2026-12-18更新表は日別行を「改修工事」の3枠だけの要約表に置き換えました。`hiratsuka-table.ts` v6は既存の施設・凡例・利用方針を検証し、確認済み要約表と明示告知がそろう場合だけ12/14〜2027/2/19の68日を利用不可とします。「2月中旬」の表記や次回更新予定から再開を推定せず、期間外や未確認の変更はunknownを維持します。原本・根拠は `hiratsuka-20261218-provenance.md`、全日と変更guardは `hiratsuka-20261218.test.ts` に保持します。
 
 練馬の12月18日更新表は12/18〜24の7日21枠を原本と凡例で確認しました。19・20日は全枠団体利用、21〜24日の昼は緑レーンでジョギング・ウォーキングのみ。22日は朝と午後、23日は朝に半面を開放します。原本・確認根拠は `nerima-20261218-provenance.md`、全枠・期間境界・資料変更の回帰は `nerima-20261218.test.ts` に保持します。
+
+織田フィールドは12月19日に公式案内から終了済みの検査休場が削除されたため、確認済みの新版に限り同日以降も定期開放と年末年始休場を判定します。12月のInstagram補足には対応する再開告知の一致も必要です。[原本と確認記録](../itsrunnew/scripts/availability/fixtures/yoyogi-20261219-provenance.md)・[回帰テスト](../itsrunnew/scripts/availability/yoyogi-instagram.test.ts)

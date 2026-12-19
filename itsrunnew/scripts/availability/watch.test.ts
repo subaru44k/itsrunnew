@@ -26,14 +26,17 @@ describe('source patrol', () => {
   it('distinguishes upcoming deadlines from failures', () => {
     const data = coverage([
       {
-        date: '2026-12-19',
+        date: '2026-12-24',
         timezone: 'Asia/Tokyo',
         schemaVersion: 1,
-        generatedAt: '2026-12-19T01:00Z',
+        generatedAt: '2026-12-24T01:00Z',
         facilities: [],
       },
     ]);
-    expect(data.review.some((r) => r.trackId === sources.hattori.trackId)).toBe(true);
+    expect(data.review.find((r) => r.trackId === sources.hattori.trackId)).toEqual({
+      trackId: sources.hattori.trackId,
+      lastReviewedCell: '2027-01-03',
+    });
     expect(data.faults).toEqual([]);
   });
   it('keeps hints separate from availability and rejects old or foreign snapshots', () => {

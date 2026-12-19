@@ -169,10 +169,16 @@ function reviewedDates() {
   add('mihamaJan', jan, [1, 2, 3, 4, 9, 10, 11, 12, 16, 17, 18, 23, 24, 25, 31], [closed()]);
   add('mihamaJan', jan, [5, 6, 7, 8, 13, 15, 19, 20, 22, 26, 27, 29], [evening()]);
   add('mihamaJan', jan, [14, 21, 28], [evening('19:00')]);
-  for (const key of ['heiwadaiDec', 'kanaoka'] as const) {
+  for (const key of ['heiwadaiDec', 'kanaoka', 'yachiyo'] as const) {
     add(key, dec, [29, 30, 31], [closed('年末年始休業')]);
     add(key, jan, [1, 2, 3], [closed('年末年始休業')]);
   }
+  for (const key of ['kawagoe', 'odawara'] as const) {
+    add(key, dec, [28, 29, 30, 31], [closed('年末年始休業')]);
+    add(key, jan, key === 'kawagoe' ? [1, 2, 3, 4, 5] : [1, 2, 3], [closed('年末年始休業')]);
+  }
+  add('ono', dec, [31], [closed('年末年始休場')]);
+  add('ono', jan, [1], [closed('年末年始休場')]);
   return schedule;
 }
 
@@ -269,6 +275,14 @@ async function verify(key: Key, fetchImpl: typeof fetch) {
   }
   const html = await response.text();
   assertOfficialPageAvailable(html);
+  if ('annualClosure' in source) {
+    const text = html
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/\s+/g, '');
+    return digest(text) === source.sha256 ? { hash: source.sha256 } : undefined;
+  }
   const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0].replace(/\r/g, '');
   if (!main) return;
   const hash = digest(main);

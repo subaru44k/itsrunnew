@@ -2,7 +2,7 @@
 
 ## 目的と境界
 
-Track Searchのavailabilityは、「その施設が一般の個人利用を受け付けるか」という比較的staticな `src/data/tracks.json` と、「指定日に実際に利用できるか」という日付別の `src/data/availability.json` を分離します。Track Datasetには133施設を掲載し、legacy collector 33施設と夢の島HTML 1施設に追加10施設（Luna AI 5施設、確認済み有限判定2施設、決定論的HTML表1施設、個人利用ICS 2施設）と公式日程・休場の新規18施設を加えた62施設を日付判定の対象にします。対応対象でも、予定未公開・取得失敗・日別根拠不足は `unknown` になり、62施設すべてが毎日positiveになるわけではありません。
+Track Searchのavailabilityは、「その施設が一般の個人利用を受け付けるか」という比較的staticな `src/data/tracks.json` と、「指定日に実際に利用できるか」という日付別の `src/data/availability.json` を分離します。Track Datasetには133施設を掲載し、legacy collector 33施設と夢の島HTML 1施設に追加10施設（Luna AI 5施設、確認済み有限判定2施設、決定論的HTML表1施設、個人利用ICS 2施設）と公式日程・休場の新規22施設を加えた66施設を日付判定の対象にします。対応対象でも、予定未公開・取得失敗・日別根拠不足は `unknown` になり、66施設すべてが毎日positiveになるわけではありません。
 
 ```text
 公式HTML / calendar / JSON / 固定規則 / PDF
@@ -97,7 +97,7 @@ range collectorは同一method・URL・request bodyをprocess内でcacheしま�
 
 夢の島は公式 `https://www.di-ksp.jp/facility/yumenoshima_k/schedule` のHTMLによる2週間予定表を取得します。結合セルを9–13時・13–17時・17–21時に展開し、「個人」だけ利用可、「団体貸切」「休場日」「×」は利用不可、特別イベントはunknownとします。日付は収集時のJST年から年またぎを解決し、曜日・連続日・表構造を検証します。掲載期間外・古い表・取得／解析失敗はunknownです。最終入場は利用終了1時間前という公式注意も保持します。
 
-133施設中62施設（46.6%）を安全な自動判定対象にしています。内訳はlegacy 33施設、夢の島HTML 1施設、追加10施設と公式日程・休場の新規18施設です。legacyのpublication format内訳はstructured HTML 7、calendar HTML 3、calendar JSON 1、固定規則9、weekly notice 1、PDF 12（合計33）で、追加分はAI 5、確認済み有限判定2、structured HTML 1、calendar ICS 2です。collector対応数は「対象日を判定できる実装」の数であり、対応施設の全日positiveを意味しません。府中はPDF取得と構造確認までは行いますが、日別記号を通常の文字抽出で読めないため判定対象数へ含めません。世田谷は当日朝の公式noticeだけを対象にするtoday-only sourceで、当日以外へ一般規則を外挿せず、noticeがない日は `unknown` です。
+133施設中66施設（49.6%）を安全な自動判定対象にしています。内訳はlegacy 33施設、夢の島HTML 1施設、追加10施設と公式日程・休場の新規22施設です。legacyのpublication format内訳はstructured HTML 7、calendar HTML 3、calendar JSON 1、固定規則9、weekly notice 1、PDF 12（合計33）で、追加分はAI 5、確認済み有限判定2、structured HTML 1、calendar ICS 2です。collector対応数は「対象日を判定できる実装」の数であり、対応施設の全日positiveを意味しません。府中はPDF取得と構造確認までは行いますが、日別記号を通常の文字抽出で読めないため判定対象数へ含めません。世田谷は当日朝の公式noticeだけを対象にするtoday-only sourceで、当日以外へ一般規則を外挿せず、noticeがない日は `unknown` です。
 
 未対応施設もdatasetとUIから除外しません。
 
@@ -283,6 +283,6 @@ range CLIのHTTP取得は監視と共通のbounded wrapperを使用し、通信�
 
 - 武蔵野はAと明示不可だけ、越谷は全日占用・休場だけ。当日は既存情報を優先し、将来も当日欄の掲載外だけを補います。奥戸の12/19〜27は曜日規則より専用表を優先し、23日は休場です。
 - 浦安は○と全日不可、柏の葉は共同利用と休業、熊谷はメイン表示と冬季案内、相模原は「利用予定のない時間は陸上個人利用」の明文と日没後条件で照合。終了次第の枠は時刻を推定せず、投てき限定を走行時間に含めません。
-- 高槻はランニング欄、吹田はトラック欄（▲は5・6レーンの歩行・ジョギング、①は20時から）、岡崎は陸上欄、瑞穂北はピンクの枠と休場・専用、美浜は○と全日不可・休業のみ。金岡・平和台・広島総合グランド本場と補助は明示休業のみ。豊川の工事終了後は推定しません。
+- 高槻はランニング欄、吹田はトラック欄（▲は5・6レーンの歩行・ジョギング、①は20時から）、岡崎は陸上欄、瑞穂北はピンクの枠と休場・専用、美浜は○と全日不可・休業のみ。金岡・平和台・広島総合グランド本場と補助は明示休業のみ。豊川の工事終了後は推定しません。川越・小田原城山・小野・八千代は公式本文（コメント・script・style・タグ・空白を除いたSHA-256）と一致した場合に今季の明示休業だけを採用します。
 
 月替わり・改訂時は公式掲載ページで対象月の新リンクと訂正告知を確認し、取得先・原本・該当月の転記を同時更新します。未照合月の自動採用はしません。新資料への更新時は前月との重複期間と施設区分を確認し、アプリから `npx vitest run scripts/availability/reviewed-winter.test.ts` を実行します。公式SNSの当日変更はこの収集に含みません。

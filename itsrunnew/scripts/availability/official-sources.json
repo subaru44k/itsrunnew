@@ -154,5 +154,29 @@
   },
   "auxiliary": {
     "trackId": "balcom-bmw-hiroshima-auxiliary-stadium"
+  },
+  "kawagoe": {
+    "trackId": "kawagoe-sports-park-track",
+    "url": "https://www.kfp.or.jp/info/sportspark/13985",
+    "sha256": "5e50b833958e613222a2d086445a494e0ef313b8fa2334b02be75d07ccf17aa9",
+    "annualClosure": true
+  },
+  "odawara": {
+    "trackId": "odawara-shiroyama-athletic-stadium",
+    "url": "https://odawaraarena.main.jp/odawara_shiroyama.htm",
+    "sha256": "d6a3dd70ea36e46c2677a6e9eb70743a8a624022ab6f9a649cff2b4f195ddee7",
+    "annualClosure": true
+  },
+  "ono": {
+    "trackId": "ono-kibou-no-oka-athletics-stadium",
+    "url": "https://www.cityono.jp/index.php?pid=areo",
+    "sha256": "baf7d256aa261162d70c14155f3c7fadef49587d622e571c8fe12f3fda076eca",
+    "annualClosure": true
+  },
+  "yachiyo": {
+    "trackId": "yachiyo-general-ground",
+    "url": "https://ycp.or.jp/sports-ground/use/",
+    "sha256": "3fcba205bf12a4871455491a7f814670956cd5a6d364ecf8d7e7830d1aa593ce",
+    "annualClosure": true
   }
 }

@@ -30,7 +30,12 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   const at = (key: keyof typeof sources, date: string) =>
     records.find((r) => r.trackId === sources[key].trackId && r.date === date);
   expect(records.filter((r) => r.unknownReason && r.unknownReason !== 'outside_published_period')).toEqual([]);
-  expect(new Set(records.map((r) => r.trackId)).size).toBe(21);
+  expect(new Set(records.map((r) => r.trackId)).size).toBe(25);
+  expect(at('kawagoe', '2027-01-05')?.status).toBe('unavailable');
+  expect(at('kawagoe', '2027-01-06')).toBeUndefined();
+  expect(at('ono', '2026-12-27')).toBeUndefined();
+  expect(at('odawara', '2026-12-28')?.status).toBe('unavailable');
+  expect(at('yachiyo', '2027-01-04')).toBeUndefined();
   expect(at('ayase', '2026-12-23')?.periods.map((p) => p.status)).toEqual([
     'available',
     'unavailable',

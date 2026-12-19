@@ -586,3 +586,17 @@ describe('health report rendering', () => {
     expect(report).toContain('最終正常確認');
   });
 });
+
+it('warns once after a silent expiry with no overlapping loss and recovers on new evidence', () => {
+  const old = evaluateHealth([makeDataset(date1, run1)], defaultTracks);
+  const dates = Array.from({length:31}, (_,i)=>new Date(Date.UTC(2026,8,27+i)).toISOString().slice(0,10));
+  const missing = (time:string) => makeRange(dates,time,defaultTracks,unknownOverrides(dates));
+  const week = '2026-09-27T01:00:00Z';
+  expect(evaluateHealth(missing(week), defaultTracks).events).toEqual([]);
+  expect(evaluateHealth(missing('2026-09-26T01:00:00Z'), defaultTracks, old.state).events).toEqual([]);
+  const gap = evaluateHealth(missing(week),defaultTracks,old.state);
+  expect(gap.events[0].finding?.causes).toEqual(['schedule_gap']);
+  const repeated = evaluateHealth(missing('2026-09-28T01:00:00Z'),defaultTracks,gap.state);
+  expect(repeated.events).toEqual([]);
+  expect(evaluateHealth(makeRange(dates,'2026-09-29T01:00:00Z'),defaultTracks,repeated.state).events[0].kind).toBe('recovered');
+});

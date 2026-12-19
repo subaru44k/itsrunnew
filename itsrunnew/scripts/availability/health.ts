@@ -85,9 +85,16 @@ export function evaluateHealth(datasets: AvailabilityDataset[], tracks: Array<{ 
     const failures = records.filter(record => record.status === 'unknown' && hardReasons.has(record.unknownReason ?? ''));
     const causes = sorted(failures.map(record => record.unknownReason!));
     if (confirmedLoss) causes.push('coverage_drop');
+    // A calendar can silently run out without losing any overlapping date.
+    // Don't replace an existing incident or treat never-supported facilities as outages.
+    if (!causes.length && !loss && !old?.active && !known.length && old?.lastHealthyAt &&
+        dates.length === 31 && track.id !== 'kurume-general-sports-center-athletic-stadium' &&
+        Date.parse(tokyoDay(collectedAt)) - Date.parse(tokyoDay(old.lastHealthyAt)) >= 7 * 86400000) {
+      causes.push('schedule_gap');
+    }
     let active: Finding | null = causes.length ? {
       causes: sorted(causes),
-      affectedDates: sorted([...failures.map(record => record.date), ...(confirmedLoss ? lost : [])]),
+      affectedDates: causes.includes('schedule_gap') ? dates : sorted([...failures.map(record => record.date), ...(confirmedLoss ? lost : [])]),
       severity: failures.length ? 'error' : 'warning',
       since: old?.active?.since ?? now,
     } : null;
@@ -106,7 +113,9 @@ export function evaluateHealth(datasets: AvailabilityDataset[], tracks: Array<{ 
       oldAffected.includes(record.date) && record.status === 'unknown' && record.unknownReason === 'insufficient_information' &&
       record.freshness.fetchedAt && Date.parse(record.freshness.fetchedAt) > Date.parse(previous!.collectionGeneratedAt ?? previous!.generatedAt) && Date.parse(record.freshness.fetchedAt) <= Date.parse(now) && /^sha256:[a-f0-9]{64}$/.test(record.evidence.sourceHash ?? '') && record.periods.some(p => p.status !== 'unknown' && p.from && p.to && p.from < p.to)));
     const provenRecovery = knownDateRecovery || parsedSlotRecovery;
-    if (!active && old?.active && (!provenRecovery || loss)) active = old.active;
+    if (!active && old?.active && (!provenRecovery || loss)) {
+      active = old.active.causes.includes('schedule_gap') ? { ...old.active, affectedDates: dates } : old.active;
+    }
     const healthy = !active && !loss && known.length > 0;
     const reasons: Record<string, number> = {};
     for (const record of records) if (record.status === 'unknown') {
@@ -154,6 +163,9 @@ export function renderHealthReport(state: HealthState, events: HealthEvent[], ru
   const lines = ['# Availability 収集監視', '', `${state.collectionGeneratedAt ? '監視時刻' : '取得時刻'}: ${state.generatedAt}`, ...(state.collectionGeneratedAt ? [`公開データ生成時刻: ${state.collectionGeneratedAt}`] : []), `実行ログ: ${runUrl || 'local'}`, '',
     '判定不能は利用不可ではありません。この監視は公開データを書き換えません。', '', '## 今回の通知', ''];
   if (!events.length) lines.push('状態の変化なし（初回の正常施設は比較基準を記録）。');
+  if (events.some(event => event.finding?.causes.includes('schedule_gap'))) {
+    lines.push('schedule_gap は最終正常確認から7日以上経ち、31日すべてが要確認です。次の予定表の有無と取得処理を確認してください。休場や故障を断定する通知ではありません。');
+  }
   const labels = { opened: '異常発生', changed: '異常内容の変化', recovered: '復旧', removed: '監視対象から削除（復旧未確認）' };
   for (const event of events) lines.push(`- ${clean(event.name)}: ${labels[event.kind]}`, `  - 原因: ${event.finding?.causes.join(', ') ?? '対象日の判定が回復'}`, `  - 影響日: ${event.finding?.affectedDates.join(', ') || '—'}`, `  - 最終正常確認: ${event.lastHealthyAt ?? '未確認'}`, ...event.sourceUrls.map(url => `  - 公式資料: ${clean(url)}`));
   lines.push('', '## 施設別の状態', '', '| 施設 | 判定できた日数 | 監視状態 | unknown理由（日数） | 最終正常確認 |', '|---|---:|---|---|---|');

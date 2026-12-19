@@ -192,3 +192,14 @@ Productionのデータ公開前に前回と同じ日付を比較します。停�
 MacのChromeで `itsrunnew/` から `npm run capture:track-x` を実行する。朝7時に織田Instagramと同じ日次処理で秋留台・舎人・久留米・浦安を取得し、8時30分発表の久留米は10時30分にも `npm run capture:track-x -- kurumea7` で確認する。専用プロファイルと実行ごとの投稿・画像は `~/.local/share/itsrun/track-x/` にだけ保存する。表示された投稿は一部で、最新順とは限らない。投稿なし・画像欠落・取得失敗から利用可否を推測しない。
 
 `scripts/availability/capture-track-x.mjs` の今回のsnapshotと原画像を照合し、投稿別のURL・日時・ハッシュを `reviewed-x-posts.json`、明示された日付・時間・制限を `reviewed-x.ts` に記録し、テストとともにPRで更新する。クラウドの `range.ts` は公式サイトからアカウントへのリンクを再確認し、休場・当日の個別判定を保護して適用する。秋留台は月表、舎人は週表、久留米は本場当日、浦安は変更告知を照合する。Mac停止中も公開済みの確認済み日程と通常のWeb収集は有効。新規投稿・訂正は反映されず、対象日を過ぎた投稿を延長しない。
+
+## 公式資料の定期巡回
+
+Macの既存ジョブで7時に織田、服部緑地のInstagramと公式Xを確認し、10時30分と17時30分に公式資料の変更・公開異常を調べます。[巡回と自動復旧の手順](../docs/AVAILABILITY_MONITORING.md#資料の更新と自動復旧)に従います。ChromeとPython 3.11を使用します。Xと服部緑地の画像認識にはmacOS Visionを使います。初回だけ以下で専用環境を用意します。
+
+```sh
+python3 -m venv ~/.local/share/itsrun/vision-env
+~/.local/share/itsrun/vision-env/bin/python -m pip install --only-binary=:all: pyobjc-framework-Vision==13.1
+```
+
+`npm run capture:track-x` または `node scripts/availability/capture-hattori-instagram.mjs --recent` が出力した今回のディレクトリを `node scripts/availability/social-review.mjs RUN_DIRECTORY` に渡します。1時間以内のsnapshot、アカウント・URL・投稿時刻・画像ハッシュを確認し、review.jsonに文字・位置・日付・時間・注意事項の候補を保存します。不完全な取得、OCRエラー、8時45分以降の久留米の当日投稿欠落は再確認します。表示順やOCRだけで枠を確定せず、必ず原本を照合します。取得物は私有ディレクトリに残り、リポジトリや公開物には含めません。

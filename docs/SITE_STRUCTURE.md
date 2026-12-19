@@ -55,3 +55,7 @@ PreviewとProductionは独立したS3 + CloudFrontで、Previewのcontent配備�
 MacのChromeで `itsrunnew/` から `npm run capture:track-x` を実行する。朝7時に織田Instagramと同じ日次処理で秋留台・舎人・久留米・浦安を取得し、8時30分発表の久留米は10時30分にも `npm run capture:track-x -- kurumea7` で確認する。専用プロファイルと実行ごとの投稿・画像は `~/.local/share/itsrun/track-x/` にだけ保存する。表示された投稿は一部で、最新順とは限らない。投稿なし・画像欠落・取得失敗から利用可否を推測しない。
 
 `scripts/availability/capture-track-x.mjs` の今回のsnapshotと原画像を照合し、投稿別のURL・日時・ハッシュを `reviewed-x-posts.json`、明示された日付・時間・制限を `reviewed-x.ts` に記録し、テストとともにPRで更新する。クラウドの `range.ts` は公式サイトからアカウントへのリンクを再確認し、休場・当日の個別判定を保護して適用する。秋留台は月表、舎人は週表、久留米は本場当日、浦安は変更告知を照合する。Mac停止中も公開済みの確認済み日程と通常のWeb収集は有効。新規投稿・訂正は反映されず、対象日を過ぎた投稿を延長しない。
+
+## 公式資料の巡回と解析
+
+[定期巡回](../itsrunnew/scripts/availability/watch-official.ts)は[公式一覧](../itsrunnew/scripts/availability/schedule-indexes.ts)と各収集設定を参照し、[本文・リンク・資料変更と期限](../itsrunnew/scripts/availability/source-watch.ts)をMac上で調べる。公式Xと服部緑地Instagramは[画像の文字認識](../itsrunnew/scripts/availability/vision-ocr.py)と[照合候補](../itsrunnew/scripts/availability/social-review.mjs)をローカル作成する。候補を直接公開せず、修正は保護masterを経由する。クラウドでは公開済みデータの長期未判定をhealth.tsで検出する。[手順と通知](AVAILABILITY_MONITORING.md#資料の更新と自動復旧)と[Macの準備](../itsrunnew/README.md#公式資料の定期巡回)を参照。

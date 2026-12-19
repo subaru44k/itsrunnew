@@ -1,26 +1,9 @@
 // Review aid only. Never follow a new link or publish an unreviewed calendar.
 import { links, images } from './ai-source-utils';
-import sources from './official-sources.json';
+import { indexes, known } from './schedule-indexes';
 import { createSourceFetch } from './source-fetch';
 import { assertOfficialPageAvailable } from './source-availability';
 
-const indexes = new Set([
-  'https://www.hama-midorinokyokai.or.jp/park/mitsuzawa/event/',
-  'https://playground.suita-shisetsu.com/news/',
-  'https://www.ryuhoku-sf.jp/news/index.php',
-  'https://kouen-kyougijyou.kosi-kanri.com/',
-  'https://spo.katsushika-web.net/info/',
-  'https://shisetsu.mizuno.jp/m-7202/news',
-  'https://shisetsu.mizuno.jp/m-7103/news',
-]);
-const known = new Set<string>();
-for (const source of Object.values(sources)) {
-  if ('url' in source) known.add(source.url);
-  if ('landing' in source) {
-    indexes.add(source.landing);
-    known.add(source.landing);
-  }
-}
 const request = createSourceFetch();
 for (const index of indexes) {
   try {

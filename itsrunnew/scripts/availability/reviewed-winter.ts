@@ -33,7 +33,7 @@ function closed(reason = '公式予定表で終日利用不可'): AvailabilityPe
 }
 
 // Only transcribed cells. A missing day never means open or closed.
-function reviewedDates() {
+export function reviewedDates() {
   const schedule: Schedule = new Map();
   function add(key: Key, month: string, days: number[], periods: AvailabilityPeriod[], trackId = sources[key].trackId) {
     for (const day of days) {

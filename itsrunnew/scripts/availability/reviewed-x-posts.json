@@ -1,0 +1,49 @@
+{
+  "akirudai": {
+    "trackId": "akirudai-park-athletic-track",
+    "account": "ParksAkirudai",
+    "guide": "https://www.tokyo-park.or.jp/park/akirudai/",
+    "url": "https://x.com/ParksAkirudai/status/2129110696332071290",
+    "postedAt": "2026-12-05T07:08:41.626Z",
+    "imageHashes": [
+      "c160dace997e6390d3ef725926d5056381307a103b4af58705afdfb76fbda91d",
+      "31b82e62f327d2831a32c7873337ca990d045ba1c4e85acb5eb3545f2fc80d53"
+    ],
+    "textHash": "3966f08e3b4a1fdfe025f6f6f208f285040c9a7562895973a951cb433bad53a5",
+    "capturedAt": "2026-12-19T06:24:49.793Z"
+  },
+  "toneri": {
+    "trackId": "toneri-park-athletic-track",
+    "account": "ParksToneri",
+    "guide": "https://www.tokyo-park.or.jp/park/toneri/news/2026/park_info_39.html",
+    "url": "https://x.com/ParksToneri/status/2133728961565770049",
+    "postedAt": "2026-12-18T01:00:01.861Z",
+    "imageHashes": [
+      "b8a427f18ff8f83c426b4e657cd20b00707a3eb95fad7a90ec82b058908d9ad0"
+    ],
+    "textHash": "b62b9fbed67a224dfd570b322ce179dd6ac6833912deba4f2d5075333e4477b8",
+    "capturedAt": "2026-12-19T06:24:49.793Z"
+  },
+  "kurume": {
+    "trackId": "kurume-general-sports-center-athletic-stadium",
+    "account": "kurumea7",
+    "guide": "https://shisetsu.mizuno.jp/m-7411/news/page/32227",
+    "url": "https://x.com/kurumea7/status/2134068695919988831",
+    "postedAt": "2026-12-18T23:30:00.843Z",
+    "imageHashes": [
+      "7e91cde5e4ac0bf2f6dbdf22a4b87f00d74dc9da6e66fdc049b77af0f3267c88"
+    ],
+    "textHash": "30d29298f47735a9325e1b510a7a5cfd8f51756c0dbc00fdafa02ffedfb15d3b",
+    "capturedAt": "2026-12-19T06:24:49.793Z"
+  },
+  "urayasu": {
+    "trackId": "urayasu-athletic-stadium",
+    "account": "urayasu_rikujyo",
+    "guide": "https://www.urayasu-zaidan.or.jp/rikujyo/index.html",
+    "url": "https://x.com/urayasu_rikujyo/status/2133901312379290055",
+    "postedAt": "2026-12-18T12:24:53.497Z",
+    "imageHashes": [],
+    "textHash": "30e194f443f68e662433b0836a37ce1c4cbe4f73424426c0d15a53d0ccb5d789",
+    "capturedAt": "2026-12-19T06:24:49.793Z"
+  }
+}

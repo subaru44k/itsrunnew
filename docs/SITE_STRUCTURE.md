@@ -49,3 +49,9 @@ PreviewとProductionは独立したS3 + CloudFrontで、Previewのcontent配備�
 検索で施設を選んだときも詳細と同じ条件で隣接枠をまとめます。追加照合した日程では時間ごとの制限を併記し、確認済みなら予定表ボタンから当該原本を開きます。
 
 [更新候補探索](../itsrunnew/scripts/availability/discover-official-schedules.ts)と[服部緑地の公開投稿取得](../itsrunnew/scripts/availability/capture-hattori-instagram.mjs)はローカル確認専用です。[服部緑地の週別補足](AVAILABILITY.md#服部緑地の週別補足)は公式案内と確認済みの週だけを照合し、検索・詳細で団体利用による不可と開放を区別します。
+
+## 公式Xによる個人利用情報の補足
+
+MacのChromeで `itsrunnew/` から `npm run capture:track-x` を実行する。朝7時に織田Instagramと同じ日次処理で秋留台・舎人・久留米・浦安を取得し、8時30分発表の久留米は10時30分にも `npm run capture:track-x -- kurumea7` で確認する。専用プロファイルと実行ごとの投稿・画像は `~/.local/share/itsrun/track-x/` にだけ保存する。表示された投稿は一部で、最新順とは限らない。投稿なし・画像欠落・取得失敗から利用可否を推測しない。
+
+`scripts/availability/capture-track-x.mjs` の今回のsnapshotと原画像を照合し、投稿別のURL・日時・ハッシュを `reviewed-x-posts.json`、明示された日付・時間・制限を `reviewed-x.ts` に記録し、テストとともにPRで更新する。クラウドの `range.ts` は公式サイトからアカウントへのリンクを再確認し、休場・当日の個別判定を保護して適用する。秋留台は月表、舎人は週表、久留米は本場当日、浦安は変更告知を照合する。Mac停止中も公開済みの確認済み日程と通常のWeb収集は有効。新規投稿・訂正は反映されず、対象日を過ぎた投稿を延長しない。

@@ -2,7 +2,7 @@
 
 ## 目的と境界
 
-Track Searchのavailabilityは、「その施設が一般の個人利用を受け付けるか」という比較的staticな `src/data/tracks.json` と、「指定日に実際に利用できるか」という日付別の `src/data/availability.json` を分離します。Track Datasetには133施設を掲載し、legacy collector 33施設と夢の島HTML 1施設に追加10施設（Luna AI 5施設、確認済み有限判定2施設、決定論的HTML表1施設、個人利用ICS 2施設）と公式日程・休場の新規23施設を加えた67施設を日付判定の対象にします。対応対象でも、予定未公開・取得失敗・日別根拠不足は `unknown` になり、67施設すべてが毎日positiveになるわけではありません。
+Track Searchのavailabilityは、「その施設が一般の個人利用を受け付けるか」という比較的staticな `src/data/tracks.json` と、「指定日に実際に利用できるか」という日付別の `src/data/availability.json` を分離します。Track Datasetには133施設を掲載し、legacy collector 33施設と夢の島HTML 1施設に追加10施設（Luna AI 5施設、確認済み有限判定2施設、決定論的HTML表1施設、個人利用ICS 2施設）と公式日程・休場の新規23施設、公式Xの久留米を加えた68施設を日付判定の対象にします。対応対象でも、予定未公開・取得失敗・日別根拠不足は `unknown` になり、68施設すべてが毎日positiveになるわけではありません。
 
 ```text
 公式HTML / calendar / JSON / 固定規則 / PDF
@@ -97,7 +97,7 @@ range collectorは同一method・URL・request bodyをprocess内でcacheしま�
 
 夢の島は公式 `https://www.di-ksp.jp/facility/yumenoshima_k/schedule` のHTMLによる2週間予定表を取得します。結合セルを9–13時・13–17時・17–21時に展開し、「個人」だけ利用可、「団体貸切」「休場日」「×」は利用不可、特別イベントはunknownとします。日付は収集時のJST年から年またぎを解決し、曜日・連続日・表構造を検証します。掲載期間外・古い表・取得／解析失敗はunknownです。最終入場は利用終了1時間前という公式注意も保持します。
 
-133施設中67施設（50.4%）を安全な自動判定対象にしています。内訳はlegacy 33施設、夢の島HTML 1施設、追加10施設と公式日程・休場の新規23施設です。legacyのpublication format内訳はstructured HTML 7、calendar HTML 3、calendar JSON 1、固定規則9、weekly notice 1、PDF 12（合計33）で、追加分はAI 5、確認済み有限判定2、structured HTML 1、calendar ICS 2です。collector対応数は「対象日を判定できる実装」の数であり、対応施設の全日positiveを意味しません。府中はPDF取得と構造確認までは行いますが、日別記号を通常の文字抽出で読めないため判定対象数へ含めません。世田谷は当日朝の公式noticeだけを対象にするtoday-only sourceで、当日以外へ一般規則を外挿せず、noticeがない日は `unknown` です。
+133施設中68施設（51.1%）を日付判定対象にしています。内訳はlegacy 33施設、夢の島HTML 1施設、追加10施設と公式日程・休場の新規23施設、公式Xの久留米1施設です。legacyのpublication format内訳はstructured HTML 7、calendar HTML 3、calendar JSON 1、固定規則9、weekly notice 1、PDF 12（合計33）で、追加分はAI 5、確認済み有限判定2、structured HTML 1、calendar ICS 2です。collector対応数は「対象日を判定できる実装」の数であり、対応施設の全日positiveを意味しません。府中はPDF取得と構造確認までは行いますが、日別記号を通常の文字抽出で読めないため判定対象数へ含めません。世田谷は当日朝の公式noticeだけを対象にするtoday-only sourceで、当日以外へ一般規則を外挿せず、noticeがない日は `unknown` です。
 
 未対応施設もdatasetとUIから除外しません。
 
@@ -294,3 +294,9 @@ range CLIのHTTP取得は監視と共通のbounded wrapperを使用し、通信�
 [公式の陸上競技場欄](https://hattori-ryokuchi.com/guide/sports/)にある個人利用の指定先と案内本文を収集ごとに照合します。[12月17日投稿](https://www.instagram.com/hattori.sports.ws/p/DhCTE-YnXue/)の表紙と2枚目を12月19日に照合し、表示画像2枚のSHA-256・投稿日をofficial-sources.jsonに記録。12/21・22は13〜17時、23〜27は団体利用のため不可、28は9〜12時。芝を含む内側は立入禁止です。団体の予約募集は個人利用に転用しません。公式案内の取得日時は投稿の再確認日時ではありません。
 
 ローカルのChromeで `node scripts/availability/capture-hattori-instagram.mjs` を実行し、候補IDを引数に再実行します。ログイン不要の一時ブラウザで表示画像を一時ディレクトリに保存します。画像・キャプション・更新日・後続の変更投稿を人が照合し、対象期間とhash、原本リンク、全日の回帰を更新してください。取得失敗や確認できない月へは拡大しません。Cookie・画像配信URL・プロフィールを保存せず、CI・本番はInstagramに接続しません。
+
+## 公式Xによる個人利用情報の補足
+
+MacのChromeで `itsrunnew/` から `npm run capture:track-x` を実行する。朝7時に織田Instagramと同じ日次処理で秋留台・舎人・久留米・浦安を取得し、8時30分発表の久留米は10時30分にも `npm run capture:track-x -- kurumea7` で確認する。専用プロファイルと実行ごとの投稿・画像は `~/.local/share/itsrun/track-x/` にだけ保存する。表示された投稿は一部で、最新順とは限らない。投稿なし・画像欠落・取得失敗から利用可否を推測しない。
+
+`scripts/availability/capture-track-x.mjs` の今回のsnapshotと原画像を照合し、投稿別のURL・日時・ハッシュを `reviewed-x-posts.json`、明示された日付・時間・制限を `reviewed-x.ts` に記録し、テストとともにPRで更新する。クラウドの `range.ts` は公式サイトからアカウントへのリンクを再確認し、休場・当日の個別判定を保護して適用する。秋留台は月表、舎人は週表、久留米は本場当日、浦安は変更告知を照合する。Mac停止中も公開済みの確認済み日程と通常のWeb収集は有効。新規投稿・訂正は反映されず、対象日を過ぎた投稿を延長しない。

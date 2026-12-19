@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { expect, it } from 'vitest';
+import { reviewedX, applyX } from './reviewed-x';
+import sources from './reviewed-x-posts.json';
+import { dateKeys } from './range';
+const now = new Date('2026-12-19T06:30:00Z');
+const dates = dateKeys('2026-12-19', 31);
+const guide: typeof fetch = async (url) => {
+  const key = Object.entries(sources).find(([, v]) => v.guide === String(url))?.[0];
+  return new Response(
+    gunzipSync(readFileSync(new URL('./fixtures/x-' + key + '-20261219.html.gz', import.meta.url))).toString(),
+  );
+};
+it('uses explicit dates, hours and restrictions only', async () => {
+  const records = await reviewedX(dates, now, guide);
+  const row = (key: keyof typeof sources, date: string) => records.get(date + sources[key].trackId);
+  expect(records.size).toBe(17);
+  expect(row('akirudai', '2026-12-23')?.periods[0]).toMatchObject({ from: '09:00', to: '17:00' });
+  expect(row('akirudai', '2026-12-20')?.status).toBe('unavailable');
+  expect(row('akirudai', '2027-01-03')?.status).toBe('unknown');
+  expect(row('akirudai', '2027-01-09')).toBeUndefined();
+  expect(row('toneri', '2026-12-22')?.periods.map((p) => p.from)).toEqual(['13:00', '18:00']);
+  expect(row('toneri', '2026-12-25')?.periods.map((p) => p.from)).toEqual(['09:00', '18:00']);
+  expect(row('toneri', '2026-12-27')).toBeUndefined();
+  expect(row('urayasu', '2026-12-19')?.status).toBe('unavailable');
+  const k = row('kurume', '2026-12-19')!;
+  expect(k.periods).toMatchObject([{ from: '13:00', to: '17:00' }]);
+  expect(applyX({ ...k, status: 'unavailable' }, k).status).toBe('unavailable');
+  expect(applyX({ ...k, status: 'unknown', unknownReason: 'fetch_failed' }, k).status).toBe('unknown');
+  expect(applyX({ ...k, trackId: 'yoyogi-park-athletic-track' }, k).trackId).toBe('yoyogi-park-athletic-track');
+});
+it('rejects premature, expired and unverified evidence', async () => {
+  expect((await reviewedX(dates, new Date('2026-12-19T06:00Z'), guide)).size).toBe(0);
+  expect((await reviewedX(dates, new Date('2027-02-01'), guide)).size).toBe(0);
+  for (const request of [
+    async () => new Response('<html>changed</html>'),
+    async () => {
+      throw Error();
+    },
+  ]) {
+    const records = await reviewedX(dates, now, request);
+    expect([...records.values()].every((r) => r.status === 'unknown' && !r.periods.length)).toBe(true);
+  }
+});

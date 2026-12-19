@@ -1198,8 +1198,32 @@ async function collectNotice(config: NoticeCollectorConfig, context: CollectorCo
   }
 }
 
+// The stadium has no monthly PDFs during the announced renovation. Do not infer a reopening.
+export async function expoClosure(context: CollectorContext) {
+  if (context.date < '2026-12-01' || context.date > '2027-03-31') return null;
+  const trackId = 'expo70-commemorative-stadium';
+  const url = pdfSourceConfigs.find(config => config.trackId === trackId)!.landingPageUrl;
+  const collector = 'expo70-renovation';
+  return collectHtml(trackId, url, 'structured_html', collector, context, (html, evidence) => {
+    const articles = html.replace(/<!--[\s\S]*?-->/g, '').match(/<article class="main">[\s\S]*?<\/article>/g);
+    const article = articles?.length === 1 ? articles[0].replace(/\s/g, '') : '';
+    const base = { ...evidence, trackId, url, collector, publicationFormat: 'structured_html' as const };
+    if (!article.includes('2026年12月から2027年3月まで休業') || hash(article) !== 'sha256:54f33f656feaa19d81d34b8e6ce7d7b1bbe58b28adf1cb3892be4dc356bf2580') {
+      return unknownRecord({ ...base, unknownReason: 'source_changed', confidence: 'low' });
+    }
+    return makeRecord({
+      ...base, status: 'unavailable', periods: [unavailablePeriod(null, null, ['facility_renovation'])],
+      warnings: ['トラック・芝生の改修のため2027年3月まで休業。再開日は別途公式発表。'], confidence: 'high',
+    });
+  });
+}
+
 async function collectPdf(config: (typeof pdfSourceConfigs)[number], context: CollectorContext, collector = createPdfCollector(context.fetchImpl)) {
   try {
+    if (config.trackId === 'expo70-commemorative-stadium') {
+      const closure = await expoClosure(context);
+      if (closure) return closure;
+    }
     const result = await collector.collect(config, context.date, context.now);
     return makeRecord({
       trackId: config.trackId,

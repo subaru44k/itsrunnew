@@ -7,14 +7,14 @@ import { dateKeys } from './range';
 const now = new Date('2026-12-19T06:30:00Z');
 const dates = dateKeys('2026-12-19', 31);
 const guide: typeof fetch = async (url) => {
-  const key = Object.entries(sources).find(([, v]) => v.guide === String(url))?.[0];
+  const key = Object.entries(sources).find(([, v]) => (Array.isArray(v) ? v[0].guide : v.guide) === String(url))?.[0];
   return new Response(
     gunzipSync(readFileSync(new URL('./fixtures/x-' + key + '-20261219.html.gz', import.meta.url))).toString(),
   );
 };
 it('uses explicit dates, hours and restrictions only', async () => {
   const records = await reviewedX(dates, now, guide);
-  const row = (key: keyof typeof sources, date: string) => records.get(date + sources[key].trackId);
+  const row = (key: keyof typeof sources, date: string) => records.get(date + (key === 'kurume' ? sources.kurume[0].trackId : sources[key].trackId));
   expect(records.size).toBe(17);
   expect(row('akirudai', '2026-12-23')?.periods[0]).toMatchObject({ from: '09:00', to: '17:00' });
   expect(row('akirudai', '2026-12-20')?.status).toBe('unavailable');
@@ -42,4 +42,24 @@ it('rejects premature, expired and unverified evidence', async () => {
     const records = await reviewedX(dates, now, request);
     expect([...records.values()].every((r) => r.status === 'unknown' && !r.periods.length)).toBe(true);
   }
+});
+
+it('keeps the December 20 main stadium schedule attached to its own post and date', async () => {
+  const day = '2026-12-20';
+  const target = sources.kurume[1];
+  const dates = ['2026-12-19', day, '2026-12-21'];
+  const before = await reviewedX(dates, new Date('2026-12-20T01:29:50Z'), guide);
+  expect(before.has(day + target.trackId)).toBe(false);
+
+  const records = await reviewedX(dates, new Date('2026-12-20T01:30:00Z'), guide);
+  expect(records.get(day + target.trackId)).toMatchObject({
+    status: 'partially_available',
+    source: { url: target.url, publishedAt: target.postedAt },
+    periods: [{
+      from: '09:00', to: '17:00', status: 'available', scope: 'full_track',
+      conditions: ['当日8:30時点の陸上競技場。変更は電話で確認。補助競技場は別表'],
+    }],
+  });
+  expect(records.has('2026-12-19' + target.trackId)).toBe(false);
+  expect(records.has('2026-12-21' + target.trackId)).toBe(false);
 });

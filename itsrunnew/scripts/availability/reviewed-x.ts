@@ -5,6 +5,11 @@ import { assertOfficialPageAvailable } from './source-availability';
 import sources from './reviewed-x-posts.json';
 
 type Facility = keyof typeof sources;
+const { kurume, ...otherSources } = sources;
+const reviewedPosts = [
+  ...Object.entries(otherSources).map(([key, source]) => ({ key: key as Exclude<Facility, 'kurume'>, source })),
+  ...kurume.map((source) => ({ key: 'kurume' as const, source })),
+];
 function open(from: string, to: string, ...conditions: string[]): AvailabilityPeriod {
   return { from, to, conditions, status: 'available', scope: 'full_track', eligibility: 'public' };
 }
@@ -20,8 +25,6 @@ function closed(reason: string): AvailabilityPeriod {
 }
 function periods(key: Facility, date: string): AvailabilityPeriod[] | undefined {
   if (key === 'urayasu' && date === '2026-12-19') return [closed('公式Xで終日個人使用なし')];
-  if (key === 'kurume' && date === '2026-12-19')
-    return [open('13:00', '17:00', '当日8:30時点の陸上競技場。変更は電話で確認。補助競技場は別表')];
   if (key === 'akirudai') {
     if (
       ['2026-12-19', '2026-12-23', '2027-01-06', '2027-01-13', '2027-01-16', '2027-01-20', '2027-01-27'].includes(date)
@@ -42,8 +45,8 @@ function periods(key: Facility, date: string): AvailabilityPeriod[] | undefined 
   }
 }
 
-async function verifyGuide(key: Facility, request: typeof fetch) {
-  const { guide, account, url } = sources[key];
+async function verifyGuide(key: Facility, source: (typeof reviewedPosts)[number]['source'], request: typeof fetch) {
+  const { guide, account, url } = source;
   const response = await request(guide, { signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw Error('Official guide unavailable');
   const html = (await response.text()).replace(/<!--[\s\S]*?-->/g, '');
@@ -63,16 +66,19 @@ async function verifyGuide(key: Facility, request: typeof fetch) {
 export async function reviewedX(dates: string[], now: Date, request: typeof fetch) {
   const records = new Map<string, TrackAvailability>();
 
-  for (const key of Object.keys(sources) as Facility[]) {
-    const source = sources[key];
+  for (const { key, source } of reviewedPosts) {
     const { capturedAt } = source;
     if (!(Date.parse(source.postedAt) <= Date.parse(capturedAt) && Date.parse(capturedAt) <= now.getTime())) continue;
     const rows = dates.flatMap((date) => {
-      const slots = periods(key, date);
+      const slots = 'date' in source
+        ? date === source.date
+          ? [open(source.fromHour, source.toHour, '当日8:30時点の陸上競技場。変更は電話で確認。補助競技場は別表')]
+          : undefined
+        : periods(key, date);
       return slots && Date.parse(date + 'T23:59:59.999+09:00') >= now.getTime() ? [{ date, slots }] : [];
     });
     if (!rows.length) continue;
-    const verified = await verifyGuide(key, request).catch(() => null);
+    const verified = await verifyGuide(key, source, request).catch(() => null);
     for (const { date, slots } of rows) {
       const status = !slots.length
         ? 'unknown'

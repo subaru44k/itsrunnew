@@ -24,18 +24,38 @@
     "textHash": "b62b9fbed67a224dfd570b322ce179dd6ac6833912deba4f2d5075333e4477b8",
     "capturedAt": "2026-12-19T06:24:49.793Z"
   },
-  "kurume": {
-    "trackId": "kurume-general-sports-center-athletic-stadium",
-    "account": "kurumea7",
-    "guide": "https://shisetsu.mizuno.jp/m-7411/news/page/32227",
-    "url": "https://x.com/kurumea7/status/2134068695919988831",
-    "postedAt": "2026-12-18T23:30:00.843Z",
-    "imageHashes": [
-      "7e91cde5e4ac0bf2f6dbdf22a4b87f00d74dc9da6e66fdc049b77af0f3267c88"
-    ],
-    "textHash": "30d29298f47735a9325e1b510a7a5cfd8f51756c0dbc00fdafa02ffedfb15d3b",
-    "capturedAt": "2026-12-19T06:24:49.793Z"
-  },
+  "kurume": [
+    {
+      "trackId": "kurume-general-sports-center-athletic-stadium",
+      "account": "kurumea7",
+      "guide": "https://shisetsu.mizuno.jp/m-7411/news/page/32227",
+      "url": "https://x.com/kurumea7/status/2134068695919988831",
+      "postedAt": "2026-12-18T23:30:00.843Z",
+      "imageHashes": [
+        "7e91cde5e4ac0bf2f6dbdf22a4b87f00d74dc9da6e66fdc049b77af0f3267c88"
+      ],
+      "textHash": "30d29298f47735a9325e1b510a7a5cfd8f51756c0dbc00fdafa02ffedfb15d3b",
+      "capturedAt": "2026-12-19T06:24:49.793Z",
+      "date": "2026-12-19",
+      "fromHour": "13:00",
+      "toHour": "17:00"
+    },
+    {
+      "trackId": "kurume-general-sports-center-athletic-stadium",
+      "account": "kurumea7",
+      "guide": "https://shisetsu.mizuno.jp/m-7411/news/page/32227",
+      "url": "https://x.com/kurumea7/status/2134431082288205869",
+      "postedAt": "2026-12-19T23:30:00.486Z",
+      "imageHashes": [
+        "ad1ee66453f73ea8ed6925e08cc485ad33c21081260d4a6822fcdc74d88f525e"
+      ],
+      "textHash": "b4bc5f775c9a634624f2b4e52e041fc865850b1566a15a28c4155c4501d82028",
+      "capturedAt": "2026-12-20T01:29:51.187Z",
+      "date": "2026-12-20",
+      "fromHour": "09:00",
+      "toHour": "17:00"
+    }
+  ],
   "urayasu": {
     "trackId": "urayasu-athletic-stadium",
     "account": "urayasu_rikujyo",

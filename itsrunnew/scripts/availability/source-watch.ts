@@ -63,7 +63,7 @@ export const targets = [
       ...aiFacilities.map((f) => f.landing),
       ...personalCalendarFacilities.map((f) => f.landing),
       ...pdfSourceConfigs.map((f) => f.landingPageUrl),
-      ...Object.values(social).map((f) => f.guide),
+      ...Object.values(social).flatMap((f) => (Array.isArray(f) ? f.map((post) => post.guide) : [f.guide])),
       ...Object.values(sources).flatMap((f) => ('url' in f ? [f.url] : [])),
     ].map((url) => url.split('#')[0]),
   ),

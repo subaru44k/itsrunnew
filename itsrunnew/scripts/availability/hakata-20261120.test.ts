@@ -21,6 +21,7 @@ const originalSchedule = `${config.landing}images/park/261120131059121.pdf`;
 const revisedSchedule = `${config.landing}images/park/261122085032540.pdf`;
 const latestSchedule = `${config.landing}images/park/261124164542522.pdf`;
 const decemberOnly = `${config.landing}images/park/261201130732205.pdf`;
+const januarySchedule = `${config.landing}images/park/261220150135560.pdf`;
 const rules = `${config.landing}images/parknews/260512133125820.pdf`;
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
 const dates = [
@@ -30,7 +31,7 @@ const dates = [
 const now = new Date('2026-11-25T00:00:00Z');
 
 async function collect(selectedDates: string[], schedule: string, changeUrl?: string) {
-  const version = schedule === decemberOnly ? '20261201' : schedule === latestSchedule ? '20261124' : schedule === revisedSchedule ? '20261122' : '20261120';
+  const version = schedule === januarySchedule ? '20261220' : schedule === decemberOnly ? '20261201' : schedule === latestSchedule ? '20261124' : schedule === revisedSchedule ? '20261122' : '20261120';
   const sources = new Map([
     [config.landing, gunzipSync(fixture(`hakata-${version}.html.gz`))],
     [guide, gunzipSync(fixture(`hakata-guide-${version}.html.gz`))],
@@ -106,5 +107,31 @@ it('reads every day of the current December-only PDF without extending it into N
 
 it('rejects changes to the December-only original', async () => {
   const [record] = await collect(['2026-12-05'], decemberOnly, decemberOnly);
+  expect(record).toMatchObject({ status: 'unknown', unknownReason: 'source_changed', periods: [] });
+});
+
+it('reads the December and January replacement with the correct auxiliary column and year', async () => {
+  const january = Array.from({length: 31}, (_, i) => `2027-01-${String(i + 1).padStart(2, '0')}`);
+  const [november, ...records] = await collect(['2026-11-30', ...dates.slice(30, -1), ...january, '2027-02-01'], januarySchedule);
+  expect(november.unknownReason).toBe('outside_published_period');
+  expect(records.at(-1)?.unknownReason).toBe('outside_published_period');
+  const december = '9 9 9 9 13 9 X 14 9 9 9 X 15 9 9 9 9 9 X 9 9 9 9 9 13 12 ? 9 X X X';
+  const januaryMarks = 'X X X 9 9 13 9 9 14 9 9 9 9 9 9 X 15 9 9 9 9 9 9 X 9 12 9 9 9 15 ?';
+  for (const [index, mark] of `${december} ${januaryMarks}`.split(' ').entries()) {
+    const record = records[index];
+    const status = mark === 'X' ? 'unavailable' : mark === '?' ? 'unknown' : mark === '9' ? 'available' : 'partially_available';
+    expect(record.status, record.date).toBe(status);
+    expect(record.unknownReason).toBe(mark === '?' ? 'insufficient_information' : null);
+    if (mark !== '?') expect(record.source.url).toBe(januarySchedule);
+    if (status === 'available' || status === 'partially_available') {
+      expect(record.periods).toMatchObject([{ from: `${mark.padStart(2, '0')}:00`, to: '17:00' }]);
+      expect(record.periods[0].conditions.join()).toContain('当日受付・支払い');
+      if (index >= 31 && status === 'partially_available') expect(record.periods[0].conditions.join()).toContain('大会終了後');
+    }
+  }
+});
+
+it('keeps the replacement January dates unknown when the official bytes change', async () => {
+  const [record] = await collect(['2027-01-06'], januarySchedule, januarySchedule);
   expect(record).toMatchObject({ status: 'unknown', unknownReason: 'source_changed', periods: [] });
 });

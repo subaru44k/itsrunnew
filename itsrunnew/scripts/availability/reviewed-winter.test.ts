@@ -13,6 +13,20 @@ function read(name: string) {
 }
 for (const [key, source] of Object.entries(sources)) {
   if (!('url' in source)) continue;
+  if (key === 'todorokiJan') {
+    bodies.set(source.url, read('../todoroki-202701.pdf'));
+    bodies.set(source.landing, gunzipSync(read('../todoroki-20261220.html.gz')));
+    continue;
+  }
+  if (key === 'mitsuzawaJan') {
+    bodies.set(source.url, gunzipSync(read('../mitsuzawa-202701.html.gz')));
+    bodies.set(source.landing, gunzipSync(read('../mitsuzawa-index-20261220.html.gz')));
+    continue;
+  }
+  if (key === 'kasugai') {
+    bodies.set(source.url, gunzipSync(read('../kasugai-20261220.html.gz')));
+    continue;
+  }
   if (key === 'hattoriYearEnd') {
     bodies.set(source.url, gunzipSync(read('../hattori-year-end-20261220.html.gz')));
     continue;
@@ -41,7 +55,7 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   expect(outdated).toHaveLength(12);
   expect(outdated.every(r => r.unknownReason === 'source_changed' && !r.periods.length)).toBe(true);
   expect(records.filter((r) => !outdated.includes(r) && r.unknownReason && r.unknownReason !== 'outside_published_period')).toEqual([]);
-  expect(new Set(records.map((r) => r.trackId)).size).toBe(27);
+  expect(new Set(records.map((r) => r.trackId)).size).toBe(28);
   expect(at('kawagoe', '2027-01-05')?.status).toBe('unavailable');
   expect(at('kawagoe', '2027-01-06')).toBeUndefined();
   expect(at('ono', '2026-12-27')).toBeUndefined();
@@ -57,8 +71,13 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
     'available',
   ]);
   expect(at('ayase', '2026-12-26')?.status).toBe('unknown');
+  expect(at('kasugai', '2026-12-23')?.periods[0]).toMatchObject({ from: '09:00', to: '15:00' });
+  expect(at('kasugai', '2026-12-25')).toBeUndefined();
   expect(at('kasugai', '2027-01-07')?.periods[0]).toMatchObject({ from: '15:00', to: '21:00' });
   expect(at('mitsuzawa', '2026-12-27')).toBeUndefined();
+  expect(at('mitsuzawaJan', '2027-01-05')?.periods[0]).toMatchObject({ from: '13:30', to: '16:30' });
+  expect(at('mitsuzawaJan', '2027-01-17')?.periods[0].conditions.join()).toContain('当日第1レストハウス');
+  expect(at('mitsuzawaJan', '2027-01-07')).toBeUndefined();
   expect(at('musashinoDec', '2026-12-23')).toBeUndefined();
   const monthly = at('musashinoDec', '2026-12-21')!;
   const daily = {
@@ -201,4 +220,35 @@ it('reviews explicit Yanagishima January rows and defers to the dedicated notice
     expect(result).toHaveLength(18);
     expect(result.every(r => r.status === 'unknown' && r.unknownReason === 'source_changed' && r.periods.length === 0)).toBe(true);
   }
+});
+
+it('requires the replacement schedule before publishing the added Kasugai slot', async () => {
+  const records = await winterRecords(['2026-12-23'], now, async input =>
+    String(input) === sources.kasugai.url
+      ? new Response(new Uint8Array(gunzipSync(read('kasugai.html.gz'))))
+      : fetchFixture(input));
+  expect(records.find(record => record.trackId === sources.kasugai.trackId)).toMatchObject({
+    status: 'unknown', unknownReason: 'source_changed', periods: [],
+  });
+});
+
+it('reads all 31 dates of the reviewed Todoroki main track January PDF', async () => {
+  const days = dateKeys('2027-01-01', 31);
+  const forTrack = (records: Awaited<ReturnType<typeof winterRecords>>) =>
+    records.filter(record => record.trackId === sources.todorokiJan.trackId);
+  const records = forTrack(await winterRecords(days, now, fetchFixture));
+  const expected = 'X X X X X B B B X X X X X B B P P X B B B B A P X B B B B B B'.split(' ');
+  expect(records.map(record => record.date)).toEqual(days);
+  for (const [index, record] of records.entries()) {
+    const mark = expected[index];
+    expect(record.source.url).toBe(sources.todorokiJan.url);
+    expect(record.periods.filter(period => period.status === 'available').map(period => [period.from, period.to])).toEqual(
+      mark === 'X' ? [] : mark === 'B' ? [['09:00', '17:00']] : mark === 'A' ? [['09:00', '13:00']] : [['13:00', '17:00']],
+    );
+    expect(record.status, record.date).toBe(mark === 'X' ? 'unavailable' : mark === 'B' ? 'available' : 'partially_available');
+    if ([8, 15, 29].includes(index + 1)) expect(record.periods[0].conditions.join()).toContain('15:30頃から室内走路の一部');
+  }
+  const replaced = forTrack(await winterRecords(['2027-01-08'], now, async input =>
+    String(input) === sources.todorokiJan.url ? new Response('%PDF-changed') : fetchFixture(input)));
+  expect(replaced[0]).toMatchObject({ status: 'unknown', unknownReason: 'source_changed', periods: [] });
 });

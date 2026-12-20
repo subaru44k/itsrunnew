@@ -4,6 +4,18 @@
     "url": "https://www.hama-midorinokyokai.or.jp/park/mitsuzawa/details/20261kojin.php",
     "sha256": "f142f0568f1a6742bf214587cfcfac1e43baf79eeec75ee22a1f256dd71e0a4c"
   },
+  "mitsuzawaJan": {
+    "trackId": "mitsuzawa-park-athletic-stadium",
+    "url": "https://www.hama-midorinokyokai.or.jp/park/mitsuzawa/details/post-1242.php",
+    "sha256": "f0bb0cc2e524c0ecbfa6195fa70cbf491cd1059b4bffb86335ec2cac02ad92ba",
+    "landing": "https://www.hama-midorinokyokai.or.jp/park/mitsuzawa/event/"
+  },
+  "todorokiJan": {
+    "trackId": "todoroki-athletic-stadium",
+    "url": "https://kawasaki-todoroki-park.co.jp/site/wp-content/uploads/2539d315a0fd6250ca532fc9e9416af8.pdf",
+    "sha256": "fedfabf8d2f239e6ca2acbda5d61e60e05fee6a0a73affde199b45c99ddca4c5",
+    "landing": "https://kawasaki-todoroki-park.co.jp/guide/track-and-field/"
+  },
   "ayase": {
     "trackId": "ayase-citizen-sports-center-track",
     "url": "https://shisetsu.mizuno.jp/m-7507-0001/news/page/18723",
@@ -12,7 +24,7 @@
   "kasugai": {
     "trackId": "spore-kasugai-athletic-stadium",
     "url": "https://www.spofure-kasugai.or.jp/sports/asamiya/asamiyakojinnriyou/",
-    "sha256": "2c4b6e49820f2a55948f49c08f6ee60c1e3046a831195d880f7624c9561dd753"
+    "sha256": "31b2fab584459018574b70db4e71837e113b58cc171e2f2e1bdf0e1e9488f3b9"
   },
   "kashiwa": {
     "trackId": "kashiwanoha-park-athletic-stadium",

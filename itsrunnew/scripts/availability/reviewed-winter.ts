@@ -58,12 +58,36 @@ export function reviewedDates() {
       ),
     ],
   );
+  const mitsuzawaTrack = '本場トラックの短距離・中長距離のみ。芝生立入不可。WEB受付停止中は当日第1レストハウス2階へ';
+  add('mitsuzawaJan', jan, [5, 17], [
+    slot('13:30', '16:30', mitsuzawaTrack + '（受付13:15〜15:30）'),
+  ]);
+  add('mitsuzawaJan', jan, [27], [
+    slot('17:30', '20:30', mitsuzawaTrack + '（受付17:15〜19:30）。19時以降は中学生以下の保護者等同伴が必要'),
+  ]);
+  const todoroki = (from: string, to: string, classDay = false) => slot(
+    from,
+    to,
+    [
+      '主競技場の個人利用',
+      to === '17:00' ? '受付16:30まで' : '午前のみ利用可、13:00まで',
+      classDay ? '15:30頃から室内走路の一部をかけっこ教室が使用' : '',
+      '運営上の都合で変更される場合あり',
+    ].filter(Boolean).join('。'),
+  );
+  add('todorokiJan', jan, [6, 7, 14, 19, 20, 21, 22, 26, 27, 28, 30, 31], [todoroki('09:00', '17:00')]);
+  add('todorokiJan', jan, [8, 15, 29], [todoroki('09:00', '17:00', true)]);
+  add('todorokiJan', jan, [16, 17, 24], [{ ...closed('午前は個人利用枠なし'), from: '09:00', to: '13:00' }, todoroki('13:00', '17:00')]);
+  add('todorokiJan', jan, [23], [todoroki('09:00', '13:00'), { ...closed('午後は陸協練習会'), from: '13:00', to: '17:00' }]);
+  add('todorokiJan', jan, [1, 2, 3, 4, 5, 9, 10, 11, 13], [closed('公式予定表に個人利用枠なし')]);
+  add('todorokiJan', jan, [12, 18, 25], [closed('休場日')]);
   const kasugai = slot(
     '15:00',
     '21:00',
     '陸上のみ。当日窓口受付。投てきは砲丸のみ。走幅跳・走高跳・砲丸は雨天不可、終了20分前まで。予約状況で変更あり',
   );
   add('kasugai', dec, [22, 24], [kasugai]);
+  add('kasugai', dec, [23], [{ ...kasugai, from: '09:00', to: '15:00' }]);
   add('kasugai', jan, [5, 7], [kasugai]);
   const musashino = (from: string, to: string) =>
     slot(from, to, 'A開放。変更は当日の開放状況を確認', 'track_and_jogging_course');
@@ -363,7 +387,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         url: source.url,
         landingPageUrl: 'landing' in source ? source.landing : null,
         publicationFormat: source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: key === 'yanagishimaJan' ? '2026-12-14' : undefined,
+        publishedAt: key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,
         fetchedAt: result === null ? null : now.toISOString(),

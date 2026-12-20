@@ -74,6 +74,19 @@ describe('Yumenoshima official two-week schedule', () => {
       expect(parse('2026-11-28', new Date(time))).toMatchObject({ status: 'unknown', unknownReason: 'source_stale', periods: [] });
     }
   });
+  it('marks the six official year-end rows closed across the year boundary', () => {
+    const yearEndHtml = gunzipSync(readFileSync(new URL('./fixtures/yumenoshima-20261220.html.gz', import.meta.url))).toString();
+    const now = new Date('2026-12-20T08:30:00Z');
+    for (const date of ['2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']) {
+      const record = parseYumenoshima(yearEndHtml, { date, now });
+      expect(record.status, date).toBe('unavailable');
+      expect(record.periods).toHaveLength(3);
+      expect(record.periods.every(period => period.status === 'unavailable' && period.conditions.includes('年末年始休場日'))).toBe(true);
+    }
+    expect(parseYumenoshima(yearEndHtml, { date: '2027-01-04', now }).unknownReason).toBe('outside_published_period');
+    const tentative = yearEndHtml.replaceAll('年末年始休場日', '年末年始休場予定');
+    expect(parseYumenoshima(tentative, { date: '2027-01-01', now }).status).toBe('unknown');
+  });
   it('validates table structure, duplicate dates and weekdays', () => {
     for (const broken of [html.replace('colspan="3"', 'colspan="4"'), html.replace('10/25(日)', '10/24(土)'), html.replace('10/25(日)', '10/25(月)'), html.replace('9:00-13:00', '8:00-13:00'), html.replace('colspan="3"', 'rowspan="2"'), html + html]) {
       expect(() => parse('2026-10-25', broken)).toThrow();

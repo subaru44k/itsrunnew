@@ -339,10 +339,12 @@ export function parseYumenoshima(html: string, context: Omit<CollectorContext, '
       const span = spanMatch ? Number(spanMatch[1] ?? spanMatch[2]) : 1;
       if (span < 1 || periods.length + span > 3) throw new Error('Invalid Yumenoshima colspan');
       const value = stripHtml(cell[2]).replace(/\s/g, '');
+      const yearEndClosure = span === 3 && value === '年末年始休場日';
       for (let offset = 0; offset < span; offset++) {
         const [from, to] = slots[periods.length];
         periods.push(value === '個人' ? publicPeriod(from, to)
-          : /^(団体貸切[☆★]?|休場日?|×)$/.test(value) ? unavailablePeriod(from, to, [value.startsWith('団体貸切') ? 'exclusive_use' : 'explicit_official_unavailable'])
+          : yearEndClosure ? unavailablePeriod(from, to, ['年末年始休場日'])
+            : /^(団体貸切[☆★]?|休場日?|×)$/.test(value) ? unavailablePeriod(from, to, [value.startsWith('団体貸切') ? 'exclusive_use' : 'explicit_official_unavailable'])
             : { from, to, status: 'unknown', scope: 'full_track', eligibility: 'public', conditions: ['unrecognized_status'] });
       }
     }
@@ -359,7 +361,7 @@ export function parseYumenoshima(html: string, context: Omit<CollectorContext, '
     : row.periods.every(period => period.status === 'unavailable') ? 'unavailable'
       : row.periods.some(period => period.status === 'available') ? 'partially_available' : 'unknown';
   return makeRecord({ ...base, status, periods: row.periods, unknownReason: status === 'unknown' ? 'insufficient_information' : null,
-    confidence: 'high', warnings: ['公式の2週間予定表。予定は変更される場合があります。', '個人利用の最終入場は終了時間の1時間前まで。'] });
+    parserVersion: '1.1.0', confidence: 'high', warnings: ['公式の2週間予定表。予定は変更される場合があります。', '個人利用の最終入場は終了時間の1時間前まで。'] });
 }
 
 export function parseKoshigayaToday(html: string, context: Omit<CollectorContext, 'fetchImpl' | 'now'> & { now: Date; fetchedAt?: string; sourceHash?: string }) {

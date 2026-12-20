@@ -1,7 +1,7 @@
 // Independent discovery. The scan itself never follows discovered links or publishes data.
 import { createHash } from 'node:crypto';
 import { htmlText, links, images, officialFetch } from './ai-source-utils';
-import { assertOfficialPageAvailable } from './source-availability';
+import { assertOfficialPageAvailable, fetchAyaseSchedule } from './source-availability';
 import { sourceUrls } from './config';
 import { aiFacilities } from './ai-sources';
 import { personalCalendarFacilities } from './additional';
@@ -69,7 +69,9 @@ export const targets = [
   ),
 ].sort();
 export async function inspect(url: string, request: typeof fetch) {
-  const r = await request(url);
+  const r = url === sources.ayase.url
+    ? (await fetchAyaseSchedule(url, request, new Date())).response
+    : await request(url);
   if (!r.ok) throw Error('Request failed');
   const bytes = new Uint8Array(await r.arrayBuffer());
   if (!bytes.length || bytes.length > 20000000) throw Error('Invalid document');

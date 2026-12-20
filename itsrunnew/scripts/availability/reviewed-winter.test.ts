@@ -252,3 +252,32 @@ it('reads all 31 dates of the reviewed Todoroki main track January PDF', async (
     String(input) === sources.todorokiJan.url ? new Response('%PDF-changed') : fetchFixture(input)));
   expect(replaced[0]).toMatchObject({ status: 'unknown', unknownReason: 'source_changed', periods: [] });
 });
+
+it('ignores Mitsuzawa stylesheet timestamps while still requiring the reviewed schedule', async () => {
+  const source = sources.mitsuzawaJan;
+  const rows = async (text: string) => (await winterRecords(['2027-01-05'], now, async (input, options) =>
+    String(input) === source.url ? new Response(text) : fetchFixture(input, options)))
+    .find(row => row.trackId === source.trackId);
+  const html = bodies.get(source.url)!.toString();
+  expect(await rows(html.replaceAll('20261220-1733', '20261220-1740'))).toMatchObject({status: 'available'});
+  expect(await rows(html.replace('終了時間の1時間前まで', '終了時間の2時間前まで')))
+    .toMatchObject({status: 'unknown', unknownReason: 'source_changed', periods: []});
+});
+
+it('reads the newly issued Ayase table when the canonical URL returns a cached not-found page', async () => {
+  const source = sources.ayase;
+  const dated = source.url + '?availability=20261220';
+  const live = gunzipSync(read('../ayase-20261220.html.gz'));
+  const notFound = '<html><title>404 - Not Found</title><h1>404 - Not Found</h1></html>';
+  const selected = dateKeys('2026-12-20', 9);
+  const records = (await winterRecords(selected, new Date('2026-12-20T09:00:00Z'), async (input, options) => {
+    if (String(input) === source.url) return new Response(notFound);
+    if (String(input) === dated) return new Response(new Uint8Array(live));
+    return fetchFixture(input, options);
+  })).filter(row => row.trackId === source.trackId);
+  expect(records.map(row => row.periods.map(p => p.status === 'available' ? 'A' : 'X').join(''))).toEqual([
+    '', 'AAAAAAA', 'AAAAAAA', 'AXXAAAA', 'XXXAAAA', 'AAAAAAA', 'AAAAAAA', 'AAXXXAA', '',
+  ]);
+  expect(records[7].source.url).toBe(dated);
+  expect(records[8].unknownReason).toBe('outside_published_period');
+});

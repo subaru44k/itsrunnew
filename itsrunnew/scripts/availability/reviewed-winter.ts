@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { AvailabilityPeriod, TrackAvailability } from '../../src/model/availability';
 import { makeRecord } from './collectors';
 import sources from './official-sources.json';
-import { assertOfficialPageAvailable } from './source-availability';
+import { assertOfficialPageAvailable, fetchAyaseSchedule } from './source-availability';
 
 type Key = Exclude<keyof typeof sources, 'field' | 'auxiliary'>;
 type Entry = { key: Key; trackId: string; periods: AvailabilityPeriod[] };
@@ -282,7 +282,7 @@ function ayaseRows(main: string) {
   return dates;
 }
 
-async function verify(key: Key, fetchImpl: typeof fetch) {
+async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
   const source = sources[key];
   async function get(url: string) {
     const response = await fetchImpl(url, { signal: AbortSignal.timeout(20000) });
@@ -331,8 +331,10 @@ async function verify(key: Key, fetchImpl: typeof fetch) {
     )
       return;
   }
-  const response = await get(source.url);
-  if ('landing' in source || key === 'kashiwa' || key === 'kanaoka') {
+  const { response, url } = key === 'ayase' ? await fetchAyaseSchedule(source.url, fetchImpl, now)
+    : { response: await get(source.url), url: source.url };
+  if (!response.ok) throw Error('official request failed');
+  if (('landing' in source && !('format' in source && source.format === 'html')) || key === 'kashiwa' || key === 'kanaoka') {
     return digest(new Uint8Array(await response.arrayBuffer())) === source.sha256 ? { hash: source.sha256 } : undefined;
   }
   const html = await response.text();
@@ -354,7 +356,7 @@ async function verify(key: Key, fetchImpl: typeof fetch) {
   const hash = digest(main);
   if (key === 'ayase') {
     const rows = ayaseRows(main);
-    return rows ? { hash, rows } : undefined;
+    return rows ? { hash, rows, url } : undefined;
   }
   return hash === source.sha256 ? { hash } : undefined;
 }
@@ -374,7 +376,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
       });
     for (const { key, trackId, periods } of entries) {
       if (key === 'hattori' && now.getTime() < Date.parse('2026-12-17T04:15:55Z')) continue;
-      if (!checks.has(key)) checks.set(key, await verify(key, fetchImpl).catch(() => null));
+      if (!checks.has(key)) checks.set(key, await verify(key, fetchImpl, now).catch(() => null));
       const result = checks.get(key);
       const source = sources[key];
       const slots = result ? (result.rows?.get(date) ?? periods) : [];
@@ -384,7 +386,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         date,
         now,
         periods: slots,
-        url: source.url,
+        url: result?.url ?? source.url,
         landingPageUrl: 'landing' in source ? source.landing : null,
         publicationFormat: source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
         publishedAt: key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,

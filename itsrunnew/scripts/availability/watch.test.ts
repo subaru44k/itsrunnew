@@ -23,6 +23,12 @@ describe('source patrol', () => {
     const image = await inspect(sources.kumagayaDec.url, async () => new Response(new Uint8Array([255, 216, 255, 1])));
     expect(image.changed).toBe(true);
   });
+  it('accepts an indexed HTML schedule while rejecting a binary replacement', async () => {
+    const url = sources.mitsuzawaJan.url;
+    const result = await inspect(url, async () => new Response('<main>2027年1月 陸上競技場 トラック個人利用</main>'));
+    expect(result.entry.kind).toBe('page');
+    await expect(inspect(url, async () => new Response('%PDF-'))).rejects.toThrow('Unexpected document type');
+  });
   it('distinguishes upcoming deadlines from failures', () => {
     const data = coverage([
       {

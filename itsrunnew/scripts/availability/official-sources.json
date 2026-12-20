@@ -7,6 +7,7 @@
   "mitsuzawaJan": {
     "trackId": "mitsuzawa-park-athletic-stadium",
     "url": "https://www.hama-midorinokyokai.or.jp/park/mitsuzawa/details/post-1242.php",
+    "format": "html",
     "sha256": "f0bb0cc2e524c0ecbfa6195fa70cbf491cd1059b4bffb86335ec2cac02ad92ba",
     "landing": "https://www.hama-midorinokyokai.or.jp/park/mitsuzawa/event/"
   },

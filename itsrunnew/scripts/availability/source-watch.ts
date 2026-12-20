@@ -76,8 +76,13 @@ export async function inspect(url: string, request: typeof fetch) {
   const pdf = Buffer.from(bytes.subarray(0, 5)).toString() === '%PDF-';
   const image = (bytes[0] === 255 && bytes[1] === 216) || (bytes[0] === 137 && bytes[1] === 80);
   const document = Object.entries(sources).find(([, s]) => 'url' in s && s.url === url);
-  if (document && ('landing' in document[1] || ['kanaoka', 'kashiwa'].includes(document[0])) && !pdf && !image)
-    throw Error('Unexpected document type');
+  if (document) {
+    const [key, source] = document;
+    const expectsHtml = 'format' in source && source.format === 'html';
+    const expectsDocument = !expectsHtml && ('landing' in source || ['kanaoka', 'kashiwa'].includes(key));
+    if ((expectsHtml && (pdf || image)) || (expectsDocument && !pdf && !image))
+      throw Error('Unexpected document type');
+  }
   if (pdf || image) {
     const digest = hash(bytes);
     const changed = document && 'sha256' in document[1] && document[1].sha256 !== digest;

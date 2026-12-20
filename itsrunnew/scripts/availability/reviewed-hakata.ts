@@ -1,6 +1,6 @@
 import { digest, type AiPacket, type AiRow } from './ai-runtime';
 
-// Human-reviewed October through December 2026 tables and general-use guide.
+// Human-reviewed October 2026 through January 2027 tables and general-use guide.
 // The homepage discovers the current PDF; only the schedule and usage sources
 // are review inputs. Unrelated homepage news must not invalidate this reading.
 // Source changes disable this finite correction; never extrapolate to a new month.
@@ -22,6 +22,15 @@ const eventEnd: Record<number, string> = {
 };
 const noOpening = new Set([8, 9, 10, 11]);
 const winterSchedules = [
+  {
+    url: 'https://www.midorimachi.jp/higashihirao/images/park/261220150135560.pdf',
+    hash: 'e081acb08a39d7aadb8c4273d391f5fa0b3cc63776a0ea829c14d98290a1609e',
+    januaryPage: true,
+    revisedDecember: true,
+    novemberUnknown: new Set<number>(),
+    novemberClosures: new Set<number>(),
+    novemberEvents: {} as Record<number, string>,
+  },
   {
     url: 'https://www.midorimachi.jp/higashihirao/images/park/261201130732205.pdf',
     hash: '0de30c4a4ced0ecb126277cb3fefe3538ccb2dea2ffcd17b2478187dd9a908a5',
@@ -68,6 +77,13 @@ const decemberClosures = new Map([
 ]);
 const decemberEvents: Record<number, string> = { 5: '13:00', 13: '15:00', 25: '13:00', 26: '12:00' };
 
+const januaryClosures = new Map([
+  ...[1, 2, 3].map(day => [day, '年末年始の休業日。'] as const),
+  [16, '大会・強化合宿のため一般開放なし。'],
+  [24, 'ラグビー開催日のため一般開放なし。'],
+]);
+const januaryEvents: Record<number, string> = { 6: '13:00', 9: '14:00', 17: '15:00', 26: '12:00', 30: '15:00' };
+
 function reviewedWinterCalendar(packet: AiPacket) {
   const documents = packet.sources.filter(source => source.url !== packet.landingPageUrl);
   const guide = documents.find(source => source.url === 'https://www.midorimachi.jp/higashihirao/guides/');
@@ -79,20 +95,23 @@ function reviewedWinterCalendar(packet: AiPacket) {
     documents.length === (decemberOnly ? 4 : 5) &&
     verifiedPage(url, hash, 1) && (decemberOnly || verifiedPage(url, hash, 2)));
   if (!schedule || ![1, 2].every(page => verifiedPage(rulesUrl, rulesHash, page))) return null;
-  const november = schedule.decemberOnly ? undefined : verifiedPage(schedule.url, schedule.hash, 1);
-  const december = verifiedPage(schedule.url, schedule.hash, schedule.decemberOnly ? 1 : 2)!;
+  const november = !schedule.decemberOnly && !schedule.januaryPage ? verifiedPage(schedule.url, schedule.hash, 1) : undefined;
+  const december = verifiedPage(schedule.url, schedule.hash, schedule.decemberOnly || schedule.januaryPage ? 1 : 2)!;
+  const january = schedule.januaryPage ? verifiedPage(schedule.url, schedule.hash, 2) : undefined;
   const rows = new Map<string, AiRow>();
   for (const date of packet.dates) {
     const day = Number(date.slice(8));
     const isNovember = !!november && /^2026-11-(?:0[1-9]|[12]\d|30)$/.test(date);
     const isDecember = /^2026-12-(?:0[1-9]|[12]\d|3[01])$/.test(date);
-    const uncertain = (isNovember && schedule.novemberUnknown.has(day)) || (isDecember && day === 27);
+    const isJanuary = !!january && /^2027-01-(?:0[1-9]|[12]\d|3[01])$/.test(date);
+    const uncertain = (isNovember && schedule.novemberUnknown.has(day)) || (isDecember && day === 27) || (isJanuary && day === 31);
     const outageOpening = isDecember && schedule.revisedDecember && day === 8;
     const ordinaryOpening = isDecember && schedule.revisedDecember && day === 20;
-    const closed = isNovember && schedule.novemberClosures.has(day) ? '大会のため一般開放なし。'
+    const closed = isJanuary ? januaryClosures.get(day)
+      : isNovember && schedule.novemberClosures.has(day) ? '大会のため一般開放なし。'
       : isDecember && !outageOpening && !ordinaryOpening ? decemberClosures.get(day) : undefined;
-    const event = isNovember ? schedule.novemberEvents[day] : decemberEvents[day];
-    const known = (isNovember || isDecember) && !uncertain;
+    const event = isJanuary ? januaryEvents[day] : isNovember ? schedule.novemberEvents[day] : decemberEvents[day];
+    const known = (isNovember || isDecember || isJanuary) && !uncertain;
     const start = outageOpening ? '14:00' : event ?? '09:00';
     rows.set(date, {
       id: `hakata-${date}`,
@@ -107,8 +126,8 @@ function reviewedWinterCalendar(packet: AiPacket) {
           : []),
       ],
       evidence: !known ? [] : [{
-        source: (isNovember ? november! : december).name,
-        location: `令和8年${isNovember ? 11 : 12}月・補助競技場欄・${day}日`,
+        source: (isJanuary ? january! : isNovember ? november! : december).name,
+        location: `${isJanuary ? '令和9年1月' : isNovember ? '令和8年11月' : '令和8年12月'}・補助競技場欄・${day}日`,
         quote_or_symbol: closed ?? (outageOpening ? '停電・断水のため一般開放14時から' : event ? `大会予定終了 ${event}／大会の終了後から` : '補助競技場の大会欄は空欄・冬季一般開放9:00〜17:00'),
       }],
       unknown_reason: known ? null : uncertain ? 'insufficient_information' : 'outside_published_period',

@@ -2,7 +2,7 @@ import type { TrackAvailability } from '../../src/model/availability';
 import type { AiPacket } from './ai-runtime';
 import { makeRecord } from './collectors';
 
-const landing = 'https://www.ogino-park.jp/?p=1007';
+const landing = 'https://ogino-park.jp/?p=1007';
 const decemberSpecialDates = ['2026-12-29', '2026-12-30', '2026-12-31'];
 const schedules = [
   {
@@ -17,6 +17,13 @@ const schedules = [
     hash: '9be1199c1e4938c7291b875f6d17c09d5706e5509a7daec2f8a7125cfbe888bb',
     publishedAt: '2026-12-05',
     parserVersion: 'reviewed-ogino-20261205',
+    dates: [...decemberSpecialDates, '2027-01-01', '2027-01-02', '2027-01-03'],
+  },
+  {
+    url: new URL('https://ogino-park.jp/db/wp-content/uploads/2026/12/競技場予定表（12月-1月）_20261220.pdf').href,
+    hash: '56bd282782bf57b748a720a21af07cfe746355c738a85a47ec1af16a2977ae21',
+    publishedAt: '2026-12-20',
+    parserVersion: 'reviewed-ogino-20261220',
     dates: [...decemberSpecialDates, '2027-01-01', '2027-01-02', '2027-01-03'],
   },
 ];

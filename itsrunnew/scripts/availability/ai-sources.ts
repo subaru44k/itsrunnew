@@ -61,7 +61,7 @@ export const aiFacilities = [
     key: 'ogino',
     trackId: 'ogino-sports-park-track',
     name: '荻野運動公園競技場',
-    landing: 'https://www.ogino-park.jp/?p=1007',
+    landing: 'https://ogino-park.jp/?p=1007',
     hosts: ['www.ogino-park.jp', 'ogino-park.jp'],
   },
 ] as const;

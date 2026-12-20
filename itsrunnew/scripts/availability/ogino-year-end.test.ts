@@ -27,19 +27,23 @@ const config = aiFacilities.find(facility => facility.key === 'ogino')!;
 const decemberDates = ['2026-12-29', '2026-12-30', '2026-12-31'];
 const fixtures = [
   {
-    version: '20261120', publishedAt: '2026-11-20', months: '11月-12月',
+    version: '20261120', uploadMonth: '11', publishedAt: '2026-11-20', months: '11月-12月',
     specialDates: decemberDates, followingDate: '2027-01-01',
   },
   {
-    version: '20261205', publishedAt: '2026-12-05', months: '12月-1月',
+    version: '20261205', uploadMonth: '11', publishedAt: '2026-12-05', months: '12月-1月',
+    specialDates: [...decemberDates, '2027-01-01', '2027-01-02', '2027-01-03'], followingDate: '2027-01-04',
+  },
+  {
+    version: '20261220', uploadMonth: '12', publishedAt: '2026-12-20', months: '12月-1月',
     specialDates: [...decemberDates, '2027-01-01', '2027-01-02', '2027-01-03'], followingDate: '2027-01-04',
   },
 ];
 const now = new Date('2026-12-28T00:00:00Z');
 
-describe.each(fixtures)('荻野の確認済み特別開場 $version', ({ version, publishedAt, months, specialDates, followingDate }) => {
+describe.each(fixtures)('荻野の確認済み特別開場 $version', ({ version, uploadMonth, publishedAt, months, specialDates, followingDate }) => {
   const landing = gunzipSync(readFileSync(new URL(`./fixtures/ogino-${version}-landing.html.gz`, import.meta.url)));
-  const schedule = new URL(`https://ogino-park.jp/db/wp-content/uploads/2026/11/競技場予定表（${months}）_${version}.pdf`).href;
+  const schedule = new URL(`https://ogino-park.jp/db/wp-content/uploads/2026/${uploadMonth}/競技場予定表（${months}）_${version}.pdf`).href;
   const pdf = readFileSync(new URL(`./fixtures/ogino-${version}.pdf`, import.meta.url));
   const dates = ['2026-12-28', ...specialDates, followingDate];
 

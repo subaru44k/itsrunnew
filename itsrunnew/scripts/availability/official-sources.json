@@ -201,5 +201,11 @@
     "url": "https://kouen-kyougijyou.kosi-kanri.com/contents/wp-content/uploads/2026/09/dc8affd450092e48f680e920f4e03ed7-5.pdf",
     "landing": "https://kouen-kyougijyou.kosi-kanri.com/event/202609189002",
     "sha256": "55212ea905cb1c6f5bc70f941eb50dc4cb2963fbca6445837ae60a0cd71c6ebe"
+  },
+  "yanagishimaJan": {
+    "trackId": "chigasaki-yanagishima-athletic-stadium",
+    "url": "https://www.ys-park.jp/wp-content/uploads/2026/12/104c7ef77df092fb1663fa31403c6f0a-scaled.jpg",
+    "sha256": "5e72f6e97de62849349c8a203f41b197fa31885ab5803bfd12b6b85d30af48e4",
+    "landing": "https://www.ys-park.jp/2026/12/01/18321/"
   }
 }

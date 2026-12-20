@@ -28,6 +28,8 @@ for (const [key, source] of Object.entries(sources)) {
 }
 bodies.set('https://toyokawa-sports.net/important/', gunzipSync(read('important.html.gz')));
 bodies.set('https://kouen-kyougijyou.kosi-kanri.com/guide/facility01/',gunzipSync(read('koshigaya-policy.html.gz')));
+const yanagishimaGuide = 'https://www.ys-park.jp/user-guide/athletics/';
+bodies.set(yanagishimaGuide, gunzipSync(read('yanagishima-guide.html.gz')));
 const fetchFixture: typeof fetch = async (url) => new Response(new Uint8Array(bodies.get(String(url))!));
 
 it('matches the reviewed publication window, dates, exceptions and venue boundaries', async () => {
@@ -39,7 +41,7 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   expect(outdated).toHaveLength(12);
   expect(outdated.every(r => r.unknownReason === 'source_changed' && !r.periods.length)).toBe(true);
   expect(records.filter((r) => !outdated.includes(r) && r.unknownReason && r.unknownReason !== 'outside_published_period')).toEqual([]);
-  expect(new Set(records.map((r) => r.trackId)).size).toBe(26);
+  expect(new Set(records.map((r) => r.trackId)).size).toBe(27);
   expect(at('kawagoe', '2027-01-05')?.status).toBe('unavailable');
   expect(at('kawagoe', '2027-01-06')).toBeUndefined();
   expect(at('ono', '2026-12-27')).toBeUndefined();
@@ -158,4 +160,45 @@ it('ignores Kawagoe footer traffic counts but not reopening date changes', async
   const updated = bodies.get(url)!.toString().replace(/閲覧数：\d+/, '閲覧数：9999999').replace(/訪問者数：\d+/, '訪問者数：8888888');
   expect((await check(updated))?.status).toBe('unavailable');
   expect((await check(updated.replace('令和9年1月5日','令和9年1月4日')))?.unknownReason).toBe('source_changed');
+});
+
+it('reviews explicit Yanagishima January rows and defers to the dedicated notice', async () => {
+  const source = sources.yanagishimaJan;
+  const select = async (fetchImpl: typeof fetch) =>
+    (await winterRecords(dateKeys('2027-01-01', 31), now, fetchImpl)).filter(r => r.trackId === source.trackId);
+  const rows = await select(fetchFixture);
+  const expected = {
+    'closed': [1, 2, 3, 12],
+    '14:30–19:00': [4, 5, 18, 19, 25, 26],
+    '19:00–22:00': [10, 17, 24, 31],
+    '14:30–22:00': [8, 15, 22, 29],
+  };
+  expect(rows).toHaveLength(18);
+  for (const [hours, days] of Object.entries(expected)) {
+    for (const day of days) {
+      const row = rows.find(r => r.date === '2027-01-' + String(day).padStart(2, '0'))!;
+      expect(row.source).toMatchObject({ url: source.url, landingPageUrl: source.landing, publishedAt: '2026-12-14' });
+      expect(row.evidence.sourceHash).toBe(source.sha256);
+      if (hours === 'closed') expect(row.status).toBe('unavailable');
+      else {
+        expect(row.status).toBe('available');
+        expect(row.periods.map(p => p.from + '–' + p.to)).toEqual([hours]);
+        expect(row.periods[0].conditions.join()).toContain('投てき不可');
+      }
+    }
+  }
+  const replacement = rows.find(r => r.date === '2027-01-08')!;
+  expect(replacement.periods[0].conditions.join()).toContain('ランニングスクールと共用');
+  expect(rows.some(r => r.date === '2027-01-07')).toBe(false);
+  const unknown = { ...replacement, status: 'unknown' as const, unknownReason: 'outside_published_period' as const, periods: [], source: { ...replacement.source, publishedAt: null } };
+  expect(applyWinter(unknown, replacement, '2026-12-20')).toBe(replacement);
+  const dedicated = { ...unknown, source: { ...unknown.source, publishedAt: '2027-01-01' } };
+  expect(applyWinter(dedicated, replacement, '2026-12-20')).toBe(dedicated);
+  const closed = { ...unknown, status: 'unavailable' as const };
+  expect(applyWinter(closed, replacement, '2026-12-20')).toBe(closed);
+  for (const changed of [source.url, source.landing, yanagishimaGuide]) {
+    const result = await select(async (url, opts) => String(url) === changed ? new Response('changed') : fetchFixture(url, opts));
+    expect(result).toHaveLength(18);
+    expect(result.every(r => r.status === 'unknown' && r.unknownReason === 'source_changed' && r.periods.length === 0)).toBe(true);
+  }
 });

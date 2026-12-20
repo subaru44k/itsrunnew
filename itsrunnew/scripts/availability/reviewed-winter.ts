@@ -11,6 +11,7 @@ const digest = (input: string | Uint8Array) => createHash('sha256').update(input
 const dec = '2026-12';
 const jan = '2027-01';
 const dayKey = (month: string, day: number) => month + '-' + String(day).padStart(2, '0');
+const yanagishimaGuide = 'https://www.ys-park.jp/user-guide/athletics/';
 const important = 'https://toyokawa-sports.net/important/';
 
 function slot(
@@ -164,6 +165,13 @@ export function reviewedDates() {
     add('hiroshimaDec', dec, [30, 31], [closed('休場日')], id);
     add('hiroshimaJan', jan, [1, 2], [closed('休場日')], id);
   }
+  const yanagishima = (from: string, to: string, shared = false) =>
+    slot(from, to, '投てき不可。共同利用。' + (shared ? 'ランニングスクールと共用。' : '') + '変更は公園へ確認');
+  add('yanagishimaJan', jan, [1, 2, 3, 12], [closed('公式月間表の休館日')]);
+  add('yanagishimaJan', jan, [4, 5, 18, 19, 25, 26], [yanagishima('14:30', '19:00')]);
+  add('yanagishimaJan', jan, [8, 15, 22], [yanagishima('14:30', '22:00', true)]);
+  add('yanagishimaJan', jan, [10, 17, 24, 31], [yanagishima('19:00', '22:00')]);
+  add('yanagishimaJan', jan, [29], [yanagishima('14:30', '22:00')]);
   const north = (from: string, to = '21:00') => slot(from, to, '北陸上競技場。当日の変更は管理事務所へ確認');
   add('mizuhoDec', dec, [19], [north('13:30')]);
   add('mizuhoDec', dec, [20], [north('13:00')]);
@@ -285,6 +293,11 @@ async function verify(key: Key, fetchImpl: typeof fetch) {
     )
       return;
   }
+  if (key === 'yanagishimaJan') {
+    const policy = (await page(yanagishimaGuide)).replace(/<[^>]*>|\s/g, '');
+    if (!policy.includes('陸上個人利用は陸上のトラック競技（☆）、走幅跳、走高跳に限ります。（投てき等は禁止です。）'))
+      return;
+  }
   if (key === 'toyokawa') {
     const index = await page(important);
     if (
@@ -350,6 +363,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         url: source.url,
         landingPageUrl: 'landing' in source ? source.landing : null,
         publicationFormat: source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
+        publishedAt: key === 'yanagishimaJan' ? '2026-12-14' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,
         fetchedAt: result === null ? null : now.toISOString(),
@@ -378,6 +392,11 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
 
 export function applyWinter(record: TrackAvailability, replacement: TrackAvailability | undefined, today: string) {
   if (!replacement) return record;
+  if (
+    record.trackId === sources.yanagishimaJan.trackId &&
+    (record.status !== 'unknown' || record.unknownReason !== 'outside_published_period' || record.source.publishedAt)
+  )
+    return record;
   if (
     [sources.musashinoDec.trackId, sources.koshigayaDec.trackId].includes(record.trackId) &&
     (record.date <= today || record.unknownReason !== 'outside_published_period')

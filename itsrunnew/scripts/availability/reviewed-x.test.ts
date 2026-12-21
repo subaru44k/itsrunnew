@@ -77,7 +77,7 @@ it('uses the December 22 Urayasu confirmation only for that date and preserves o
   expect(update).toMatchObject({
     status: 'available',
     source: { url: post.url, publishedAt: post.postedAt },
-    periods: [{ from: '09:00', to: '17:00', conditions: ['陸上競技のみ。投てき不可'] }],
+    periods: [{ from: '09:00', to: '17:00', conditions: ['陸上競技のみ。投てき不可。スパイクは全天候型の9mm以下'] }],
   });
   expect(dates.filter((date) => records.has(date + post.trackId))).toEqual([post.date]);
   const closed = { ...update, status: 'unavailable' as const };

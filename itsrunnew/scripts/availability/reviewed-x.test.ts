@@ -14,7 +14,10 @@ const guide: typeof fetch = async (url) => {
 };
 it('uses explicit dates, hours and restrictions only', async () => {
   const records = await reviewedX(dates, now, guide);
-  const row = (key: keyof typeof sources, date: string) => records.get(date + (key === 'kurume' ? sources.kurume[0].trackId : sources[key].trackId));
+  const row = (key: keyof typeof sources, date: string) => {
+    const source = sources[key];
+    return records.get(date + (Array.isArray(source) ? source[0] : source).trackId);
+  };
   expect(records.size).toBe(17);
   expect(row('akirudai', '2026-12-23')?.periods[0]).toMatchObject({ from: '09:00', to: '17:00' });
   expect(row('akirudai', '2026-12-20')?.status).toBe('unavailable');
@@ -62,4 +65,21 @@ it('keeps the December 20 main stadium schedule attached to its own post and dat
   });
   expect(records.has('2026-12-19' + target.trackId)).toBe(false);
   expect(records.has('2026-12-21' + target.trackId)).toBe(false);
+});
+
+it('uses the December 22 Urayasu confirmation only for that date and preserves official closures', async () => {
+  const post = sources.urayasu[1];
+  const dates = ['2026-12-19', '2026-12-21', post.date, '2026-12-23'];
+  expect((await reviewedX(dates, new Date('2026-12-21T22:04:09Z'), guide)).has(post.date + post.trackId)).toBe(false);
+
+  const records = await reviewedX(dates, new Date(post.capturedAt), guide);
+  const update = records.get(post.date + post.trackId)!;
+  expect(update).toMatchObject({
+    status: 'available',
+    source: { url: post.url, publishedAt: post.postedAt },
+    periods: [{ from: '09:00', to: '17:00', conditions: ['陸上競技のみ。投てき不可'] }],
+  });
+  expect(dates.filter((date) => records.has(date + post.trackId))).toEqual([post.date]);
+  const closed = { ...update, status: 'unavailable' as const };
+  expect(applyX(closed, update)).toBe(closed);
 });

@@ -11,24 +11,25 @@
         <button type="button" @click="$emit('select', summary.next.date)">{{ dateLabel(summary.next.date) }} · {{ scheduleTimes(summary.next, english).join(' / ') }}</button>
       </p>
       <p v-else-if="!loading">{{ english ? 'No upcoming usable period is confirmed within this range.' : 'この範囲では、今後利用できる枠を確認できていません。' }}</p>
-      <h3 v-if="visibleRecords.length && !openingHeading">{{ english ? 'Upcoming dates' : '今後の予定' }}</h3>
-
-      <ul v-if="visibleRecords.length" class="schedule-list">
-        <li v-for="record in visibleRecords" :key="record.date">
-          <button type="button" :aria-pressed="selectedDate === record.date" aria-controls="selected-day-details" @click="$emit('select', record.date)">
-            <strong>{{ dateLabel(record.date) }}</strong>
-            <span :class="`schedule-status schedule-status--${record.status}`">{{ label(record) }}</span>
-            <span v-if="record.status !== 'unavailable'" class="schedule-time"><span v-for="(time, index) in scheduleTimes(record, english)" :key="index">{{ time }}</span></span>
-          </button>
-        </li>
-      </ul>
-      <p v-if="summary.gaps.length" class="coverage-gap">{{ english ? 'Check the official source for unlisted dates.' : '掲載のない日程は公式情報をご確認ください。' }}</p>
     </template>
     <template v-else-if="!loading">
       <h3>{{ english ? 'Confirm before individual use' : '個人利用には事前確認が必要です' }}</h3>
       <p>{{ confirmationText }}</p>
       <p v-if="checked" class="coverage">{{ english ? 'Source fetched / attempted (JST)' : '情報源の最終取得・取得試行（日本時間）' }}: {{ checked }}</p>
       <p v-else-if="facilityVerifiedAt !== '—'" class="coverage">{{ english ? 'Facility information checked' : '施設情報の確認日' }}: {{ facilityVerifiedAt }}</p>
+    </template>
+    <template v-if="visibleRecords.length">
+      <h3 v-if="!openingHeading || !summary.known.length">{{ english ? 'Upcoming dates' : '今後の予定' }}</h3>
+
+      <ul class="schedule-list">
+        <li v-for="record in visibleRecords" :key="record.date">
+          <button type="button" :aria-pressed="selectedDate === record.date" aria-controls="selected-day-details" @click="$emit('select', record.date)">
+            <strong>{{ dateLabel(record.date) }}</strong>
+            <span :class="`schedule-status schedule-status--${record.status}`">{{ label(record) }}</span>
+            <span v-if="record.status === 'available' || record.status === 'partially_available'" class="schedule-time"><span v-for="(time, index) in scheduleTimes(record, english)" :key="index">{{ time }}</span></span>
+          </button>
+        </li>
+      </ul>
     </template>
     <button v-if="!loading && !expanded && upcomingRecords.length > defaultDays" type="button" class="expand-schedule" @click="expanded = true">{{ english ? 'Show more dates' : 'さらに日程を見る' }}</button>
     <slot name="date-picker" />
@@ -38,7 +39,7 @@
 
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, watch } from 'vue';
-import { availabilityForTrack, localDateKey, type TrackAvailability } from '../model/availability';
+import { availabilityForTrack, localDateKey, unknownAvailability, type TrackAvailability } from '../model/availability';
 import { availabilityManifest, availabilityManifestStatus, loadAvailabilityDate, loadAvailabilityTrack } from '../model/availability-range';
 import { availabilitySourceTimestamp, scheduleTimes, summarizeFacilitySchedule } from '../model/facility-schedule';
 import { trackScheduleHeading } from '../model/track-search-copy';
@@ -59,7 +60,12 @@ const currentRecords = computed(() => records.value.map(record => availabilityFo
 })));
 const summary = computed(() => summarizeFacilitySchedule(currentRecords.value, dates.value, today.value, clock.value));
 const defaultDays = 4;
-const upcomingRecords = computed(() => summary.value.known.filter(record => record.date > today.value));
+const upcomingRecords = computed(() => {
+  if (loading.value && !records.value.length) return [];
+  const byDate = new Map(currentRecords.value.map(record => [record.date, record]));
+  return dates.value.filter(date => date > today.value).map(date =>
+    byDate.get(date) ?? unknownAvailability(props.trackId, date, 'fetch_failed'));
+});
 const visibleRecords = computed(() => upcomingRecords.value.slice(0, expanded.value ? undefined : defaultDays));
 const scheduleHeading = computed(() => {
   const mode = !loading.value && !summary.value.known.length ? 'confirmation' : 'schedule';
@@ -101,9 +107,6 @@ watch([() => props.trackId, () => availabilityManifest.generatedAt, () => availa
     return;
   }
   const current = ++sequence;
-  const hasPrevious = records.value.length > 0;
-  const trackChanged = loadedKey && !loadedKey.startsWith(`${props.trackId}|`);
-  if (trackChanged) records.value = [];
   loadedKey = key;
   failures.value = 0;
   loading.value = true;
@@ -130,7 +133,6 @@ watch([() => props.trackId, () => availabilityManifest.generatedAt, () => availa
       const date = queue.shift()!;
       try {
         loaded.push(availabilityForTrack(id, date, new Date(), await loadAvailabilityDate(date)));
-        if (current === sequence && (!hasPrevious || trackChanged)) records.value = [...loaded];
       }
       catch { failed++; }
     }
@@ -178,6 +180,7 @@ p { margin: 8px 0 12px; }
 .today-shortcut,.next-use button { padding: 0; border: 0; background: transparent; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--run-blue); outline-offset: 2px; }
 .schedule-status { padding: 2px 6px; border-radius: 5px; font-weight: 600; font-size: 12px; }
+.schedule-status--unknown { color: var(--run-ink); background: var(--run-bg); }
 .schedule-status--available { color: #006154; background: #dff4ec; }
 .schedule-status--unavailable { color: #9a2634; background: #fce8ed; }
 .schedule-status--partially_available { color: #704a02; background: #fff2cb; }

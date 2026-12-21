@@ -33,7 +33,7 @@ try {
     await page.getByRole('heading', { name: prefix ? 'How to confirm general opening and individual use' : '一般開放・個人利用の確認方法', exact: true }).waitFor();
     assert((await page.title()).includes(seoTerm));
     assert((await page.locator('meta[name="description"]').getAttribute('content')).includes(prefix ? 'general opening' : '開放日・時間帯'));
-    assert.equal(await page.locator('.schedule-list li').count(), 0);
+    assert.deepEqual(await page.locator('.schedule-list .schedule-status').allTextContents(), Array(4).fill(prefix ? 'Confirm' : '要確認'));
     await page.locator('.date-panel summary').click();
     await page.getByRole('heading', { name: prefix ? 'Needs confirmation' : '要確認', exact: true }).waitFor();
     assert.equal(await page.locator('.related-section--urgent').count(), 0);
@@ -42,7 +42,7 @@ try {
     await page.locator('.date-picker input[type="date"]').dispatchEvent('change');
     await page.waitForFunction(date => new URL(location.href).searchParams.get('date') === date, manifest.endDate);
     await page.getByRole('heading', { name: prefix ? 'Needs confirmation' : '要確認', exact: true }).waitFor();
-    assert.equal(await page.locator('.schedule-list li').count(), 0);
+    assert.deepEqual(await page.locator('.schedule-list .schedule-status').allTextContents(), Array(4).fill(prefix ? 'Confirm' : '要確認'));
     assert.deepEqual(errors, []);
     await page.close();
   }

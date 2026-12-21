@@ -5,10 +5,12 @@ import { assertOfficialPageAvailable } from './source-availability';
 import sources from './reviewed-x-posts.json';
 
 type Facility = keyof typeof sources;
-const { kurume, ...otherSources } = sources;
+const { akirudai, toneri, kurume, urayasu } = sources;
 const reviewedPosts = [
-  ...Object.entries(otherSources).map(([key, source]) => ({ key: key as Exclude<Facility, 'kurume'>, source })),
+  { key: 'akirudai' as const, source: akirudai },
+  { key: 'toneri' as const, source: toneri },
   ...kurume.map((source) => ({ key: 'kurume' as const, source })),
+  ...urayasu.map((source) => ({ key: 'urayasu' as const, source })),
 ];
 function open(from: string, to: string, ...conditions: string[]): AvailabilityPeriod {
   return { from, to, conditions, status: 'available', scope: 'full_track', eligibility: 'public' };
@@ -25,6 +27,8 @@ function closed(reason: string): AvailabilityPeriod {
 }
 function periods(key: Facility, date: string): AvailabilityPeriod[] | undefined {
   if (key === 'urayasu' && date === '2026-12-19') return [closed('公式Xで終日個人使用なし')];
+  if (key === 'urayasu' && date === '2026-12-22')
+    return [open('09:00', '17:00', '陸上競技のみ。投てき不可')];
   if (key === 'akirudai') {
     if (
       ['2026-12-19', '2026-12-23', '2027-01-06', '2027-01-13', '2027-01-16', '2027-01-20', '2027-01-27'].includes(date)
@@ -70,10 +74,9 @@ export async function reviewedX(dates: string[], now: Date, request: typeof fetc
     const { capturedAt } = source;
     if (!(Date.parse(source.postedAt) <= Date.parse(capturedAt) && Date.parse(capturedAt) <= now.getTime())) continue;
     const rows = dates.flatMap((date) => {
-      const slots = 'date' in source
-        ? date === source.date
-          ? [open(source.fromHour, source.toHour, '当日8:30時点の陸上競技場。変更は電話で確認。補助競技場は別表')]
-          : undefined
+      if ('date' in source && date !== source.date) return [];
+      const slots = 'fromHour' in source
+        ? [open(source.fromHour, source.toHour, '当日8:30時点の陸上競技場。変更は電話で確認。補助競技場は別表')]
         : periods(key, date);
       return slots && Date.parse(date + 'T23:59:59.999+09:00') >= now.getTime() ? [{ date, slots }] : [];
     });

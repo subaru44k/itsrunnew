@@ -56,14 +56,28 @@
       "toHour": "17:00"
     }
   ],
-  "urayasu": {
-    "trackId": "urayasu-athletic-stadium",
-    "account": "urayasu_rikujyo",
-    "guide": "https://www.urayasu-zaidan.or.jp/rikujyo/index.html",
-    "url": "https://x.com/urayasu_rikujyo/status/2133901312379290055",
-    "postedAt": "2026-12-18T12:24:53.497Z",
-    "imageHashes": [],
-    "textHash": "30e194f443f68e662433b0836a37ce1c4cbe4f73424426c0d15a53d0ccb5d789",
-    "capturedAt": "2026-12-19T06:24:49.793Z"
-  }
+  "urayasu": [
+    {
+      "trackId": "urayasu-athletic-stadium",
+      "account": "urayasu_rikujyo",
+      "guide": "https://www.urayasu-zaidan.or.jp/rikujyo/index.html",
+      "url": "https://x.com/urayasu_rikujyo/status/2133901312379290055",
+      "postedAt": "2026-12-18T12:24:53.497Z",
+      "imageHashes": [],
+      "textHash": "30e194f443f68e662433b0836a37ce1c4cbe4f73424426c0d15a53d0ccb5d789",
+      "capturedAt": "2026-12-19T06:24:49.793Z",
+      "date": "2026-12-19"
+    },
+    {
+      "trackId": "urayasu-athletic-stadium",
+      "account": "urayasu_rikujyo",
+      "guide": "https://www.urayasu-zaidan.or.jp/rikujyo/index.html",
+      "url": "https://x.com/urayasu_rikujyo/status/2134983010139402438",
+      "postedAt": "2026-12-21T12:03:10.340Z",
+      "imageHashes": [],
+      "textHash": "fb4227a27c3b54c69aeddb1efce8579b722fe057a01fc8ccf6ef1194bf92e440",
+      "capturedAt": "2026-12-21T22:04:09.738Z",
+      "date": "2026-12-22"
+    }
+  ]
 }

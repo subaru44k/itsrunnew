@@ -55,8 +55,14 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
       await page.locator('.today-use[aria-busy="false"]').waitFor();
       if (['stale', 'failed', 'phone'].includes(state) && !(await page.locator('.today-use').innerText()).includes(locale ? 'Needs confirmation' : '要確認')) throw new Error('Unconfirmed today was shown as usable');
       const rows = page.locator('.schedule-list li');
-      const expected = state === 'complete' ? 4 : state === 'partial' ? 2 : 0;
-      if (await rows.count() !== expected) throw new Error(`${locale} ${state}: expected ${expected} known rows`);
+      if (await rows.count() !== 4) throw new Error(`${locale} ${state}: expected four consecutive days`);
+      const unknown = rows.locator('.schedule-status--unknown');
+      const expectedUnknown = state === 'complete' ? 0 : state === 'partial' ? 3 : 4;
+      if (await unknown.count() !== expectedUnknown ||
+          (await unknown.allTextContents()).some(label => label !== (locale ? 'Confirm' : '要確認')) ||
+          await rows.locator('.schedule-status--unknown + .schedule-time').count()) {
+        throw new Error(`${locale} ${state}: incorrect unconfirmed days or hours`);
+      }
       if (await page.locator('.availability-panel .availability-result, .decision-card details[open]').count()) throw new Error('Date details are duplicated in the initial view');
       await page.waitForFunction(expected => document.querySelector('.related-section').open === expected, !['complete', 'partial'].includes(state));
       if (state === 'complete') {
@@ -160,10 +166,17 @@ export async function verifyFacilitySchedules(page, baseUrl, tracks) {
         manifestDelay = 180;
       }
       if (state === 'partial') {
-        if (await page.locator('.schedule-list .schedule-status').filter({ hasText: locale ? 'Confirm' : '要確認' }).count()) throw new Error('Unknown day leaked into the schedule');
+        await page.locator('.expand-schedule').click();
+        if (await rows.count() !== 30 || await unknown.count() !== 28) throw new Error('Incomplete future range');
+        for (const day of [2, 20]) {
+          if (await rows.nth(day - 1).locator('.schedule-status--available').count() !== 1) throw new Error('Confirmed day shifted or missing');
+        }
+        await rows.first().getByRole('button').click();
+        await page.waitForURL(url => url.searchParams.get('date') === dates[1]);
         if (!(await page.locator('.date-picker input').isVisible())) throw new Error('Date input requires expanding details');
-        await page.locator('.date-picker input').fill(dates[1]);
+        await page.locator('.date-picker input').fill(dates[3]);
         await page.locator('.date-picker input').dispatchEvent('change');
+        await page.waitForURL(url => url.searchParams.get('date') === dates[3]);
         await page.locator('.availability-panel.availability--unknown').waitFor();
         await page.waitForFunction(() => document.querySelector('.related-section').open);
         if (!(await page.locator('.decision-card').innerText()).includes(locale ? 'Availability unconfirmed' : '利用できるか不明')) throw new Error('Unknown day lost its uncertainty context');

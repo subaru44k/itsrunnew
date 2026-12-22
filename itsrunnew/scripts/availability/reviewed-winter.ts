@@ -364,7 +364,11 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
   }
   const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0].replace(/\r/g, '');
   if (!main) return;
-  const hash = digest(main);
+  // WordPress can change image loading priority without changing the notice.
+  const reviewedMain = key === 'kawagoe'
+    ? main.replace(/(<img )fetchpriority="high" (?=decoding="async")/g, '$1')
+    : main;
+  const hash = digest(reviewedMain);
   if (key === 'ayase') {
     const rows = ayaseRows(main);
     return rows ? { hash, rows, url } : undefined;

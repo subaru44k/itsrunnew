@@ -179,13 +179,18 @@ it('accepts only the explicit January athletics day with the official time polic
   expect(changed.every(r=>r.unknownReason==='source_changed')).toBe(true);
 });
 
-it('ignores Kawagoe footer traffic counts but not reopening date changes', async () => {
+it('ignores Kawagoe image loading priority and footer traffic counts but rejects reopening date changes', async () => {
   const { url, trackId } = sources.kawagoe;
   const check = async (html: string) => (await winterRecords(['2027-01-05'], now, async input =>
     input === url ? new Response(html) : fetchFixture(input))).find(r => r.trackId === trackId);
   const updated = bodies.get(url)!.toString().replace(/閲覧数：\d+/, '閲覧数：9999999').replace(/訪問者数：\d+/, '訪問者数：8888888');
-  expect((await check(updated))?.status).toBe('unavailable');
-  expect((await check(updated.replace('令和9年1月5日','令和9年1月4日')))?.unknownReason).toBe('source_changed');
+  const current = gunzipSync(read('../official-20261222/kawagoe.html.gz')).toString();
+  expect(current).toContain('<img fetchpriority="high" decoding="async"');
+  for (const html of [updated, current]) {
+    expect((await check(html))?.status).toBe('unavailable');
+    expect((await check(html.replace('令和9年1月5日', '令和9年1月4日')))?.unknownReason).toBe('source_changed');
+    expect((await check(html.replace('sports202701.pdf', 'sports202701-new.pdf')))?.unknownReason).toBe('source_changed');
+  }
 });
 
 it('reviews explicit Yanagishima January rows and defers to the dedicated notice', async () => {

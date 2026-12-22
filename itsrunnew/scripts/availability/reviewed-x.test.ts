@@ -7,6 +7,9 @@ import { dateKeys } from './range';
 const now = new Date('2026-12-19T06:30:00Z');
 const dates = dateKeys('2026-12-19', 31);
 const guide: typeof fetch = async (url) => {
+  if (String(url) === 'https://shisetsu.mizuno.jp/m-7411/guide') {
+    return new Response(gunzipSync(readFileSync(new URL('./fixtures/x-kurume-20261222.html.gz', import.meta.url))).toString());
+  }
   const key = Object.entries(sources).find(([, v]) => (Array.isArray(v) ? v[0].guide : v.guide) === String(url))?.[0];
   return new Response(
     gunzipSync(readFileSync(new URL('./fixtures/x-' + key + '-20261219.html.gz', import.meta.url))).toString(),
@@ -82,4 +85,19 @@ it('uses the December 22 Urayasu confirmation only for that date and preserves o
   expect(dates.filter((date) => records.has(date + post.trackId))).toEqual([post.date]);
   const closed = { ...update, status: 'unavailable' as const };
   expect(applyX(closed, update)).toBe(closed);
+});
+
+it('publishes the official Kurume main track closure only on the confirmed date', async () => {
+  const post = sources.kurume[2];
+  const days = dateKeys('2026-12-22', 8);
+  const records = await reviewedX(days, new Date(post.capturedAt), guide);
+  expect(days.filter(date => records.has(date + post.trackId))).toEqual([post.date]);
+  expect(records.get(post.date + post.trackId)).toMatchObject({
+    status: 'unavailable',
+    source: { url: post.url, publishedAt: post.postedAt },
+    periods: [{ from: null, to: null, status: 'unavailable' }],
+  });
+  const changed = await reviewedX([post.date], new Date(post.capturedAt), async () =>
+    new Response('<a href="https://x.com/kurumea7">公式X</a>'));
+  expect(changed.get(post.date + post.trackId)).toMatchObject({ status: 'unknown', periods: [] });
 });

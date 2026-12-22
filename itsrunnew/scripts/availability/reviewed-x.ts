@@ -58,10 +58,13 @@ async function verifyGuide(key: Facility, source: (typeof reviewedPosts)[number]
   const linked = [
     ...html.matchAll(/<a\b[^>]*\bhref=["']https:\/\/(?:twitter|x)\.com\/([\w]+)\/?(?:\?[^"']*)?["']/gi),
   ].some((m) => m[1] === account);
+  const kurumeTrack = html.split('<caption>　陸上競技場 / 補助競技場</caption>')[1]?.split('</table>')[0];
   return (
     linked &&
     url.startsWith('https://x.com/' + account + '/status/') &&
-    (key !== 'kurume' || html.includes('当日の個人利用が可能かは毎日8:30')) &&
+    (key !== 'kurume' || ('closed' in source && source.closed
+      ? Boolean(kurumeTrack?.includes('毎週火曜日') && kurumeTrack.includes('当日に空きがある場合'))
+      : html.includes('当日の個人利用が可能かは毎日8:30'))) &&
     (key !== 'toneri' || html.includes('翌週分の「個人利用日・一般開放日」'))
   );
 }
@@ -75,7 +78,9 @@ export async function reviewedX(dates: string[], now: Date, request: typeof fetc
     if (!(Date.parse(source.postedAt) <= Date.parse(capturedAt) && Date.parse(capturedAt) <= now.getTime())) continue;
     const rows = dates.flatMap((date) => {
       if ('date' in source && date !== source.date) return [];
-      const slots = 'fromHour' in source
+      const slots = 'closed' in source && source.closed
+        ? [closed('公式Xと施設案内で確認した休館日')]
+        : 'fromHour' in source && source.fromHour && source.toHour
         ? [open(source.fromHour, source.toHour, '当日8:30時点の陸上競技場。変更は電話で確認。補助競技場は別表')]
         : periods(key, date);
       return slots && Date.parse(date + 'T23:59:59.999+09:00') >= now.getTime() ? [{ date, slots }] : [];

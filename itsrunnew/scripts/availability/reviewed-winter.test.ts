@@ -13,6 +13,11 @@ function read(name: string) {
 }
 for (const [key, source] of Object.entries(sources)) {
   if (!('url' in source)) continue;
+  if (key === 'okudoDec' || key === 'gionDec' || key === 'ryuhokuWinter') {
+    bodies.set(source.landing, gunzipSync(read('../official-20261222/' + key + '.html.gz')));
+    bodies.set(source.url, read('../official-20261222/' + key + (key === 'ryuhokuWinter' ? '.jpg' : '.pdf')));
+    continue;
+  }
   if (['todorokiJan', 'mihamaJan', 'mihamaDec', 'ryuhokuDec', 'mihamaClosure'].includes(key)) {
     const page = gunzipSync(read('../official-20261222/' + key + '.html.gz'));
     if ('landing' in source) bodies.set(source.landing, page);
@@ -33,7 +38,7 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, gunzipSync(read('../hattori-year-end-20261220.html.gz')));
     continue;
   }
-  if ('landing' in source) bodies.set(source.landing, gunzipSync(read(key + '.html.gz')));
+  if ('landing' in source && !bodies.has(source.landing)) bodies.set(source.landing, gunzipSync(read(key + '.html.gz')));
   const ext = source.url.endsWith('.jpg')
     ? '.jpg'
     : source.url.endsWith('.pdf') || key === 'kashiwa'
@@ -284,7 +289,7 @@ it('reads the newly issued Ayase table when the canonical URL returns a cached n
   expect(records[8].unknownReason).toBe('outside_published_period');
 });
 
-it('uses the Mihama weekly slots, annual closure and January circles, and the relocated Ryuhoku image', async () => {
+it('uses the Mihama weekly slots, annual closure and January circles,', async () => {
   const rows = await winterRecords(dateKeys('2026-12-22', 41), now, fetchFixture);
   const mihama = rows.filter(r => r.trackId === sources.mihamaDec.trackId);
   expect(mihama.map(r => r.date)).toEqual(dateKeys('2026-12-22', 41));
@@ -304,7 +309,40 @@ it('uses the Mihama weekly slots, annual closure and January circles, and the re
     expect(times(row), row.date).toEqual(start ? [[start, '21:00']] : []);
     expect(row.status, row.date).toBe(start ? 'available' : 'unavailable');
   }
-  const ryuhoku = rows.filter(r => r.trackId === sources.ryuhokuDec.trackId);
-  expect(ryuhoku.map(times)).toEqual([[['09:00', '21:00']]]);
-  expect(ryuhoku[0].date).toBe('2026-12-22');
+});
+
+it('keeps the latest Okudo, Gion and Ryuhoku boundaries tied to the reviewed originals', async () => {
+  const rows = await winterRecords(dateKeys('2026-12-22', 16), now, fetchFixture);
+  const at = (trackId: string, date: string) => rows.find(row => row.trackId === trackId && row.date === date);
+  const periods = (trackId: string, date: string) => at(trackId, date)?.periods.map(
+    ({ from, to, status, scope }) => [from, to, status, scope],
+  );
+  const okudo = sources.okudoDec.trackId;
+  expect(periods(okudo, '2026-12-29')).toEqual([
+    ['09:00', '18:00', 'available', 'full_track'], ['18:00', '21:00', 'available', 'lane_subset'],
+  ]);
+  expect(at(okudo, '2026-12-30')?.status).toBe('available');
+  for (const date of dateKeys('2026-12-31', 4)) expect(at(okudo, date)?.status).toBe('unavailable');
+  expect(at(okudo, '2027-01-04')).toBeUndefined();
+
+  const stadium = sources.gionDec.trackId;
+  expect(at(stadium, '2026-12-25')?.periods[0].to).toBe('21:00');
+  expect(at(stadium, '2026-12-30')?.periods[0].to).toBe('19:00');
+  expect(at(stadium, '2026-12-31')?.periods[0].to).toBe('12:30');
+  expect(at(stadium, '2027-01-02')?.source.url).toBe(sources.gionJan.url);
+  const field = sources.field.trackId;
+  expect(periods(field, '2026-12-23')).toEqual([['12:30', '19:00', 'available', 'full_track']]);
+  expect(at(field, '2026-12-29')).toBeUndefined();
+  expect(at(field, '2026-12-31')?.periods[0].conditions.join()).toContain('日没後に閉場する場合あり');
+
+  const ryuhoku = sources.ryuhokuWinter.trackId;
+  expect(at(ryuhoku, '2026-12-22')?.source.url).toBe(sources.ryuhokuWinter.url);
+  expect(periods(ryuhoku, '2026-12-26')).toEqual([
+    ['09:00', '18:00', 'unavailable', 'full_track'], ['18:00', '21:00', 'available', 'full_track'],
+  ]);
+  for (const date of dateKeys('2026-12-29', 6)) expect(at(ryuhoku, date)?.status).toBe('unavailable');
+  expect(periods(ryuhoku, '2027-01-04')).toEqual([
+    ['09:00', '18:00', 'available', 'full_track'], ['18:00', '21:00', 'unavailable', 'full_track'],
+  ]);
+  expect(at(ryuhoku, '2027-01-06')).toBeUndefined();
 });

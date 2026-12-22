@@ -55,7 +55,12 @@ export function reviewedIshinReading(packet: AiPacket) {
   const november11Image = `${root}wp-content/uploads/info_hojyoriku_202611_20261111.png`;
   const december7 = urls.has(december7Notice);
   // The December 14 revision reused the December 7 notice URL.
-  const december14 = packet.sources.some(s => s.url === december7Notice && s.hash === december14NoticeHash);
+  const noticeHashes = [
+    december14NoticeHash,
+    // December 22: only the adjacent article's New!! badge disappeared.
+    '4bd299fe5b497f801345d7a5b60aeca4624ce926bd9c175cdc9d3b1b28900fd3',
+  ];
+  const december14 = packet.sources.some(s => s.url === december7Notice && noticeHashes.includes(s.hash));
   const november30 = urls.has(november30Notice);
   const november11 = urls.has(november11Notice);
   const usesNovember11Image = november30 || november11;
@@ -66,6 +71,7 @@ export function reviewedIshinReading(packet: AiPacket) {
   const expected = revised ? novemberReviewed : reviewed;
   const currentNoticeHash = 'ff39cb297dd973d0d334d16aef28ebdafac7fd01b559eddf12f81df7aa3ab48a';
   const matches = (s: AiPacket['sources'][number]) => {
+    if (december14 && s.url === december7Notice) return noticeHashes.includes(s.hash);
     if (december7) return (december14 ? december14Reviewed : december7Reviewed).get(s.url) === s.hash;
     if (november30 && s.url === november30Notice) return [
       '5b873a4b7c3f0c3b9b0148eb3d8a3f06344ec1803b0b768182ad994834502c38',

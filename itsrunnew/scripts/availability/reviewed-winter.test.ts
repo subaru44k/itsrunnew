@@ -13,9 +13,11 @@ function read(name: string) {
 }
 for (const [key, source] of Object.entries(sources)) {
   if (!('url' in source)) continue;
-  if (key === 'todorokiJan') {
-    bodies.set(source.url, read('../todoroki-202701.pdf'));
-    bodies.set(source.landing, gunzipSync(read('../todoroki-20261220.html.gz')));
+  if (['todorokiJan', 'mihamaJan', 'mihamaDec', 'ryuhokuDec', 'mihamaClosure'].includes(key)) {
+    const page = gunzipSync(read('../official-20261222/' + key + '.html.gz'));
+    if ('landing' in source) bodies.set(source.landing, page);
+    bodies.set(source.url, key === 'mihamaClosure' ? page
+      : key === 'ryuhokuDec' ? read('ryuhokuDec.jpg') : read('../official-20261222/' + key + '.pdf'));
     continue;
   }
   if (key === 'mitsuzawaJan') {
@@ -280,4 +282,29 @@ it('reads the newly issued Ayase table when the canonical URL returns a cached n
   ]);
   expect(records[7].source.url).toBe(dated);
   expect(records[8].unknownReason).toBe('outside_published_period');
+});
+
+it('uses the Mihama weekly slots, annual closure and January circles, and the relocated Ryuhoku image', async () => {
+  const rows = await winterRecords(dateKeys('2026-12-22', 41), now, fetchFixture);
+  const mihama = rows.filter(r => r.trackId === sources.mihamaDec.trackId);
+  expect(mihama.map(r => r.date)).toEqual(dateKeys('2026-12-22', 41));
+  const times = (r: typeof rows[number]) => r.periods.filter(p => p.status === 'available').map(p => [p.from, p.to]);
+  expect(mihama.slice(0, 6).map(times)).toEqual([
+    [['09:00', '21:00']], [['09:00', '21:00']], [['13:00', '21:00']],
+    [['09:00', '13:00'], ['15:00', '21:00']], [['20:00', '21:00']], [['20:00', '21:00']],
+  ]);
+  for (const row of mihama.slice(0, 6)) {
+    expect(row.periods.every(p => p.conditions.join().includes('やり投優先'))).toBe(true);
+  }
+  expect(mihama.slice(6, 10).every(r => r.status === 'unavailable' && r.source.url === sources.mihamaClosure.url)).toBe(true);
+  for (const row of mihama.slice(10)) {
+    const day = Number(row.date.slice(-2));
+    const start = [14, 21, 28].includes(day) ? '19:00'
+      : [5, 6, 7, 8, 13, 15, 19, 20, 22, 26, 27, 29].includes(day) ? '17:00' : null;
+    expect(times(row), row.date).toEqual(start ? [[start, '21:00']] : []);
+    expect(row.status, row.date).toBe(start ? 'available' : 'unavailable');
+  }
+  const ryuhoku = rows.filter(r => r.trackId === sources.ryuhokuDec.trackId);
+  expect(ryuhoku.map(times)).toEqual([[['09:00', '21:00']]]);
+  expect(ryuhoku[0].date).toBe('2026-12-22');
 });

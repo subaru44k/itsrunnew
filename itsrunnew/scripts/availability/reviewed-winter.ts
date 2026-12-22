@@ -206,9 +206,14 @@ export function reviewedDates() {
   add('mizuhoDec', dec, [24], [north('09:30', '14:30')]);
   const evening = (from = '17:00') =>
     slot(from, '21:00', '陸上・ジョギング・ウォーキング。棒高跳不可。種目別時間と最新予定は窓口へ確認');
-  add('mihamaDec', dec, [19, 20, 21, 26, 27, 28, 29, 30, 31], [closed()]);
-  add('mihamaDec', dec, [22, 23, 24, 25], [evening()]);
-  add('mihamaJan', jan, [1, 2, 3, 4, 9, 10, 11, 12, 16, 17, 18, 23, 24, 25, 31], [closed()]);
+  const priority = (from: string, to = '21:00') =>
+    slot(from, to, 'やり投優先。人工芝立入禁止。長・中距離と走高跳はやり投（ジャベリックスロー含む）優先。砲丸投は専用ピットのみ');
+  add('mihamaDec', dec, [22, 23], [priority('09:00')]);
+  add('mihamaDec', dec, [24], [priority('13:00')]);
+  add('mihamaDec', dec, [25], [priority('09:00', '13:00'), priority('15:00')]);
+  add('mihamaDec', dec, [26, 27], [priority('20:00')]);
+  add('mihamaClosure', dec, [28, 29, 30, 31], [closed('年末年始休業')]);
+  add('mihamaJan', jan, [1, 2, 3, 4, 9, 10, 11, 12, 16, 17, 18, 23, 24, 25, 30, 31], [closed()]);
   add('mihamaJan', jan, [5, 6, 7, 8, 13, 15, 19, 20, 22, 26, 27, 29], [evening()]);
   add('mihamaJan', jan, [14, 21, 28], [evening('19:00')]);
   for (const key of ['heiwadaiDec', 'kanaoka', 'yachiyo'] as const) {

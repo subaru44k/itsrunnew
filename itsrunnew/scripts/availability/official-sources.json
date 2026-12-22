@@ -13,8 +13,8 @@
   },
   "todorokiJan": {
     "trackId": "todoroki-athletic-stadium",
-    "url": "https://kawasaki-todoroki-park.co.jp/site/wp-content/uploads/2539d315a0fd6250ca532fc9e9416af8.pdf",
-    "sha256": "fedfabf8d2f239e6ca2acbda5d61e60e05fee6a0a73affde199b45c99ddca4c5",
+    "url": "https://kawasaki-todoroki-park.co.jp/site/wp-content/uploads/2539d315a0fd6250ca532fc9e9416af8-1.pdf",
+    "sha256": "9375a62c60c2a2e5c089f59f3751cf64e20fd3bc0219656ac2913813ba3ebfe3",
     "landing": "https://kawasaki-todoroki-park.co.jp/guide/track-and-field/"
   },
   "ayase": {
@@ -122,14 +122,14 @@
   },
   "mihamaDec": {
     "trackId": "mihama-sports-park-athletic-stadium",
-    "url": "https://mihama-sportspark.aichi.jp/wp-content/uploads/2026/12/20261216%E7%8F%BE%E5%9C%A8_%E9%99%B8%E4%B8%8A%E7%AB%B6%E6%8A%80%E5%A0%B4%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E4%BA%88%E5%AE%9A%E3%80%9012%E6%9C%88%E5%88%86%E3%80%91.pdf",
-    "sha256": "728a2b6ed00d223b8d63e6281f1615684a24d036d3ab3ae3e8298fc497ab80c5",
-    "landing": "https://mihama-sportspark.aichi.jp/news/%E3%80%908%E6%9C%88%E5%88%86%E3%80%91%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E5%B0%82%E7%94%A8%E6%97%A5%E3%83%BB%E6%99%82%E9%96%93%E5%B8%AF%E3%81%AE%E4%BA%88%E5%AE%9A/"
+    "url": "https://mihama-sportspark.aichi.jp/wp-content/uploads/2026/12/20261221%E7%8F%BE%E5%9C%A8_%E4%BB%8A%E9%80%B1%E3%81%AE%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E6%97%A5%E3%83%BB%E6%99%82%E9%96%93%E5%B8%AF%E3%80%90R8.12.2212.27%E3%80%91.pdf",
+    "sha256": "d8347ccd6c8145977d79303ee59bee038f8665883cfef5d9eba0578dbe165da4",
+    "landing": "https://mihama-sportspark.aichi.jp/news/%e3%80%907-2%ef%bd%9e7-7%e3%80%91%e4%bb%8a%e9%80%b1%e3%81%ae%e5%80%8b%e4%ba%ba%e5%88%a9%e7%94%a8%e5%b0%82%e7%94%a8%e6%97%a5%e3%83%bb%e6%99%82%e9%96%93%e5%b8%af/"
   },
   "mihamaJan": {
     "trackId": "mihama-sports-park-athletic-stadium",
-    "url": "https://mihama-sportspark.aichi.jp/wp-content/uploads/2026/12/20261216%E7%8F%BE%E5%9C%A8_%E9%99%B8%E4%B8%8A%E7%AB%B6%E6%8A%80%E5%A0%B4%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E4%BA%88%E5%AE%9A%E3%80%901%E6%9C%88%E5%88%86%E3%80%912.pdf",
-    "sha256": "8248be71da96b768c1295afdecd42973f0db597c4081c388dc66077d7b9db913",
+    "url": "https://mihama-sportspark.aichi.jp/wp-content/uploads/2026/12/20261221%E7%8F%BE%E5%9C%A8_%E9%99%B8%E4%B8%8A%E7%AB%B6%E6%8A%80%E5%A0%B4%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E4%BA%88%E5%AE%9A%E3%80%901%E6%9C%88%E5%88%86%E3%80%91.pdf",
+    "sha256": "0f2261abbfbce7582573ef7035360076b94c1f24e74ae1414f593076014cfd26",
     "landing": "https://mihama-sportspark.aichi.jp/news/%E3%80%908%E6%9C%88%E5%88%86%E3%80%91%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E5%B0%82%E7%94%A8%E6%97%A5%E3%83%BB%E6%99%82%E9%96%93%E5%B8%AF%E3%81%AE%E4%BA%88%E5%AE%9A/"
   },
   "heiwadaiDec": {
@@ -154,7 +154,7 @@
     "trackId": "okazaki-ryuhoku-stadium",
     "url": "https://www.ryuhoku-sf.jp/news/data/12%E6%9C%8815%E6%97%A5%EF%BD%9E.jpg",
     "sha256": "99bc60d4ce8375160d13e0697b083ee6628bbd5e25f05a7b60d7d6253871d935",
-    "landing": "https://www.ryuhoku-sf.jp/news/detail.php?no=611"
+    "landing": "https://www.ryuhoku-sf.jp/news/detail.php?no=613"
   },
   "suitaJan": {
     "trackId": "suita-general-sports-ground",
@@ -220,5 +220,11 @@
     "url": "https://www.ys-park.jp/wp-content/uploads/2026/12/104c7ef77df092fb1663fa31403c6f0a-scaled.jpg",
     "sha256": "5e72f6e97de62849349c8a203f41b197fa31885ab5803bfd12b6b85d30af48e4",
     "landing": "https://www.ys-park.jp/2026/12/01/18321/"
+  },
+  "mihamaClosure": {
+    "trackId": "mihama-sports-park-athletic-stadium",
+    "url": "https://mihama-sportspark.aichi.jp/top/access/",
+    "sha256": "1381062f80025f312bfb330f1d7401343dc3330d9a47f340c89fef99ef272308",
+    "annualClosure": true
   }
 }

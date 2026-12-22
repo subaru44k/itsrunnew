@@ -102,14 +102,15 @@ export function reviewedDates() {
     slot(
       from,
       to,
-      (limited ? '内側2レーンを除く。' : '') +
-        '天然芝立入不可。受付20:10まで。貸切延長・予備日・降雪による変更は利用前に体育館へ確認',
+      (limited ? '内側2レーンとフィールド内全天候舗装部を除く。' : '') +
+        '天然芝立入不可。受付20:10まで。貸切延長・大会中止・予備日等による変更は利用前に体育館へ確認',
       limited ? 'lane_subset' : 'full_track',
     );
-  add('okudoDec', dec, [19, 20, 26, 27], [okudo('09:00', '17:30', true), okudo('17:30', '21:00')]);
-  add('okudoDec', dec, [21, 25], [okudo('09:00', '21:00')]);
-  add('okudoDec', dec, [22], [okudo('09:00', '18:00'), okudo('18:00', '21:00', true)]);
-  add('okudoDec', dec, [23], [closed('休場日')]);
+  add('okudoDec', dec, [26, 27], [okudo('09:00', '17:30', true), okudo('17:30', '21:00')]);
+  add('okudoDec', dec, [21, 25, 28, 30], [okudo('09:00', '21:00')]);
+  add('okudoDec', dec, [22, 29], [okudo('09:00', '18:00'), okudo('18:00', '21:00', true)]);
+  add('okudoDec', dec, [23, 31], [closed('休場日')]);
+  add('okudoDec', jan, [1, 2, 3], [closed('休場日')]);
   add('okudoDec', dec, [24], [okudo('09:00', '13:30'), okudo('13:30', '15:30', true), okudo('15:30', '21:00')]);
   add('koshigayaDec', dec, [20, 21, 22], [closed('競技場の占用利用日')]);
   add('koshigayaDec', dec, [29, 30, 31], [closed('年末休場')]);
@@ -142,7 +143,7 @@ export function reviewedDates() {
   // The operator explicitly designates unscheduled hours as individual athletics.
   const stadium = (end: string) =>
     slot('08:30', end, '専用延長時は利用不可。日没後は投てき以外の陸上競技のみ。最新状況を公式サイトで確認');
-  add('gionDec', dec, [21, 22, 24, 28, 29], [stadium('19:00')]);
+  add('gionDec', dec, [21, 22, 24, 28, 29, 30], [stadium('19:00')]);
   add('gionDec', dec, [23, 25], [stadium('21:00')]);
   add('gionDec', dec, [27], [closed()]);
   add('gionDec', dec, [31], [slot('08:30', '12:30', 'スタジアム。午後は大会準備')]);
@@ -151,9 +152,9 @@ export function reviewedDates() {
   add('gionJan', jan, [16, 17, 18], [closed()]);
   const field = sources.field.trackId;
   const morning = slot('08:30', '12:30', 'フィールド。午後の投てき枠は対象外');
-  const afternoon = slot('12:30', '19:00', 'フィールド。日没後は短・中・長距離のみ。専用延長時は利用不可');
+  const afternoon = slot('12:30', '19:00', 'フィールド。日没後は短・中・長距離のみ。日没後に閉場する場合あり。専用延長時は利用不可');
   add('gionDec', dec, [21, 22, 28], [morning], field);
-  add('gionDec', dec, [24, 31], [afternoon], field);
+  add('gionDec', dec, [23, 24, 30, 31], [afternoon], field);
   add('gionJan', jan, [4, 5, 12, 19, 25, 26], [morning], field);
   add('gionJan', jan, [7, 8, 14, 15, 21, 22, 28, 29], [afternoon], field);
   add('gionJan', jan, [18], [closed('受変電設備点検')], field);
@@ -178,13 +179,18 @@ export function reviewedDates() {
   add('suitaJan', jan, [22], [suita('09:00', '15:00'), suita('19:00', '21:00')]);
   add('suitaJan', jan, [25], [suita('11:00', '15:00'), suita('20:00', '21:00')]);
   add('suitaJan', jan, [29], [suita('09:00', '11:00')]);
-  add('ryuhokuDec', dec, [19, 20], [closed()]);
-  add(
-    'ryuhokuDec',
-    dec,
-    [21, 22],
-    [slot('09:00', '21:00', '中学生以下は指導者か保護者の付添い必須。投てき不可。跳躍・水濠の条件は受付で確認')],
+  const ryuhoku = (from: string, to: string) => slot(
+    from, to, '中学生以下は指導者か保護者の付添い必須。投てき不可。跳躍・水濠の条件は受付で確認',
   );
+  const ryuhokuReserved = (from: string, to: string) => ({ ...closed('公式予定表で個人利用不可'), from, to });
+  add('ryuhokuDec', dec, [19, 20], [closed()]);
+  add('ryuhokuDec', dec, [21], [ryuhoku('09:00', '21:00')]);
+  add('ryuhokuWinter', dec, [22, 24, 25, 28], [ryuhoku('09:00', '21:00')]);
+  add('ryuhokuWinter', dec, [26, 27], [ryuhokuReserved('09:00', '18:00'), ryuhoku('18:00', '21:00')]);
+  add('ryuhokuWinter', dec, [23, 29, 30, 31], [closed('休場日')]);
+  add('ryuhokuWinter', jan, [1, 2, 3], [closed('休場日')]);
+  add('ryuhokuWinter', jan, [4], [ryuhoku('09:00', '18:00'), ryuhokuReserved('18:00', '21:00')]);
+  add('ryuhokuWinter', jan, [5], [ryuhoku('09:00', '21:00')]);
   for (const id of [sources.hiroshimaDec.trackId, sources.auxiliary.trackId]) {
     add('hiroshimaDec', dec, [30, 31], [closed('休場日')], id);
     add('hiroshimaJan', jan, [1, 2], [closed('休場日')], id);

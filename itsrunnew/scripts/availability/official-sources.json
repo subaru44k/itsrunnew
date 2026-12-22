@@ -87,7 +87,7 @@
   "okudoDec": {
     "trackId": "okudo-sports-center-track",
     "url": "https://spo.katsushika-web.net/uploads/athletics_personal_schedule.pdf",
-    "sha256": "99aac33d4a50c8a63e11d0ab134347f33c2bba080a5d2861256c1c5175c8d8f0",
+    "sha256": "d0799c59a9a607c171e3b0ce15de5c8afe9933d233da0a73984d5a52fefcc135",
     "landing": "https://spo.katsushika-web.net/info/info-6043/"
   },
   "koshigayaDec": {
@@ -104,8 +104,8 @@
   },
   "gionDec": {
     "trackId": "sagamihara-gion-stadium-track",
-    "url": "https://a-stadium.jpn.org/0812-riyouyotei1215.pdf",
-    "sha256": "e5fcbe590bf6e2fe69d6a6aa06489d062eb5eb5ed797788c93edf1994a251fc0",
+    "url": "https://a-stadium.jpn.org/0812-riyouyotei1222.pdf",
+    "sha256": "f9efb35f761330311900aa4e7913ffcf729ef5ea7960702394487f3de6806a0c",
     "landing": "https://a-stadium.jpn.org/"
   },
   "gionJan": {
@@ -161,6 +161,12 @@
     "url": "https://playground.suita-shisetsu.com/wp-content/uploads/2026/10/%E5%80%8B%E4%BA%BA%E4%BD%BF%E7%94%A8%E4%BA%88%E5%AE%9A%E8%A1%A8R9%E5%B9%B41%E6%9C%88%EF%BC%89.pdf",
     "sha256": "41af7e8ff3922afc13bc60ae4297c911701f92d64421b5ed75333233076b1772",
     "landing": "https://playground.suita-shisetsu.com/information/post-255/"
+  },
+  "ryuhokuWinter": {
+    "trackId": "okazaki-ryuhoku-stadium",
+    "url": "https://www.ryuhoku-sf.jp/news/data/12%E6%9C%8822%E6%97%A5%EF%BD%9E%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B.jpg",
+    "sha256": "c12c3a9f56dd5f13fca05bcecfd588fd2c5fc8c6924a311b553dfce2be65ea99",
+    "landing": "https://www.ryuhoku-sf.jp/news/detail.php?no=611"
   },
   "field": {
     "trackId": "sagamihara-gion-field"

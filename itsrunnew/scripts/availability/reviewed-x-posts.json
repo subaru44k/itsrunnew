@@ -54,6 +54,18 @@
       "date": "2026-12-20",
       "fromHour": "09:00",
       "toHour": "17:00"
+    },
+    {
+      "trackId": "kurume-general-sports-center-athletic-stadium",
+      "account": "kurumea7",
+      "guide": "https://shisetsu.mizuno.jp/m-7411/guide",
+      "url": "https://x.com/kurumea7/status/2135155857830953282",
+      "postedAt": "2026-12-21T23:30:00.441Z",
+      "imageHashes": [],
+      "textHash": "db6fe36f6eb7dbfc7507d3a826bb62e3f9798057b389371f0902a5d47754283f",
+      "capturedAt": "2026-12-22T03:21:04.774Z",
+      "date": "2026-12-22",
+      "closed": true
     }
   ],
   "urayasu": [

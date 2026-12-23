@@ -355,7 +355,12 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
       const section = html.split('<h3 class="wp-block-heading">陸上競技場</h3>')[1]?.split('<h3')[0];
       if (!section?.includes('href="https://www.instagram.com/hattori.sports.ws"')) return;
     }
-    const text = html
+    // Only the linked sports-class navigation label changed on December 23.
+    const reviewedHtml = key === 'ono'
+      ? html.replace('<a href="https://www.cityono.jp/index.php?pid=kyoshitsuyotei">スポーツ教室（令和８年度第３期日程）</a>',
+        '<a href="https://www.cityono.jp/index.php?pid=kyoshitsuyotei">スポーツ教室（令和８年度第２期日程）</a>')
+      : html;
+    const text = reviewedHtml
       .replace(/<!--[\s\S]*?-->/g, '')
       .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
       .replace(/<[^>]*>/g, '')

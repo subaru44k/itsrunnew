@@ -403,3 +403,16 @@ it('keeps every other Suita December row intact across the notice publication', 
     });
   }
 });
+
+it('keeps Ono closures through the class navigation update but rejects a changed end date', async () => {
+  const page = gunzipSync(read('../official-20261223/ono.html.gz')).toString();
+  const collect = async (html: string) =>
+    (await winterRecords(dateKeys('2026-12-30', 4), now, async input =>
+      String(input) === sources.ono.url ? new Response(html) : fetchFixture(input)))
+      .filter(row => row.trackId === sources.ono.trackId);
+  const rows = await collect(page);
+  expect(rows.map(row => row.date)).toEqual(['2026-12-31', '2027-01-01']);
+  expect(rows.map(row => row.status)).toEqual(['unavailable', 'unavailable']);
+  expect((await collect(page.replace('12月31日～1月1日', '12月31日～1月2日'))).map(row => row.unknownReason))
+    .toEqual(['source_changed', 'source_changed']);
+});

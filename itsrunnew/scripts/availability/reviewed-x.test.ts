@@ -116,3 +116,17 @@ it('checks the December 23 Kurume main track guide and excludes auxiliary hours'
   const changed = await read(html.replace('9:00～17:00', '9:00～15:00'));
   expect(changed.get(post.date + post.trackId)).toMatchObject({ status: 'unknown', periods: [] });
 });
+
+it('limits the Urayasu shot put exception to the afternoon of December 24', async () => {
+  const post = sources.urayasu[2];
+  const records = await reviewedX(['2026-12-24', '2026-12-25'], new Date(post.capturedAt), guide);
+  const update = records.get('2026-12-24' + post.trackId)!;
+  expect(update).toMatchObject({
+    status: 'available',
+    source: { url: post.url, publishedAt: post.postedAt },
+    periods: [{ from: '13:00', to: '17:00', conditions: ['陸上競技のみ。砲丸投を除く投てき不可。スパイクは全天候型の9mm以下'] }],
+  });
+  expect(records.has('2026-12-25' + post.trackId)).toBe(false);
+  const closure = { ...update, status: 'unavailable' as const };
+  expect(applyX(closure, update)).toBe(closure);
+});

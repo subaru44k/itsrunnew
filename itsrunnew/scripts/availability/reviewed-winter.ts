@@ -402,11 +402,13 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         result = notice ? { hash: digest(result.hash + notice.hash), url: sources.suitaExtra.url } : notice;
       }
       const source = sources[key];
-      const slots = result ? (result.rows?.get(date) ?? periods) : [];
+      let slots = result ? (result.rows?.get(date) ?? periods) : [];
       if (extra && result) {
         const sunday = date === '2026-12-27';
-        slots.splice(0, sunday ? slots.length : 0, slot(sunday ? '13:00' : '15:00', sunday ? '15:00' : '17:00',
-          '1レーンは走行不可。雨天時は用具貸出なし', 'lane_subset'));
+        const addition = slot(sunday ? '13:00' : '15:00', sunday ? '15:00' : '17:00',
+          '1レーンは走行不可。雨天時は用具貸出なし', 'lane_subset');
+        // Monthly rows share their period arrays across dates.
+        slots = sunday ? [addition] : [addition, ...slots];
       }
       const open = slots.filter((period) => period.status === 'available');
       const record = makeRecord({

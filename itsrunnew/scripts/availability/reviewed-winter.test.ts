@@ -13,6 +13,10 @@ function read(name: string) {
 }
 for (const [key, source] of Object.entries(sources)) {
   if (!('url' in source)) continue;
+  if (key === 'suitaExtra') {
+    bodies.set(source.url, gunzipSync(read('../suita-20261222.html.gz')));
+    continue;
+  }
   if (key === 'okudoDec' || key === 'gionDec' || key === 'ryuhokuWinter') {
     bodies.set(source.landing, gunzipSync(read('../official-20261222/' + key + '.html.gz')));
     bodies.set(source.url, read('../official-20261222/' + key + (key === 'ryuhokuWinter' ? '.jpg' : '.pdf')));
@@ -350,4 +354,23 @@ it('keeps the latest Okudo, Gion and Ryuhoku boundaries tied to the reviewed ori
     ['09:00', '18:00', 'available', 'full_track'], ['18:00', '21:00', 'unavailable', 'full_track'],
   ]);
   expect(at(ryuhoku, '2027-01-06')).toBeUndefined();
+});
+
+it('applies the two Suita additions only with both sources and keeps the Monday evening slot', async () => {
+  const days = ['2026-12-27', '2026-12-28'];
+  const readDays = async (request: typeof fetch) =>
+    (await winterRecords(days, new Date('2026-12-23T01:00Z'), request))
+      .filter(r => r.trackId === sources.suitaDec.trackId);
+  const rows = await readDays(fetchFixture);
+  expect(rows.map(r => r.periods.map(p => [p.from, p.to]))).toEqual([
+    [['13:00', '15:00']], [['15:00', '17:00'], ['20:00', '21:00']],
+  ]);
+  for (const row of rows) {
+    expect(row.source.url).toBe(sources.suitaExtra.url);
+    expect(row.periods[0].conditions.join()).toContain('1レーンは走行不可');
+  }
+  const changed = await readDays(async url => String(url) === sources.suitaExtra.url
+    ? new Response(bodies.get(String(url))!.toString().replaceAll('15：00～17：00', '16：00～17：00'))
+    : fetchFixture(url));
+  expect(changed.map(r => r.status)).toEqual(['unknown', 'unknown']);
 });

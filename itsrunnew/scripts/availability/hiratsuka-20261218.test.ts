@@ -53,3 +53,17 @@ it('requires the reviewed notice, summary row, update date and operating rules',
     expect(readHiratsukaTable({ ...packet, sources: [{ ...packet.sources[0], content, hash: digest(content) }] })).toBeNull();
   }
 });
+
+it('accepts the December 23 construction summary only with its matching notice and all three closed cells', async () => {
+  const body = gunzipSync(readFileSync(new URL('./fixtures/hiratsuka-20261223.html.gz', import.meta.url)));
+  const current = await buildAiPacket(config, dates, new Date('2026-12-23T08:00Z'), async () => new Response(new Uint8Array(body)));
+  const result = readHiratsukaTable(current);
+  expect(result?.publishedAt).toBe('2026-12-23');
+  expect(dates.map(date => result?.rows.get(date)?.status)).toEqual(['unknown', ...Array(68).fill('unavailable'), 'unknown']);
+  const source = current.sources[0];
+  for (const token of ['2月19日', '2月中旬まで', '改修工事', '8時から12時', '次回更新']) {
+    const content = source.content.replace(token, '変更');
+    expect(content).not.toEqual(source.content);
+    expect(readHiratsukaTable({ ...current, sources: [{ ...source, content, hash: digest(content) }] })).toBeNull();
+  }
+});

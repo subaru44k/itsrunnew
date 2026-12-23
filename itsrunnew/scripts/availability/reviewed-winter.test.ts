@@ -374,3 +374,18 @@ it('applies the two Suita additions only with both sources and keeps the Monday 
     : fetchFixture(url));
   expect(changed.map(r => r.status)).toEqual(['unknown', 'unknown']);
 });
+
+it('keeps every other Suita December row intact across the notice publication', async () => {
+  const days = dateKeys('2026-12-19', 13);
+  const collect = async (time: string) =>
+    (await winterRecords(days, new Date(time), fetchFixture))
+      .filter(r => r.trackId === sources.suitaDec.trackId && !['2026-12-27', '2026-12-28'].includes(r.date))
+      .map(({date, status, periods}) => ({date, status, periods}));
+  const after = await collect('2026-12-23T01:00Z');
+  expect(after).toEqual(await collect('2026-12-21T01:00Z'));
+  for (const day of [25, 29, 30, 31]) {
+    expect(after.find(r => r.date === '2026-12-' + day)).toMatchObject({
+      status: 'unavailable', periods: [{from: null, to: null, status: 'unavailable'}],
+    });
+  }
+});

@@ -66,6 +66,21 @@
       "capturedAt": "2026-12-22T03:21:04.774Z",
       "date": "2026-12-22",
       "closed": true
+    },
+    {
+      "trackId": "kurume-general-sports-center-athletic-stadium",
+      "account": "kurumea7",
+      "guide": "https://shisetsu.mizuno.jp/m-7411/news/page/32227",
+      "url": "https://x.com/kurumea7/status/2135518248523202984",
+      "postedAt": "2026-12-22T23:30:01.115Z",
+      "imageHashes": [
+        "275088a17a884b6355c1e77bed6101cf523ad1696f1d7887627826fac64d06b0"
+      ],
+      "textHash": "30271f8e71e5f046931481345346c52a69fdf0a45f8fa48c5609e8666116380c",
+      "capturedAt": "2026-12-23T01:27:29.575Z",
+      "date": "2026-12-23",
+      "fromHour": "09:00",
+      "toHour": "17:00"
     }
   ],
   "urayasu": [

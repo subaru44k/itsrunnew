@@ -14,6 +14,7 @@ describe.each([
   { article: '23658', date: '2026-12-03', nextDate: '2026-12-04' },
   { article: '23694', date: '2026-12-04', nextDate: '2026-12-05' },
   { article: '23729', date: '2026-12-05', nextDate: '2026-12-06' },
+  { article: '23962', date: '2026-12-23', nextDate: '2026-12-24' },
 ])('reviewed Setagaya notice for $date', ({ article, date, nextDate }) => {
   const noticeUrl = `https://www.se-sports.or.jp/news/${article}/`;
   const now = new Date(`${date}T01:30:00Z`);

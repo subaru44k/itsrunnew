@@ -64,7 +64,13 @@ async function verifyGuide(key: Facility, source: (typeof reviewedPosts)[number]
     url.startsWith('https://x.com/' + account + '/status/') &&
     (key !== 'kurume' || ('closed' in source && source.closed
       ? Boolean(kurumeTrack?.includes('毎週火曜日') && kurumeTrack.includes('当日に空きがある場合'))
-      : html.includes('当日の個人利用が可能かは毎日8:30'))) &&
+      : html.includes('当日の個人利用が可能かは毎日8:30') ||
+        Boolean('date' in source && ['11', '12', '01', '02', '03'].includes(source.date.slice(5, 7)) &&
+          kurumeTrack?.includes('【陸上競技場】') &&
+          kurumeTrack.split('【補助競技場】')[0].includes('11月～3月　9:00～17:00') &&
+          kurumeTrack.includes('当日に空きがある場合にご利用いただけます。') &&
+          kurumeTrack.includes('href="https://twitter.com/kurumea7"') &&
+          kurumeTrack.includes('個人利用は予約不可')))) &&
     (key !== 'toneri' || html.includes('翌週分の「個人利用日・一般開放日」'))
   );
 }

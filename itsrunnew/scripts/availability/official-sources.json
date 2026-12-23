@@ -66,6 +66,11 @@
     "sha256": "4c479c871e7c357df1c629c94128c08042f5d0fd4b0eddd965c17d9f13c6e9dc",
     "landing": "https://shisetsu.mizuno.jp/m-7103/news/page/25592"
   },
+  "suitaExtra": {
+    "trackId": "suita-general-sports-ground",
+    "url": "https://playground.suita-shisetsu.com/information/post-304/",
+    "sha256": "ec9052f64d606cccd9bb40106c83e896574b4a7436be8a0259e30b85d34bc280"
+  },
   "suitaDec": {
     "trackId": "suita-general-sports-ground",
     "url": "https://playground.suita-shisetsu.com/wp-content/uploads/2026/09/%E5%80%8B%E4%BA%BA%E4%BD%BF%E7%94%A8%E4%BA%88%E5%AE%9A%E8%A1%A8R8%E5%B9%B412%E6%9C%88%EF%BC%89.pdf",

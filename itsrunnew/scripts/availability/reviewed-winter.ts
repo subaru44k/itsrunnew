@@ -368,7 +368,8 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
   const reviewedMain = key === 'kawagoe'
     ? main.replace(/(<img )fetchpriority="high" (?=decoding="async")/g, '$1')
     : main;
-  const hash = digest(reviewedMain);
+  // The WordPress pager gains a next link when another notice is posted.
+  const hash = digest(key === 'suitaExtra' ? reviewedMain.split('<ul id="pager"')[0].trimEnd() : reviewedMain);
   if (key === 'ayase') {
     const rows = ayaseRows(main);
     return rows ? { hash, rows, url } : undefined;
@@ -392,9 +393,21 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
     for (const { key, trackId, periods } of entries) {
       if (key === 'hattori' && now.getTime() < Date.parse('2026-12-17T04:15:55Z')) continue;
       if (!checks.has(key)) checks.set(key, await verify(key, fetchImpl, now).catch(() => null));
-      const result = checks.get(key);
+      let result = checks.get(key);
+      const extra = key === 'suitaDec' && ['2026-12-27', '2026-12-28'].includes(date) &&
+        now.getTime() >= Date.parse('2026-12-22T08:48:41Z');
+      if (extra && result) {
+        if (!checks.has('suitaExtra')) checks.set('suitaExtra', await verify('suitaExtra', fetchImpl, now).catch(() => null));
+        const notice = checks.get('suitaExtra');
+        result = notice ? { hash: digest(result.hash + notice.hash), url: sources.suitaExtra.url } : notice;
+      }
       const source = sources[key];
       const slots = result ? (result.rows?.get(date) ?? periods) : [];
+      if (extra && result) {
+        const sunday = date === '2026-12-27';
+        slots.splice(0, sunday ? slots.length : 0, slot(sunday ? '13:00' : '15:00', sunday ? '15:00' : '17:00',
+          '1レーンは走行不可。雨天時は用具貸出なし', 'lane_subset'));
+      }
       const open = slots.filter((period) => period.status === 'available');
       const record = makeRecord({
         trackId,
@@ -402,9 +415,9 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         now,
         periods: slots,
         url: result?.url ?? source.url,
-        landingPageUrl: 'landing' in source ? source.landing : null,
-        publicationFormat: source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
+        landingPageUrl: extra && result ? sources.suitaDec.url : 'landing' in source ? source.landing : null,
+        publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
+        publishedAt: extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,
         fetchedAt: result === null ? null : now.toISOString(),

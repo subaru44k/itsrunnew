@@ -101,3 +101,18 @@ it('publishes the official Kurume main track closure only on the confirmed date'
     new Response('<a href="https://x.com/kurumea7">公式X</a>'));
   expect(changed.get(post.date + post.trackId)).toMatchObject({ status: 'unknown', periods: [] });
 });
+
+it('checks the December 23 Kurume main track guide and excludes auxiliary hours', async () => {
+  const post = sources.kurume[3];
+  const html = readFileSync(new URL('./fixtures/x-kurume-20261223.html', import.meta.url), 'utf8');
+  const read = (body: string) => reviewedX([post.date, '2026-12-24'], new Date(post.capturedAt), async () => new Response(body));
+  const rows = await read(html);
+  expect(rows.get(post.date + post.trackId)).toMatchObject({
+    status: 'partially_available',
+    source: { url: post.url, publishedAt: post.postedAt },
+    periods: [{ from: '09:00', to: '17:00', scope: 'full_track' }],
+  });
+  expect(rows.has('2026-12-24' + post.trackId)).toBe(false);
+  const changed = await read(html.replace('9:00～17:00', '9:00～15:00'));
+  expect(changed.get(post.date + post.trackId)).toMatchObject({ status: 'unknown', periods: [] });
+});

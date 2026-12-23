@@ -17,12 +17,18 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, gunzipSync(read('../suita-20261222.html.gz')));
     continue;
   }
-  if (key === 'okudoDec' || key === 'gionDec' || key === 'ryuhokuWinter') {
+  if (key === 'gionDec' || key === 'gionJan' || key === 'todorokiJan' || key === 'heiwadaiDec') {
+    const page = key === 'gionJan' ? 'gionDec' : key;
+    bodies.set(source.landing, gunzipSync(read('../official-20261223/' + page + '.html.gz')));
+    bodies.set(source.url, read('../official-20261223/' + key + '.pdf'));
+    continue;
+  }
+  if (key === 'okudoDec' || key === 'ryuhokuWinter') {
     bodies.set(source.landing, gunzipSync(read('../official-20261222/' + key + '.html.gz')));
     bodies.set(source.url, read('../official-20261222/' + key + (key === 'ryuhokuWinter' ? '.jpg' : '.pdf')));
     continue;
   }
-  if (['todorokiJan', 'mihamaJan', 'mihamaDec', 'ryuhokuDec', 'mihamaClosure'].includes(key)) {
+  if (['mihamaJan', 'mihamaDec', 'ryuhokuDec', 'mihamaClosure'].includes(key)) {
     const page = gunzipSync(read('../official-20261222/' + key + '.html.gz'));
     if ('landing' in source) bodies.set(source.landing, page);
     bodies.set(source.url, key === 'mihamaClosure' ? page
@@ -343,6 +349,14 @@ it('keeps the latest Okudo, Gion and Ryuhoku boundaries tied to the reviewed ori
   expect(periods(field, '2026-12-23')).toEqual([['12:30', '19:00', 'available', 'full_track']]);
   expect(at(field, '2026-12-29')).toBeUndefined();
   expect(at(field, '2026-12-31')?.periods[0].conditions.join()).toContain('日没後に閉場する場合あり');
+
+  expect(periods(field, '2027-01-06')).toEqual([['12:30', '19:00', 'available', 'full_track']]);
+  expect(at(field, '2027-01-06')?.source.url).toBe(sources.gionJan.url);
+  expect(at(stadium, '2027-01-06')?.periods[0].to).toBe('21:00');
+  for (const date of dateKeys('2026-12-29', 6)) {
+    expect(at(sources.heiwadaiDec.trackId, date)?.status).toBe('unavailable');
+  }
+  expect(at(sources.heiwadaiDec.trackId, '2026-12-26')).toBeUndefined();
 
   const ryuhoku = sources.ryuhokuWinter.trackId;
   expect(at(ryuhoku, '2026-12-22')?.source.url).toBe(sources.ryuhokuWinter.url);

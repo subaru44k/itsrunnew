@@ -156,7 +156,7 @@ export function reviewedDates() {
   add('gionDec', dec, [21, 22, 28], [morning], field);
   add('gionDec', dec, [23, 24, 30, 31], [afternoon], field);
   add('gionJan', jan, [4, 5, 12, 19, 25, 26], [morning], field);
-  add('gionJan', jan, [7, 8, 14, 15, 21, 22, 28, 29], [afternoon], field);
+  add('gionJan', jan, [6, 7, 8, 14, 15, 21, 22, 28, 29], [afternoon], field);
   add('gionJan', jan, [18], [closed('受変電設備点検')], field);
 
   const running =
@@ -419,7 +419,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         url: result?.url ?? source.url,
         landingPageUrl: extra && result ? sources.suitaDec.url : 'landing' in source ? source.landing : null,
         publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
+        publishedAt: (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,
         fetchedAt: result === null ? null : now.toISOString(),

@@ -13,8 +13,8 @@
   },
   "todorokiJan": {
     "trackId": "todoroki-athletic-stadium",
-    "url": "https://kawasaki-todoroki-park.co.jp/site/wp-content/uploads/2539d315a0fd6250ca532fc9e9416af8-1.pdf",
-    "sha256": "9375a62c60c2a2e5c089f59f3751cf64e20fd3bc0219656ac2913813ba3ebfe3",
+    "url": "https://kawasaki-todoroki-park.co.jp/site/wp-content/uploads/2539d315a0fd6250ca532fc9e9416af8-2.pdf",
+    "sha256": "dde84ca4d9d4acda519968cc921469a176728daa9da2b6a7f90216cf3f51ea7b",
     "landing": "https://kawasaki-todoroki-park.co.jp/guide/track-and-field/"
   },
   "ayase": {
@@ -109,14 +109,14 @@
   },
   "gionDec": {
     "trackId": "sagamihara-gion-stadium-track",
-    "url": "https://a-stadium.jpn.org/0812-riyouyotei1222.pdf",
-    "sha256": "f9efb35f761330311900aa4e7913ffcf729ef5ea7960702394487f3de6806a0c",
+    "url": "https://a-stadium.jpn.org/0812-riyouyotei1223.pdf",
+    "sha256": "7b39d42e8a829f2d7bbccfe054d61b78c592639f1118eec602b30ae6d3f4dfeb",
     "landing": "https://a-stadium.jpn.org/"
   },
   "gionJan": {
     "trackId": "sagamihara-gion-stadium-track",
-    "url": "https://a-stadium.jpn.org/0901-riyouyotei1215.pdf",
-    "sha256": "f1fd5cbba68b3d21ae579b2acb9762bb4a928a60c6c482d4f885549041bd3c92",
+    "url": "https://a-stadium.jpn.org/0901-riyouyotei1223.pdf",
+    "sha256": "91bb211e01464bbe5c5830f6a3a88a64778d14d7b998b671574ad51c18b8bbc3",
     "landing": "https://a-stadium.jpn.org/"
   },
   "mizuhoDec": {
@@ -139,8 +139,8 @@
   },
   "heiwadaiDec": {
     "trackId": "heiwadai-athletic-stadium",
-    "url": "https://www.midorimachi.jp/images/park/26121116433717.pdf",
-    "sha256": "fd7f26b88cc890660d7c31b06763566f912251e3e5cd94e820811f1713b9cf3b",
+    "url": "https://www.midorimachi.jp/images/park/261223142134396.pdf",
+    "sha256": "fabf83a2a20119894f3437f2b616428296f97e2ae1095101a1a1a55d7b547f45",
     "landing": "https://www.midorimachi.jp/maiduru/guides/"
   },
   "kumagayaDec": {

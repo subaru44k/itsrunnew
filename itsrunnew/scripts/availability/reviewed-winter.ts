@@ -156,7 +156,7 @@ export function reviewedDates() {
   add('gionDec', dec, [21, 22, 28], [morning], field);
   add('gionDec', dec, [23, 24, 30, 31], [afternoon], field);
   add('gionJan', jan, [4, 5, 12, 19, 25, 26], [morning], field);
-  add('gionJan', jan, [7, 8, 14, 15, 21, 22, 28, 29], [afternoon], field);
+  add('gionJan', jan, [6, 7, 8, 14, 15, 21, 22, 28, 29], [afternoon], field);
   add('gionJan', jan, [18], [closed('受変電設備点検')], field);
 
   const running =
@@ -355,7 +355,12 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
       const section = html.split('<h3 class="wp-block-heading">陸上競技場</h3>')[1]?.split('<h3')[0];
       if (!section?.includes('href="https://www.instagram.com/hattori.sports.ws"')) return;
     }
-    const text = html
+    // Only the linked sports-class navigation label changed on December 23.
+    const reviewedHtml = key === 'ono'
+      ? html.replace('<a href="https://www.cityono.jp/index.php?pid=kyoshitsuyotei">スポーツ教室（令和８年度第３期日程）</a>',
+        '<a href="https://www.cityono.jp/index.php?pid=kyoshitsuyotei">スポーツ教室（令和８年度第２期日程）</a>')
+      : html;
+    const text = reviewedHtml
       .replace(/<!--[\s\S]*?-->/g, '')
       .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
       .replace(/<[^>]*>/g, '')
@@ -419,7 +424,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         url: result?.url ?? source.url,
         landingPageUrl: extra && result ? sources.suitaDec.url : 'landing' in source ? source.landing : null,
         publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
+        publishedAt: (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,
         fetchedAt: result === null ? null : now.toISOString(),

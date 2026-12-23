@@ -18,7 +18,11 @@ export function readHiratsukaTable(packet: AiPacket) {
   const publishedAt = `${updated[1]}-${updated[2].padStart(2, '0')}-${updated[3].padStart(2, '0')}`;
   // Reviewed November 12 notice precedes the table. Accept only this exact
   // notice; unknown notices still fail the anchored header below.
-  const renovationNotice = '★お知らせ★\n令和8年12月14日(月曜日)~令和9年2月19日(金曜日)の期間は競技場改修工事のため利用できません。\n※工事期間は予定のため日程が変更になることがあります。\n';
+  const previousNotice = '★お知らせ★\n令和8年12月14日(月曜日)~令和9年2月19日(金曜日)の期間は競技場改修工事のため利用できません。\n※工事期間は予定のため日程が変更になることがあります。\n';
+  const revised = tables[0][1].startsWith('【お知らせ】\n');
+  const renovationNotice = revised
+    ? previousNotice.replace('★お知らせ★', '【お知らせ】').replace('※工事期間', '工事期間')
+    : previousNotice;
   const hasRenovationNotice = tables[0][1].startsWith(renovationNotice);
   const table = hasRenovationNotice ? tables[0][1].slice(renovationNotice.length) : tables[0][1];
   // A changed legend or usage rule requires a new parser review, not an AI fallback.
@@ -34,8 +38,12 @@ export function readHiratsukaTable(packet: AiPacket) {
     '午後', '13時~19時', '(金曜日は20時まで)', '2月中旬', 'まで',
     '改修工事', '改修工事', '改修工事', nextUpdateNotice,
   ].join('\n');
-  const closureOnly = hasRenovationNotice && table === renovationSummary
+  const expectedSummary = revised
+    ? renovationSummary.replaceAll('~', 'から').replace('中旬\nまで', '中旬まで').replace('※次回', '次回')
+    : renovationSummary;
+  const closureOnly = hasRenovationNotice && table === expectedSummary
     && publishedAt >= renovationStart && publishedAt <= renovationEnd;
+  if (revised && (!closureOnly || publishedAt < '2026-12-23')) return null;
   const parsed = closureOnly
     ? new Map<string, AiRow>()
     : readRollingTable(table, publication, hasRenovationNotice, source.name);

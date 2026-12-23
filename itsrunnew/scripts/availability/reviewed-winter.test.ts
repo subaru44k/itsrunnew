@@ -17,12 +17,18 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, gunzipSync(read('../suita-20261222.html.gz')));
     continue;
   }
-  if (key === 'okudoDec' || key === 'gionDec' || key === 'ryuhokuWinter') {
+  if (key === 'gionDec' || key === 'gionJan' || key === 'todorokiJan' || key === 'heiwadaiDec') {
+    const page = key === 'gionJan' ? 'gionDec' : key;
+    bodies.set(source.landing, gunzipSync(read('../official-20261223/' + page + '.html.gz')));
+    bodies.set(source.url, read('../official-20261223/' + key + '.pdf'));
+    continue;
+  }
+  if (key === 'okudoDec' || key === 'ryuhokuWinter') {
     bodies.set(source.landing, gunzipSync(read('../official-20261222/' + key + '.html.gz')));
     bodies.set(source.url, read('../official-20261222/' + key + (key === 'ryuhokuWinter' ? '.jpg' : '.pdf')));
     continue;
   }
-  if (['todorokiJan', 'mihamaJan', 'mihamaDec', 'ryuhokuDec', 'mihamaClosure'].includes(key)) {
+  if (['mihamaJan', 'mihamaDec', 'ryuhokuDec', 'mihamaClosure'].includes(key)) {
     const page = gunzipSync(read('../official-20261222/' + key + '.html.gz'));
     if ('landing' in source) bodies.set(source.landing, page);
     bodies.set(source.url, key === 'mihamaClosure' ? page
@@ -344,6 +350,14 @@ it('keeps the latest Okudo, Gion and Ryuhoku boundaries tied to the reviewed ori
   expect(at(field, '2026-12-29')).toBeUndefined();
   expect(at(field, '2026-12-31')?.periods[0].conditions.join()).toContain('日没後に閉場する場合あり');
 
+  expect(periods(field, '2027-01-06')).toEqual([['12:30', '19:00', 'available', 'full_track']]);
+  expect(at(field, '2027-01-06')?.source.url).toBe(sources.gionJan.url);
+  expect(at(stadium, '2027-01-06')?.periods[0].to).toBe('21:00');
+  for (const date of dateKeys('2026-12-29', 6)) {
+    expect(at(sources.heiwadaiDec.trackId, date)?.status).toBe('unavailable');
+  }
+  expect(at(sources.heiwadaiDec.trackId, '2026-12-26')).toBeUndefined();
+
   const ryuhoku = sources.ryuhokuWinter.trackId;
   expect(at(ryuhoku, '2026-12-22')?.source.url).toBe(sources.ryuhokuWinter.url);
   expect(periods(ryuhoku, '2026-12-26')).toEqual([
@@ -388,4 +402,17 @@ it('keeps every other Suita December row intact across the notice publication', 
       status: 'unavailable', periods: [{from: null, to: null, status: 'unavailable'}],
     });
   }
+});
+
+it('keeps Ono closures through the class navigation update but rejects a changed end date', async () => {
+  const page = gunzipSync(read('../official-20261223/ono.html.gz')).toString();
+  const collect = async (html: string) =>
+    (await winterRecords(dateKeys('2026-12-30', 4), now, async input =>
+      String(input) === sources.ono.url ? new Response(html) : fetchFixture(input)))
+      .filter(row => row.trackId === sources.ono.trackId);
+  const rows = await collect(page);
+  expect(rows.map(row => row.date)).toEqual(['2026-12-31', '2027-01-01']);
+  expect(rows.map(row => row.status)).toEqual(['unavailable', 'unavailable']);
+  expect((await collect(page.replace('12月31日～1月1日', '12月31日～1月2日'))).map(row => row.unknownReason))
+    .toEqual(['source_changed', 'source_changed']);
 });

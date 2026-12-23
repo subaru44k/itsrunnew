@@ -51,6 +51,13 @@ const reviewedNotices = [
     condition: '当日の公式案内では、陸上競技場の個人利用はできません。',
     location: '12月5日 個人利用可能時間帯',
   },
+  {
+    date: '2026-12-23',
+    url: 'https://www.se-sports.or.jp/news/23962/',
+    hash: 'a730a0282a7f110e1a770c0ebe7380292ab9e774c693a0bf5ff6ddd44b835a77',
+    condition: '当日の公式案内では、陸上競技場の個人利用はできません。',
+    location: '12月23日 個人利用可能時間帯',
+  },
 ];
 
 export function reviewedSetagayaReading(packet: AiPacket) {

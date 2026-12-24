@@ -107,6 +107,12 @@
     "sha256": "e2af8cb393e3ba08452f387150467f16118d773f899b1759ad7b40e7f72926d1",
     "landing": "https://www.urayasu-zaidan.or.jp/rikujyo/1002148/index.html"
   },
+  "urayasuJan": {
+    "trackId": "urayasu-athletic-stadium",
+    "url": "https://www.urayasu-zaidan.or.jp/_res/projects/default_project/_page_/001/002/148/2027.1rikuj.pdf",
+    "sha256": "b8895677a9cbe03dc2d424e934227bbd33f311f26c4d26aa4f081f723c50614c",
+    "landing": "https://www.urayasu-zaidan.or.jp/rikujyo/1002148/index.html"
+  },
   "gionDec": {
     "trackId": "sagamihara-gion-stadium-track",
     "url": "https://a-stadium.jpn.org/0812-riyouyotei1223.pdf",

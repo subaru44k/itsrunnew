@@ -13,6 +13,11 @@ function read(name: string) {
 }
 for (const [key, source] of Object.entries(sources)) {
   if (!('url' in source)) continue;
+  if (key === 'urayasuJan') {
+    bodies.set(source.landing, gunzipSync(read('../official-20261224/urayasu.html.gz')));
+    bodies.set(source.url, read('../official-20261224/urayasuJan.pdf'));
+    continue;
+  }
   if (key === 'hiroshimaJan' || key === 'kashiwa') {
     bodies.set(sources.hiroshimaJan.landing, gunzipSync(read('../official-20261224/hiroshima.html.gz')));
     bodies.set(source.url, read('../official-20261224/' + key + '.pdf'));
@@ -435,4 +440,21 @@ it('keeps the December 24 main and auxiliary grids distinct and excludes conditi
   expect(at('hiroshimaJan', 14)?.periods[0].to).toBe('18:00');
   expect(at('kashiwa', 19)).toBeUndefined();
   for (const day of [6, 18, 20]) expect(at('kashiwa', day)?.periods).toMatchObject([{ from: '09:00', to: '17:00' }]);
+});
+
+it('keeps Urayasu blank cells undecided and limits wheelchair priority to daytime', async () => {
+  const january = dateKeys('2027-01-01', 31);
+  const rows = (await winterRecords(january, now, fetchFixture)).filter(r => r.trackId === sources.urayasuJan.trackId);
+  const at = (day: number) => rows.find(r => r.date === january[day - 1]);
+  expect(rows).toHaveLength(18);
+  expect(rows.every(r => r.source.url === sources.urayasuJan.url)).toBe(true);
+  expect(rows.filter(r => r.status === 'unavailable').map(r => r.date)).toEqual([1, 2, 3, 24, 31].map(d => january[d - 1]));
+  expect(at(8)?.periods.map(p => [p.from, p.to])).toEqual([['09:00', '13:00'], ['17:00', '21:00']]);
+  expect(at(10)).toBeUndefined();
+  expect(at(13)?.periods[0].conditions.join()).toContain('車いす優先');
+  expect(at(13)?.periods[1].conditions.join()).not.toContain('車いす優先');
+  const changed = await winterRecords([january[7]], now, async url =>
+    String(url) === sources.urayasuJan.url ? new Response('changed') : fetchFixture(url));
+  expect(changed.find(r => r.trackId === sources.urayasuJan.trackId))
+    .toMatchObject({ status: 'unknown', unknownReason: 'source_changed', periods: [] });
 });

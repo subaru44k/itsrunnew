@@ -30,8 +30,12 @@ function periods(key: Facility, date: string): AvailabilityPeriod[] | undefined 
   if (key === 'urayasu' && date === '2026-12-19') return [closed('公式Xで終日個人使用なし')];
   if (key === 'urayasu' && date === '2026-12-22')
     return [open('09:00', '17:00', '陸上競技のみ。投てき不可。スパイクは全天候型の9mm以下')];
-  if (key === 'urayasu' && date === '2026-12-24')
-    return [open('13:00', '17:00', '陸上競技のみ。砲丸投を除く投てき不可。スパイクは全天候型の9mm以下')];
+  if (key === 'urayasu' && (date === '2026-12-24' || date === '2026-12-25')) {
+    const rule = '陸上競技のみ。砲丸投を除く投てき不可。スパイクは全天候型の9mm以下';
+    const slots = [open('13:00', '17:00', rule)];
+    if (date === '2026-12-25') slots.push(open('19:00', '21:00', rule));
+    return slots;
+  }
   if (key === 'akirudai') {
     if (
       ['2026-12-19', '2026-12-23', '2027-01-06', '2027-01-13', '2027-01-16', '2027-01-20', '2027-01-27'].includes(date)

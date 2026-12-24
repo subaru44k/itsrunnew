@@ -189,6 +189,20 @@ describe('PDF availability parsers', () => {
     expect(parseAgeoPdf(ageo, '2026-08-24')).toMatchObject({ status: 'unknown', unknownReason: 'insufficient_information' });
   });
 
+  it('does not infer Fujimori morning openings from shaded rows or New Year event cells', async () => {
+    const pdf = await extractPdf(new Uint8Array(await readFile(new URL('./fixtures/official-20261224/fujimori.pdf', import.meta.url))));
+    for (const date of ['2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01']) {
+      expect(parseFujimoriPdf(pdf, date).periods.map(p => p.status)).toEqual(Array(5).fill('unknown'));
+    }
+    for (const date of ['2027-01-02', '2027-01-03']) {
+      const record = parseFujimoriPdf(pdf, date);
+      expect(record.publishedAt).toBe('2026-12-23');
+      expect(record.periods.map(p => p.status)).toEqual(['unavailable', 'unknown', 'unknown', 'unavailable', 'unavailable']);
+    }
+    expect(parseFujimoriPdf(pdf, '2027-01-04').status).toBe('available');
+    expect(parseFujimoriPdf(pdf, '2026-12-26').periods[0].to).toBe('08:00');
+  });
+
   it('combines the explicit Fujimori matrix with its daily regional-opening rule', () => {
     const result = parseFujimoriPdf(fujimori, '2026-08-24');
     expect(result.status).toBe('available');

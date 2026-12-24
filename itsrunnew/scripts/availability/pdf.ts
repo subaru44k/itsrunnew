@@ -406,13 +406,17 @@ export function parseFujimoriPdf(pdf: ExtractedPdf, date: string): PdfParseResul
   const early = cellText(row, groupStart + 55, groupStart + 112);
   const merged = row.some(item => item.x >= groupStart + 105 && item.x < groupStart + 255 && compact(item.text).includes('地域開放'));
   const periods: AvailabilityPeriod[] = [];
-  if (early.includes('休止')) periods.push(period('06:00', '09:00', 'unavailable', ['regional_opening_suspended']));
+  // An entirely unmarked row can be a shaded holiday, not a routine blank morning.
+  const daytime = cellText(row, groupStart + 110, groupStart + 270);
+  if (!early && !daytime) periods.push(period('06:00', '09:00', 'unknown', ['unrecognized_or_blank_cell']));
+  else if (early.includes('休止') || early === '×') periods.push(period('06:00', '09:00', 'unavailable', ['regional_opening_suspended']));
   else {
     const until = /(\d{1,2}):00まで/.exec(early);
     if (until) {
       periods.push(period('06:00', `${until[1].padStart(2, '0')}:00`, 'available', ['shortened_regional_opening']));
       periods.push(period(`${until[1].padStart(2, '0')}:00`, '09:00', 'unavailable', ['regional_opening_shortened']));
-    } else periods.push(period('06:00', '09:00', 'available', ['daily_regional_opening_rule']));
+    } else if (early) periods.push(period('06:00', '09:00', 'unknown', ['unrecognized_or_blank_cell']));
+    else periods.push(period('06:00', '09:00', 'available', ['daily_regional_opening_rule']));
   }
   const slots = [
     { from: '09:00', to: '12:00', min: 110, max: 150 },
@@ -423,11 +427,13 @@ export function parseFujimoriPdf(pdf: ExtractedPdf, date: string): PdfParseResul
   for (const slot of slots) {
     const value = merged ? '地域開放' : cellText(row, groupStart + slot.min, groupStart + slot.max);
     if (/[○〇]/.test(value) || value.includes('地域開放')) periods.push(period(slot.from, slot.to, 'available', [value.includes('地域開放') ? 'regional_opening' : 'explicit_general_opening']));
+    else if (value === '×') periods.push(period(slot.from, slot.to, 'unavailable', ['explicit_official_unavailable']));
     else if (value.includes('貸切')) periods.push(period(slot.from, slot.to, 'unavailable', ['exclusive_use']));
     else periods.push(period(slot.from, slot.to, 'unknown', ['unrecognized_or_blank_cell']));
   }
   const update = /(\d{1,2})月(\d{1,2})日更新/.exec(compact(pdf.text));
-  return { status: aggregate(periods), periods, unknownReason: aggregate(periods) === 'unknown' ? 'insufficient_information' : undefined, publishedAt: update ? `${year}-${update[1].padStart(2, '0')}-${update[2].padStart(2, '0')}` : null, warnings: ['当日変更の可能性あり', '早朝地域開放規則とPDF変更欄を結合'], confidence: 'high' };
+  const updateYear = update && month === 1 && update[1] === '12' ? year - 1 : year;
+  return { status: aggregate(periods), periods, unknownReason: aggregate(periods) === 'unknown' ? 'insufficient_information' : undefined, publishedAt: update ? `${updateYear}-${update[1].padStart(2, '0')}-${update[2].padStart(2, '0')}` : null, warnings: ['当日変更の可能性あり', '早朝地域開放規則とPDF変更欄を結合'], confidence: 'high' };
 }
 
 export function parseKamiyugiPdf(pdf: ExtractedPdf, date: string): PdfParseResult {

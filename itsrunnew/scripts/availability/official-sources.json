@@ -30,7 +30,7 @@
   "kashiwa": {
     "trackId": "kashiwanoha-park-athletic-stadium",
     "url": "https://www.cue-net.or.jp/file.jsp?id=1696",
-    "sha256": "1ece7cc0914c25f39fb532198f1e32ded087affc16fb9fe9ee150d51a2e5205b"
+    "sha256": "4a8a63041b6d1f7a57bc07025fe9893f0349a326e724e11691ec318f4dceab73"
   },
   "kanaoka": {
     "trackId": "osaka-kanaoka-park-athletics-stadium",
@@ -62,8 +62,8 @@
   },
   "hiroshimaJan": {
     "trackId": "balcom-bmw-hiroshima-main-stadium",
-    "url": "https://shisetsu.mizuno.jp/storage/rel_doc/m-7103/502_09461215_3.pdf",
-    "sha256": "4c479c871e7c357df1c629c94128c08042f5d0fd4b0eddd965c17d9f13c6e9dc",
+    "url": "https://shisetsu.mizuno.jp/storage/rel_doc/m-7103/502_07411255_3.pdf",
+    "sha256": "d202e33768a2c6bd5693bb8d71a067505447f3a4ddcab400f44763797db1afa8",
     "landing": "https://shisetsu.mizuno.jp/m-7103/news/page/25592"
   },
   "suitaExtra": {

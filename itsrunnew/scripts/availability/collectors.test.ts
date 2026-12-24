@@ -38,13 +38,8 @@ describe('availability collectors', () => {
     expect(result.periods[0].conditions).toContain('facility_renovation');
   });
 
-  it('parses a course-specific calendar as partial availability', () => {
-    const result = parseTokyoGymnasium(fixture('tokyo-calendar.html'), { date: '2026-08-24', now });
-    expect(result.status).toBe('partially_available');
-    expect(result.periods).toEqual(expect.arrayContaining([
-      expect.objectContaining({ from: '09:00', status: 'available', scope: 'lane_subset' }),
-      expect.objectContaining({ from: '10:00', status: 'unavailable' }),
-    ]));
+  it('rejects the pool calendar as athletics evidence', () => {
+    expect(() => parseTokyoGymnasium(fixture('tokyo-calendar.html'), { date: '2026-08-24', now })).toThrow(/athletics hours or closure table/);
   });
 
   it('reuses the TEF calendar adapter with facility-specific rows and time ranges', () => {

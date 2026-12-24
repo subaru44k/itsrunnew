@@ -570,7 +570,7 @@
     "urls": {
       "official": "https://www.tef.or.jp/tmg/stadium/",
       "individualUse": "https://www.tef.or.jp/tmg/stadium/",
-      "schedule": "https://www.tef.or.jp/news/"
+      "schedule": "https://www.tef.or.jp/tmg/closure.html"
     },
     "externalIds": {
       "jaaf": null,
@@ -578,7 +578,7 @@
         "relation/2067459"
       ]
     },
-    "sources": [{"url": "https://www.tef.or.jp/tmg/stadium/", "type": "official", "verifiedAt": "2026-12-20"}]
+    "sources": [{"url": "https://www.tef.or.jp/tmg/stadium/", "type": "official", "verifiedAt": "2026-12-24"}]
   },
   {
     "id": "koto-yumenoshima-athletic-stadium",

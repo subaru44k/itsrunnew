@@ -254,8 +254,107 @@ export function parseTefCalendar(html: string, context: Omit<CollectorContext, '
   });
 }
 
-export function parseTokyoGymnasium(html: string, context: Omit<CollectorContext, 'fetchImpl' | 'now'> & { now: Date; fetchedAt?: string; sourceHash?: string }) {
-  return parseTefCalendar(html, context, { trackId: 'tokyo-metropolitan-gymnasium-track', url: sourceUrls.tokyoGymnasium, collector: 'tokyo-gymnasium-calendar', rowLabel: '50m 第1コース', scope: 'lane_subset' });
+const tokyoGymId = 'tokyo-metropolitan-gymnasium-track';
+const tokyoGymCollector = 'tokyo-gymnasium-closure-hours';
+const tokyoGymHolidayNotice = 'https://www.tef.or.jp/news/post-484.html';
+const tokyoGymHolidayPdf = 'https://www.tef.or.jp/news/78cfbd6984c026fb8a963f9defe51ec7_1.pdf';
+const tokyoGymHolidayDigest = '10380209f99ae9ce0fac52b3d3e0d0f2198669529f24e460d5342cd918f3b2b2';
+// Cabinet Office, reviewed 2026-12-24: https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html
+const tokyoGymPublicHolidays = new Set([
+  '2026-01-01','2026-01-12','2026-02-11','2026-02-23','2026-03-20','2026-04-29','2026-05-03','2026-05-04','2026-05-05','2026-05-06','2026-07-20','2026-08-11',
+  '2026-09-21','2026-09-22','2026-09-23','2026-10-12','2026-11-03','2026-11-23',
+  '2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29',
+  '2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23',
+]);
+type TokyoGymContext = Omit<CollectorContext, 'fetchImpl'> & { fetchedAt?: string; sourceHash?: string };
+const tokyoGymYearEnd = (date: string) => date.slice(5) >= '12-28' || date.slice(5) <= '01-03';
+function tokyoGymOptions(context: TokyoGymContext) {
+  return { trackId: tokyoGymId, date: context.date, now: context.now, url: sourceUrls.tokyoGymnasium,
+    publicationFormat: 'structured_html' as const, collector: tokyoGymCollector,
+    fetchedAt: context.fetchedAt, sourceHash: context.sourceHash, parserVersion: '2.0.0' };
+}
+function tokyoGymOpen(start: string, end: string, entry: string) {
+  return publicPeriod(start, end, 'full_track', [`最終入場 ${entry}`]);
+}
+
+// This is the athletics venue's published closure list and ordinary hours, not the pool lane calendar.
+export function parseTokyoGymnasium(html: string, context: TokyoGymContext) {
+  assertOfficialPageAvailable(html);
+  const common = tokyoGymOptions(context);
+  const table = /<h2>東京体育館\s*休館日<\/h2>[\s\S]*?<table class="normal-table closure-table">([\s\S]*?)<\/table>/.exec(html)?.[1];
+  const hoursTable = /<h2>個人利用施設（トレーニングルーム・屋内プール・陸上競技場）利用時間<\/h2>\s*<table\b[^>]*>([\s\S]*?)<\/table>/.exec(html)?.[1];
+  if (!table || !hoursTable) throw new Error('Tokyo Gymnasium athletics hours or closure table not found');
+  const rows = [...table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(r =>
+    [...r[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(c => stripHtml(c[1]).normalize('NFKC'))).filter(r => r.length);
+  if (!rows.length || rows.some(r => r.length !== 4 || !/^20\d{2}$/.test(r[0]) || !/^\d{1,2}$/.test(r[1]) || !/^\d{1,2}\([日月火水木金土]\)$/.test(r[2]) || !r[3])) {
+    throw new Error('Unexpected Tokyo Gymnasium closure table shape');
+  }
+  const entries = rows.map(([year, month, day, notice]) => ({
+    date: `${year}-${month.padStart(2,'0')}-${day.split('(')[0].padStart(2,'0')}`,
+    notice,
+  }));
+  const onDay = entries.filter(e => e.date === context.date).map(e => e.notice);
+  const isTrackClosure = (note: string) => /^休館日\(([^)]+)\)$/.test(note)
+    && /全館|陸上競技場/.test(note);
+  if (onDay.some(isTrackClosure)) {
+    return makeRecord({ ...common, status: 'unavailable', periods: [unavailablePeriod(null,null,['official_closure'])], confidence: 'high' });
+  }
+  // Only exclude explicitly named other facilities. A new ambiguous or ranged track notice is not evidence of opening.
+  const otherOnly = (note: string) => {
+    const target = /(?:休館日|休止)\(([^)]+)\)/.exec(note)?.[1];
+    return !!target && target.split('・').every(x => ['メインアリーナ','サブアリーナ','会議室','トレーニングルーム','屋内プール'].includes(x));
+  };
+  if (onDay.some(note => !otherOnly(note)) ||
+      entries.some(e => e.date <= context.date && !otherOnly(e.notice) && /^(?:～|~)|\d+\/\d+|まで/.test(e.notice))) {
+    return unknownRecord({ ...common, unknownReason: 'insufficient_information', warnings: ['陸上競技場の臨時休止・利用条件を公式で確認してください'] });
+  }
+  // The months represented in the current closure list and reviewed holiday years bound the ordinary rule.
+  if (context.date < '2026-01-01' || context.date > '2027-12-31' ||
+      context.date.slice(0,7) < entries.map(e=>e.date).sort()[0].slice(0,7) ||
+      context.date.slice(0,7) > entries.map(e=>e.date).sort().at(-1)!.slice(0,7)) {
+    return unknownRecord({ ...common, unknownReason: 'outside_published_period' });
+  }
+  if (tokyoGymYearEnd(context.date)) return unknownRecord({ ...common, unknownReason: 'schedule_not_published' });
+  const hours = [...hoursTable.matchAll(/<tr\b[^>]*>\s*<th>([\s\S]*?)<\/th>\s*<td>([\s\S]*?)<\/td>\s*<\/tr>/gi)];
+  const byLabel = new Map(hours.map(r=>[stripHtml(r[1]),stripHtml(r[2]).normalize('NFKC')]));
+  if (hours.length !== 3 || byLabel.size !== 3 || ['平日','土曜','日祝'].some(k => !byLabel.has(k))) throw new Error('Unexpected Tokyo Gymnasium hours rows');
+  const day = weekday(dateParts(context.date).date);
+  const label = day === 0 || tokyoGymPublicHolidays.has(context.date) ? '日祝' : day === 6 ? '土曜' : '平日';
+  const match = /^(\d{1,2}:\d{2})[~〜](\d{1,2}:\d{2})\(陸上競技場は最終入場時間\s*(\d{1,2}:\d{2})\)$/.exec(byLabel.get(label)!);
+  if (!match) throw new Error('Tokyo Gymnasium athletics admission time not recognized');
+  const clock = (s:string) => s.padStart(5,'0');
+  const [start,end,entry] = match.slice(1).map(clock);
+  if (![start,end,entry].every(t=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)) || start >= entry || entry >= end) throw new Error('Invalid Tokyo Gymnasium hours');
+  return makeRecord({ ...common, status: 'available', periods: [tokyoGymOpen(start,end,entry)], confidence: 'high',
+    warnings: ['公式の通常利用時間・休館日一覧に基づく予定。臨時変更の可能性あり'] });
+}
+
+export async function collectTokyoGymnasium(context: CollectorContext) {
+  let result: TrackAvailability;
+  try {
+    const source = await request(sourceUrls.tokyoGymnasium, context.fetchImpl);
+    result = parseTokyoGymnasium(source.html, { ...context, fetchedAt: toIso(context.now), sourceHash: source.sourceHash });
+    if (!tokyoGymYearEnd(context.date) || result.status === 'unavailable' || result.unknownReason !== 'schedule_not_published') return result;
+    // The holiday notice has a separate athletics row; only the reviewed 2026–27 document is accepted.
+    if (context.date < '2026-12-28' || context.date > '2027-01-03') return result;
+    if (!source.html.includes('href="/news/post-484.html"')) return { ...result, unknownReason: 'source_changed' };
+    const notice = await request(tokyoGymHolidayNotice, context.fetchImpl);
+    if (!notice.html.includes('href="78cfbd6984c026fb8a963f9defe51ec7_1.pdf"')) return { ...result, unknownReason: 'source_changed' };
+    const pdf = await context.fetchImpl(tokyoGymHolidayPdf, { signal: AbortSignal.timeout(30000) });
+    if (!pdf.ok) throw new Error(`HTTP ${pdf.status}`);
+    const digest = createHash('sha256').update(new Uint8Array(await pdf.arrayBuffer())).digest('hex');
+    if (digest !== tokyoGymHolidayDigest) return { ...result, unknownReason: 'source_changed' };
+    const closed = context.date >= '2026-12-31' && context.date <= '2027-01-02';
+    const short = context.date === '2026-12-30' || context.date === '2027-01-03';
+    const periods = closed ? [unavailablePeriod(null,null,['official_closure'])] :
+      [tokyoGymOpen('09:00',short?'18:00':'21:00',short?'17:00':'20:00')];
+    return makeRecord({ ...tokyoGymOptions(context), url: tokyoGymHolidayPdf, landingPageUrl: tokyoGymHolidayNotice,
+      fetchedAt: toIso(context.now), sourceHash: `sha256:${digest}`, publicationFormat: 'pdf', publishedAt: '2026-12-12',
+      status: closed?'unavailable':'available', periods, confidence: 'high' });
+  } catch(error) {
+    const reason: UnknownReason = error instanceof TypeError || /HTTP|fetch|abort|network/i.test(String(error)) ? 'fetch_failed' : 'parse_failed';
+    return unknownRecord({ ...tokyoGymOptions(context), unknownReason: reason, warnings: [String(error)] });
+  }
 }
 
 export function parseKomazawa(html: string, context: Omit<CollectorContext, 'fetchImpl' | 'now'> & { now: Date; fetchedAt?: string; sourceHash?: string }) {
@@ -1286,7 +1385,7 @@ export async function collectAvailability(date: string, options: { now?: Date; f
     ...(await collectNissan(context)),
     await collectHtml('hikarigaoka-park-track', sourceUrls.hikarigaoka, 'structured_html', 'hikarigaoka-html', context, parseHikarigaoka),
     await collectHtml('musashino-athletic-track', sourceUrls.musashino, 'structured_html', 'musashino-html', context, parseMusashino),
-    await collectHtml('tokyo-metropolitan-gymnasium-track', sourceUrls.tokyoGymnasium, 'calendar_html', 'tokyo-gymnasium-calendar', context, parseTokyoGymnasium, true),
+    await collectTokyoGymnasium(context),
     await collectHtml('komazawa-olympic-park-track', sourceUrls.komazawa, 'calendar_html', 'komazawa-tef-calendar', context, parseKomazawa, true),
     await collectHtml('edogawa-athletic-stadium', sourceUrls.edogawa, 'calendar_html', 'edogawa-weekly-table', context, parseEdogawaWeekly),
     await collectHtml('koshigaya-shirakobato-track', sourceUrls.koshigaya, 'structured_html', 'koshigaya-today-status', context, parseKoshigayaToday),

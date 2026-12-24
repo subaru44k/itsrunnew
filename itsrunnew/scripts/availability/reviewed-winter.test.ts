@@ -13,6 +13,11 @@ function read(name: string) {
 }
 for (const [key, source] of Object.entries(sources)) {
   if (!('url' in source)) continue;
+  if (key === 'hiroshimaJan' || key === 'kashiwa') {
+    bodies.set(sources.hiroshimaJan.landing, gunzipSync(read('../official-20261224/hiroshima.html.gz')));
+    bodies.set(source.url, read('../official-20261224/' + key + '.pdf'));
+    continue;
+  }
   if (key === 'suitaExtra') {
     bodies.set(source.url, gunzipSync(read('../suita-20261222.html.gz')));
     continue;
@@ -51,7 +56,7 @@ for (const [key, source] of Object.entries(sources)) {
   if ('landing' in source && !bodies.has(source.landing)) bodies.set(source.landing, gunzipSync(read(key + '.html.gz')));
   const ext = source.url.endsWith('.jpg')
     ? '.jpg'
-    : source.url.endsWith('.pdf') || key === 'kashiwa'
+    : source.url.endsWith('.pdf')
       ? '.pdf'
       : '.html.gz';
   const data = read(key + ext);
@@ -415,4 +420,19 @@ it('keeps Ono closures through the class navigation update but rejects a changed
   expect(rows.map(row => row.status)).toEqual(['unavailable', 'unavailable']);
   expect((await collect(page.replace('12月31日～1月1日', '12月31日～1月2日'))).map(row => row.unknownReason))
     .toEqual(['source_changed', 'source_changed']);
+});
+
+it('keeps the December 24 main and auxiliary grids distinct and excludes conditional reserve days', async () => {
+  const rows = await winterRecords(dateKeys('2027-01-01', 31), new Date('2026-12-24T01:30Z'), fetchFixture);
+  const at = (key: 'hiroshimaJan' | 'auxiliary' | 'kashiwa', day: number) =>
+    rows.find(r => r.trackId === sources[key].trackId && r.date.endsWith('-' + String(day).padStart(2, '0')));
+  for (const key of ['hiroshimaJan', 'auxiliary'] as const) {
+    expect(rows.filter(r => r.trackId === sources[key].trackId && r.status !== 'unknown')).toHaveLength(31);
+    for (const day of [1, 2]) expect(at(key, day)?.status).toBe('unavailable');
+  }
+  expect(at('hiroshimaJan', 12)?.periods.map(p => [p.from, p.to])).toEqual([['07:00', '10:00'], ['12:00', '18:00']]);
+  expect(at('auxiliary', 14)?.periods).toMatchObject([{ to: '15:00', conditions: [expect.stringContaining('投てき')] }]);
+  expect(at('hiroshimaJan', 14)?.periods[0].to).toBe('18:00');
+  expect(at('kashiwa', 19)).toBeUndefined();
+  for (const day of [6, 18, 20]) expect(at('kashiwa', day)?.periods).toMatchObject([{ from: '09:00', to: '17:00' }]);
 });

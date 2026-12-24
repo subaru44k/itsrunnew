@@ -135,7 +135,10 @@ export function reviewedDates() {
     [21],
     [slot('09:00', '17:00', '共同利用。受付は16時まで。走行・歩行のみ、用具・フィールド不可。照明なし')],
   );
-  add('kashiwa', jan, [2, 3, 12, 26], [closed()]);
+  add('kashiwa', jan, [2, 3, 5, 12, 26], [closed()]);
+  add('kashiwa', jan, [6, 18, 20], [
+    slot('09:00', '17:00', '共同利用。受付は16時まで。走行・歩行のみ、用具・フィールド不可。照明なし'),
+  ]);
   const kuma = slot('08:30', '17:00', 'メイン。当日窓口受付16時まで。砲丸・ハンマー・やり投げ不可。天候で場所変更あり');
   add('kumagayaDec', dec, [19, 21, 25, 30], [kuma]);
   add('kumagayaJan', jan, [4, 10, 14, 24, 30], [kuma]);
@@ -195,6 +198,34 @@ export function reviewedDates() {
     add('hiroshimaDec', dec, [30, 31], [closed('休場日')], id);
     add('hiroshimaJan', jan, [1, 2], [closed('休場日')], id);
   }
+  // December 24 sheet, winter hours 07–18. The two grids have independent reservations.
+  const hiroshima = (days: number[], hours: [number, number][], auxiliary = false) =>
+    add('hiroshimaJan', jan, days, hours.length ? hours.map(([start, end]) =>
+      slot(dayHour(start), dayHour(end), '冬季個人利用。変更はロビー掲示・公式サイトで確認')) : [closed()],
+      auxiliary ? sources.auxiliary.trackId : sources.hiroshimaJan.trackId);
+  function dayHour(hour: number) { return String(hour).padStart(2, '0') + ':00'; }
+  hiroshima([3, 11], [[7, 9], [17, 18]]);
+  hiroshima([4], [[7, 8], [14, 16]]);
+  hiroshima([5, 6, 7, 13, 14, 19, 20, 26, 27, 28, 29], [[7, 18]]);
+  hiroshima([8, 15], [[7, 13]]);
+  hiroshima([9, 16, 22], []);
+  hiroshima([10, 24, 30, 31], [[7, 8], [17, 18]]);
+  hiroshima([12], [[7, 10], [12, 18]]);
+  hiroshima([17], [[7, 9]]);
+  hiroshima([18, 25], [[7, 16]]);
+  hiroshima([21], [[7, 8]]);
+  hiroshima([23], [[14, 18]]);
+  hiroshima([3, 9, 16], [[17, 18]], true);
+  hiroshima([4], [[7, 9], [13, 18]], true);
+  hiroshima([5, 12, 19, 24, 26], [[12, 18]], true);
+  hiroshima([6], [[7, 14], [16, 18]], true);
+  hiroshima([7, 8, 13, 15, 18, 20, 21, 22, 25, 27, 28, 29], [[7, 18]], true);
+  hiroshima([10], [[7, 8], [17, 18]], true);
+  hiroshima([11, 31], [], true);
+  add('hiroshimaJan', jan, [14], [slot('07:00', '15:00', '15〜18時は指導者帯同の投てき練習専用。他種目不可')], sources.auxiliary.trackId);
+  hiroshima([17], [[7, 9]], true);
+  hiroshima([23], [[13, 18]], true);
+  hiroshima([30], [[7, 8], [16, 18]], true);
   const yanagishima = (from: string, to: string, shared = false) =>
     slot(from, to, '投てき不可。共同利用。' + (shared ? 'ランニングスクールと共用。' : '') + '変更は公園へ確認');
   add('yanagishimaJan', jan, [1, 2, 3, 12], [closed('公式月間表の休館日')]);
@@ -424,7 +455,8 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         url: result?.url ?? source.url,
         landingPageUrl: extra && result ? sources.suitaDec.url : 'landing' in source ? source.landing : null,
         publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
+        publishedAt: (key === 'hiroshimaJan' || key === 'kashiwa') && result ? '2026-12-24'
+          : (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,
         fetchedAt: result === null ? null : now.toISOString(),

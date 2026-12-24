@@ -9,6 +9,7 @@ const { akirudai, toneri, kurume, urayasu } = sources;
 const reviewedPosts = [
   { key: 'akirudai' as const, source: akirudai },
   { key: 'toneri' as const, source: toneri },
+  // Keep each dated main-track notice independent of auxiliary evening hours.
   ...kurume.map((source) => ({ key: 'kurume' as const, source })),
   ...urayasu.map((source) => ({ key: 'urayasu' as const, source })),
 ];

@@ -129,6 +129,17 @@ export function reviewedDates() {
   add('urayasuDec', dec, [23], [urayasu('09:00', '17:00', '車いす優先。'), urayasu('17:00', '21:00')]);
   add('urayasuDec', dec, [26], [urayasu('09:00', '15:00')]);
   add('urayasuDec', dec, [20, 27, 29, 30, 31], [closed()]);
+  // Blank cells may switch to individual use on the preceding day.
+  add('urayasuJan', jan, [1, 2, 3], [closed('年始休場')]);
+  add('urayasuJan', jan, [24, 31], [closed()]);
+  add('urayasuJan', jan, [4, 18], [urayasu('13:00', '17:00')]);
+  add('urayasuJan', jan, [5, 15, 19], [urayasu('09:00', '13:00')]);
+  add('urayasuJan', jan, [6], [urayasu('09:00', '21:00')]);
+  add('urayasuJan', jan, [8], [urayasu('09:00', '13:00'), urayasu('17:00', '21:00')]);
+  add('urayasuJan', jan, [9, 23], [urayasu('13:00', '15:00')]);
+  add('urayasuJan', jan, [13, 27], [urayasu('09:00', '17:00', '車いす優先。'), urayasu('17:00', '21:00')]);
+  add('urayasuJan', jan, [20], [urayasu('13:00', '21:00')]);
+  add('urayasuJan', jan, [22], [urayasu('17:00', '21:00')]);
   add(
     'kashiwa',
     dec,
@@ -455,7 +466,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         url: result?.url ?? source.url,
         landingPageUrl: extra && result ? sources.suitaDec.url : 'landing' in source ? source.landing : null,
         publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: (key === 'hiroshimaJan' || key === 'kashiwa') && result ? '2026-12-24'
+        publishedAt: (key === 'hattoriYearEnd' || key === 'hiroshimaJan' || key === 'kashiwa') && result ? '2026-12-24'
           : (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,

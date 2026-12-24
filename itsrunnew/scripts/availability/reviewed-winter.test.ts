@@ -165,6 +165,17 @@ it('limits Hattori to the reviewed carousel and requires the official account an
     ['09:00', '12:00'],
   ]);
   expect(week[6].status).toBe('unavailable');
+  const revised = (await rows(fetchFixture, new Date('2026-12-24T05:17:31Z'))).slice(0, 8);
+  expect(revised[6]).toMatchObject({
+    date: '2026-12-27',
+    status: 'available',
+    periods: [{ from: '13:00', to: '17:00', conditions: week[7].periods[0].conditions }],
+    source: { supplement: sources.hattori.dec27Supplement },
+  });
+  for (const index of [0, 1, 2, 3, 4, 5, 7]) {
+    expect(revised[index].periods).toEqual(week[index].periods);
+    expect(revised[index].source.supplement).toEqual(sources.hattori.supplement);
+  }
   expect(week[7].periods[0].conditions.join()).toContain('立入禁止');
   expect(week.every((r) => r.source.supplement?.imageHashes?.length === 2)).toBe(true);
   const holidays = all.filter(r => r.date >= '2026-12-29');

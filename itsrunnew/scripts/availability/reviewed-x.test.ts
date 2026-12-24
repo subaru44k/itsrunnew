@@ -130,3 +130,18 @@ it('limits the Urayasu shot put exception to the afternoon of December 24', asyn
   const closure = { ...update, status: 'unavailable' as const };
   expect(applyX(closure, update)).toBe(closure);
 });
+
+it('keeps the December 25 Urayasu evening session separate from the afternoon', async () => {
+  const post = sources.urayasu[3];
+  const records = await reviewedX([post.date, '2026-12-26'], new Date(post.capturedAt), guide);
+  const conditions = ['陸上競技のみ。砲丸投を除く投てき不可。スパイクは全天候型の9mm以下'];
+  expect(records.get(post.date + post.trackId)).toMatchObject({
+    status: 'available',
+    source: { url: post.url, publishedAt: post.postedAt },
+    periods: [
+      { from: '13:00', to: '17:00', conditions },
+      { from: '19:00', to: '21:00', conditions },
+    ],
+  });
+  expect(records.has('2026-12-26' + post.trackId)).toBe(false);
+});

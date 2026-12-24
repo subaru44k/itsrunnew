@@ -34,6 +34,7 @@ function closed(reason = '公式予定表で終日利用不可'): AvailabilityPe
 }
 
 // Only transcribed cells. A missing day never means open or closed.
+const trackOnly = 'トラックのみ。芝生を含むトラック内側は立入禁止。1人2時間160円';
 export function reviewedDates() {
   const schedule: Schedule = new Map();
   function add(key: Key, month: string, days: number[], periods: AvailabilityPeriod[], trackId = sources[key].trackId) {
@@ -275,7 +276,6 @@ export function reviewedDates() {
   add('ono', dec, [31], [closed('年末年始休場')]);
   add('ono', jan, [1], [closed('年末年始休場')]);
   // The second image sets the individual hours. The Dec 27 group booking announcement does not apply.
-  const trackOnly = 'トラックのみ。芝生を含むトラック内側は立入禁止。1人2時間160円';
   add('hattori', dec, [21, 22], [slot('13:00', '17:00', trackOnly)]);
   add('hattori', dec, [23, 24, 25, 26, 27], [closed('団体利用のため個人利用不可')]);
   add('hattori', dec, [28], [slot('09:00', '12:00', trackOnly)]);
@@ -457,6 +457,9 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         // Monthly rows share their period arrays across dates.
         slots = sunday ? [addition] : [addition, ...slots];
       }
+      const hattoriAddition = key === 'hattori' && date === '2026-12-27' &&
+        now.getTime() >= Date.parse('2026-12-24T05:17:31Z');
+      if (hattoriAddition && result) slots = [slot('13:00', '17:00', trackOnly)];
       const open = slots.filter((period) => period.status === 'available');
       const record = makeRecord({
         trackId,
@@ -487,7 +490,8 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
               ? 'source_changed'
               : 'outside_published_period',
       });
-      if (key === 'hattori' && slots.length) record.source.supplement = sources.hattori.supplement;
+      if (key === 'hattori' && slots.length) record.source.supplement = hattoriAddition
+        ? sources.hattori.dec27Supplement : sources.hattori.supplement;
       records.push(record);
     }
   }

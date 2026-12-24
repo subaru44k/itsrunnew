@@ -59,8 +59,8 @@ range collectorは同一method・URL・request bodyをprocess内でcacheしま�
 | `structured_html` | 日産スタジアム・日産フィールド小机 | 共通ページを1回取得し、施設名・実施日・時間が明示された枠だけを解析 |
 | `structured_html` | 東寺ハウジングフィールド西京極 | WordPress月次記事から補助競技場の一般開放日・時間だけを解析 |
 | `structured_html` | 柳島スポーツ公園総合競技場 | WordPress月次記事から個人利用日時と明示休館だけを解析 |
-| `calendar_html` | 東京体育館 | 日付をPOSTし、コース別1時間枠を解析 |
-| `calendar_html` | 駒沢 | 東京体育館と共通のTEF POST表parserで陸上競技場行を解析 |
+| `structured_html` / `pdf` | 東京体育館 | 陸上競技場の通常利用時間・休館日を解析し年末年始は確認済みの陸上競技場専用枠を優先。プールのコース表は不使用 |
+| `calendar_html` | 駒沢 | TEF POST表parserで陸上競技場行を解析 |
 | `calendar_html` | 江戸川 | 当日から7日分の一般・専用3時間帯を解析 |
 | `calendar_json` | 町田GIONスタジアム | Event Organiser JSONの個人利用・専用利用・休場イベントを対象月単位で解析 |
 | `fixed_schedule` | 大泉中央公園 | 水曜・第1日曜・第3土曜等を評価 |
@@ -115,7 +115,7 @@ range collectorは同一method・URL・request bodyをprocess内でcacheしま�
 
 `scripts/availability/collectors.ts` は共通fetch・hash・provenance・failure正規化の上に、確認済み構造だけを扱うparserと施設configを載せます。
 
-- TEF calendar: 東京体育館と駒沢でPOST、日付header、時間帯header、対象施設行の構造検証を共有し、施設ごとに行名だけを設定します。
+- TEF calendar: 駒沢はPOST、日付header、時間帯header、陸上競技場行を検証します。東京体育館は休館日・利用時間ページをGETし、対象施設の全日休館を優先、別施設休館を区別します。年末年始は告知リンクとPDFのhashを確認し、陸上競技場の行のみ採用します。
 - 江戸川: 公式指定管理者の7日表について、掲載上の「本日」が取得日の東京日付と一致すること、requested dateが公開7日内であること、3区分headerを検証します。
 - 越谷: トップページの明示日付と「個人利用できます」の時間を検証します。対象日不一致や文言欠落はunknownです。
 - 日産: 共通の公式ページを1回だけ取得し、日産スタジアムと日産フィールド小机の完全一致する施設名、実施日、時間、年情報を検証します。未掲載日や古い年の告知はunknownです。

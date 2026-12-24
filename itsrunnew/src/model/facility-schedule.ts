@@ -78,6 +78,8 @@ export function visitorConditions(conditions: string[], english: boolean) {
       || /^(?:No PDF published|PDF contains no extractable text|Operating hours missing or ambiguous|Availability source researched|Facility identity is verified)/.test(condition)) return [];
     if (condition === '12:00〜13:00は判定対象外') return [english ? 'Confirm use between 12:00 and 13:00 with the facility' : '12:00〜13:00の利用は施設にご確認ください'];
     if (condition === 'Bは外周ジョギングのみ') return [english ? 'Outer jogging course only' : '外周ジョギングのみ'];
+    const lastEntry = /^最終入場 (\d{2}:\d{2})$/.exec(condition);
+    if (lastEntry) return [english ? `Last entry ${lastEntry[1]}` : condition];
     const translation = restrictions[condition];
     if (translation) return [translation[english ? 1 : 0]];
     return /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/i.test(condition) ? [] : [condition];

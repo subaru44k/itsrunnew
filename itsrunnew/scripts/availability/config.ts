@@ -4,7 +4,7 @@ export const sourceUrls = {
   yumenoshima: 'https://www.di-ksp.jp/facility/yumenoshima_k/schedule',
   hikarigaoka: 'https://www.tokyo-park.or.jp/park/hikarigaoka/news/2026/trackfield_2026_8_1.html',
   musashino: 'https://www.musashino.or.jp/sports/kaihou/index.html',
-  tokyoGymnasium: 'https://www.tef.or.jp/tmg/opening.html',
+  tokyoGymnasium: 'https://www.tef.or.jp/tmg/closure.html',
   oizumi: 'https://www.tokyo-park.or.jp/park/oizumi-chuo/facility/',
   akatsuka: 'https://www.tokyo-park.or.jp/park/akatsuka/facility/',
   inokashira: 'https://www.kensetsu.metro.tokyo.lg.jp/jimusho/seibuk/inokashira/shinsei',

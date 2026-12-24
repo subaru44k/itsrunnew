@@ -100,6 +100,7 @@ describe('compact facility decisions', () => {
     expect(visitorConditions(conditions, false)).toEqual(['用具の使用不可', '個人利用は年間定期利用者のみ', '受付は終了30分前まで']);
     expect(visitorConditions(conditions, true)[0]).toBe('Equipment use is not allowed');
     expect(visitorConditions(['blank_defined_as_track_only_opening'], false)).toEqual(['トラックのみ利用可']);
+    expect(visitorConditions(['最終入場 17:00'], true)).toEqual(['Last entry 17:00']);
   });
 });
 

@@ -229,6 +229,18 @@
       ]
     }
   },
+  "setagayaYearEnd": {
+    "trackId": "setagaya-general-sports-track",
+    "url": "https://www.se-sports.or.jp/se-sports_wp/wp-content/uploads/2026/12/image-2.png",
+    "landing": "https://www.se-sports.or.jp/news/23714/",
+    "sha256": "355e7024b4db819fc41b20b14ffa75961e1f6d49cff3c4f15122bc68383572bd"
+  },
+  "komazawaYearEnd": {
+    "trackId": "komazawa-olympic-park-track",
+    "url": "https://www.tef.or.jp/news/33c11dcbedaff81d9a9e0af6326eff92.pdf",
+    "landing": "https://www.tef.or.jp/news/20262027.html",
+    "sha256": "48f1d0fd39868d7ed89eb2bfe0f1e69549b13853aed32315b18e6e847d7d390f"
+  },
   "hattoriYearEnd": {
     "trackId": "hattori-ryokuchi-athletics-stadium",
     "url": "https://hattori-ryokuchi.com/%e5%b9%b4%e6%9c%ab%e5%b9%b4%e5%a7%8b%e4%bc%91%e6%a5%ad%e6%9c%9f%e9%96%93%e3%81%ae%e3%81%8a%e7%9f%a5%e3%82%89%e3%81%9b/",

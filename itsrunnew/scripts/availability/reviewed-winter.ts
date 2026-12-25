@@ -281,6 +281,16 @@ export function reviewedDates() {
   add('hattori', dec, [28], [slot('09:00', '12:00', trackOnly)]);
   add('hattoriYearEnd', dec, [29, 30, 31], [closed('スポーツ施設の年末年始休業')]);
   add('hattoriYearEnd', jan, [1, 2, 3], [closed('スポーツ施設の年末年始休業')]);
+  // Holiday documents supplement day-of notices/monthly tables only within the explicit dates.
+  add('setagayaYearEnd', dec, [29, 30, 31], [closed('official_closure')]);
+  add('setagayaYearEnd', jan, [1, 2, 3], [closed('official_closure')]);
+  // Latest linked revision: January 4 changed from 13–17 to maintenance.
+  add('komazawaYearEnd', dec, [28, 29, 31], [closed('exclusive_use')]);
+  add('komazawaYearEnd', dec, [30], [closed('maintenance')]);
+  add('komazawaYearEnd', jan, [1], [closed('official_closure')]);
+  add('komazawaYearEnd', jan, [2], [closed('exclusive_use')]);
+  add('komazawaYearEnd', jan, [3], [slot('09:00', '17:00')]);
+  add('komazawaYearEnd', jan, [4], [closed('maintenance')]);
   return schedule;
 }
 
@@ -469,7 +479,8 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         url: result?.url ?? source.url,
         landingPageUrl: extra && result ? sources.suitaDec.url : 'landing' in source ? source.landing : null,
         publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: (key === 'hattoriYearEnd' || key === 'hiroshimaJan' || key === 'kashiwa') && result ? '2026-12-24'
+        publishedAt: key === 'setagayaYearEnd' && result ? '2026-12-04'
+          : (key === 'hattoriYearEnd' || key === 'hiroshimaJan' || key === 'kashiwa') && result ? '2026-12-24'
           : (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,
@@ -500,6 +511,13 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
 
 export function applyWinter(record: TrackAvailability, replacement: TrackAvailability | undefined, today: string) {
   if (!replacement) return record;
+  // A verified holiday closure takes precedence. Never erase a separately confirmed
+  // primary schedule on a failed/replaced holiday document; day-specific calendar
+  // evidence also takes precedence over the supplemental opening on January 3.
+  if ([sources.setagayaYearEnd.trackId, sources.komazawaYearEnd.trackId].includes(record.trackId) &&
+      replacement.evidence.collector.endsWith('YearEnd') && record.status !== 'unknown' &&
+      replacement.status !== 'unavailable') return record;
+
   if (
     record.trackId === sources.yanagishimaJan.trackId &&
     (record.status !== 'unknown' || record.unknownReason !== 'outside_published_period' || record.source.publishedAt)

@@ -13,6 +13,11 @@ function read(name: string) {
 }
 for (const [key, source] of Object.entries(sources)) {
   if (!('url' in source)) continue;
+  if (key === 'setagayaYearEnd' || key === 'komazawaYearEnd') {
+    bodies.set(source.landing, gunzipSync(read('../official-20261225/' + key + '.html.gz')));
+    bodies.set(source.url, read('../official-20261225/' + key + (key === 'setagayaYearEnd' ? '.png' : '.pdf')));
+    continue;
+  }
   if (key === 'urayasuJan') {
     bodies.set(source.landing, gunzipSync(read('../official-20261224/urayasu.html.gz')));
     bodies.set(source.url, read('../official-20261224/urayasuJan.pdf'));
@@ -82,7 +87,7 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   expect(outdated).toHaveLength(12);
   expect(outdated.every(r => r.unknownReason === 'source_changed' && !r.periods.length)).toBe(true);
   expect(records.filter((r) => !outdated.includes(r) && r.unknownReason && r.unknownReason !== 'outside_published_period')).toEqual([]);
-  expect(new Set(records.map((r) => r.trackId)).size).toBe(28);
+  expect(new Set(records.map((r) => r.trackId)).size).toBe(30);
   expect(at('kawagoe', '2027-01-05')?.status).toBe('unavailable');
   expect(at('kawagoe', '2027-01-06')).toBeUndefined();
   expect(at('ono', '2026-12-27')).toBeUndefined();
@@ -474,4 +479,53 @@ it('keeps Urayasu blank cells undecided and limits wheelchair priority to daytim
     String(url) === sources.urayasuJan.url ? new Response('changed') : fetchFixture(url));
   expect(changed.find(r => r.trackId === sources.urayasuJan.trackId))
     .toMatchObject({ status: 'unknown', unknownReason: 'source_changed', periods: [] });
+});
+
+it('reads only the current Setagaya and Komazawa year-end track rows and exact date boundaries', async () => {
+  const rows = await winterRecords(dateKeys('2026-12-27', 10), new Date('2026-12-25T01:00Z'), fetchFixture);
+  const setagaya = rows.filter(r => r.trackId === sources.setagayaYearEnd.trackId);
+  expect(setagaya.map(r => r.date)).toEqual(['2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03']);
+  expect(setagaya.every(r => r.status === 'unavailable' && r.source.url === sources.setagayaYearEnd.url &&
+    r.source.landingPageUrl === sources.setagayaYearEnd.landing)).toBe(true);
+  const koma = rows.filter(r => r.trackId === sources.komazawaYearEnd.trackId);
+  expect(koma.map(r => [r.date, r.status, r.periods[0].conditions[0]])).toEqual([
+    ['2026-12-28','unavailable','exclusive_use'],
+    ['2026-12-29','unavailable','exclusive_use'],
+    ['2026-12-30','unavailable','maintenance'],
+    ['2026-12-31','unavailable','exclusive_use'],
+    ['2027-01-01','unavailable','official_closure'],
+    ['2027-01-02','unavailable','exclusive_use'],
+    ['2027-01-03','available',undefined],
+    ['2027-01-04','unavailable','maintenance'],
+  ]);
+  const jan3 = koma.find(r => r.date === '2027-01-03')!;
+  expect(jan3.periods).toEqual([{from:'09:00',to:'17:00',scope:'full_track',eligibility:'public',status:'available',conditions:[]}]);
+  expect(jan3.source).toMatchObject({ url: sources.komazawaYearEnd.url, landingPageUrl: sources.komazawaYearEnd.landing, publicationFormat:'pdf' });
+  const jan4 = koma.find(r => r.date === '2027-01-04')!;
+  const unknown = { ...jan3, status:'unknown' as const, periods:[], unknownReason:'schedule_not_published' as const };
+  const detailed = { ...jan3, status:'unavailable' as const, periods:jan4.periods };
+  expect(applyWinter(unknown, jan3, '2026-12-25')).toBe(jan3);
+  expect(applyWinter(detailed, jan3, '2026-12-25')).toBe(detailed);
+  expect(applyWinter({...jan3,date:jan4.date}, jan4, '2026-12-25')).toBe(jan4);
+});
+
+it('requires the current official links and byte-identical holiday documents', async () => {
+  const day = ['2027-01-03','2027-01-04'];
+  for (const key of ['setagayaYearEnd','komazawaYearEnd'] as const) {
+    const source = sources[key];
+    for (const failure of ['missing-link','changed-document','offline'] as const) {
+      const rows = await winterRecords(day, now, async (url) => {
+        if (String(url) === source.landing && failure === 'missing-link') return new Response('<html>年末年始のお知らせ</html>');
+        if (String(url) === source.url && failure === 'changed-document') return new Response('new document');
+        if (String(url) === source.url && failure === 'offline') throw Error('offline');
+        return fetchFixture(url);
+      });
+      const relevant = rows.filter(r => r.trackId === source.trackId);
+      expect(relevant.length).toBe(key === 'setagayaYearEnd' ? 1 : 2);
+      expect(relevant.every(r => r.status === 'unknown' && !r.periods.length)).toBe(true);
+      expect(relevant[0].unknownReason).toBe(failure === 'offline' ? 'fetch_failed' : 'source_changed');
+      const known = {...relevant[0], status:'unavailable' as const, unknownReason:null, periods:[]};
+      expect(applyWinter(known, relevant[0], '2026-12-25')).toBe(known);
+    }
+  }
 });

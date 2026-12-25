@@ -40,7 +40,7 @@ export function projectApproval(snapshot) {
 // Keep the diff in calendar order even though JS sorts "10" before "07".
 export function approvalText(doc) {
   validateApproval(doc);
-  const keys = ['revision','posts','month','url','publishedAt','captionHash','imageHashes','changes',
+  const keys = ['revision','posts','month','changes','url','publishedAt','captionHash','imageHashes',
     ...Object.keys(reserved).sort()];
   const text = JSON.stringify(doc, keys, 2) + '\n';
   assert.deepEqual(JSON.parse(text), doc);

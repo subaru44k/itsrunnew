@@ -30,7 +30,7 @@ async function worker() {
     if (!actual.equals(expected)) throw new Error(`${route}: published body differs from dist/${key}`);
   }
 }
-await Promise.all(Array.from({ length: Math.min(8, entries.length) }, () => worker()));
+await Promise.all(Array.from({ length: Math.min(plan.scope === 'data' ? 16 : 8, entries.length) }, () => worker()));
 process.stdout.write(plan.scope === 'data' ? `Verified ${entries.length} published availability URL bodies.\n` : dateOnlyDeferred
   ? `Verified ${entries.length} non-deferred published URL bodies; date-only pages will refresh after cache expiry.\n`
   : `Verified ${entries.length} published URL bodies, including / and /service-worker.js.\n`);

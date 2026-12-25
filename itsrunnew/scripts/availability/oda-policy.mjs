@@ -19,8 +19,8 @@ export function flags(r) {
 export function locks(r) {
   return hours.map(([a,b],i)=>!!lockedByDate(r.date,i) || r.status==='unavailable' ||
     (r.status==='unknown' && !!r.unknownReason && r.unknownReason!=='insufficient_information') ||
-    r.periods.some(p=>overlaps(p,[a,b]) && (p.status!=='available' || !p.from || !p.to ||
-      p.from>a || p.to<b || p.scope!=='full_track' || p.eligibility!=='public' || p.conditions?.length>0)));
+    r.periods.some(p=>overlaps(p,[a,b]) && (!['available','unavailable'].includes(p.status) || !p.from || !p.to ||
+      p.from>a || p.to<b || (p.status==='unavailable' && (p.from!==a || p.to!==b)) || p.scope!=='full_track' || p.eligibility!=='public' || p.conditions?.length>0)));
 }
 export function latest(posts,date,i,at) {
   const cell = p=>p.changes[date.slice(-2)]?.[i];
@@ -30,13 +30,19 @@ export function latest(posts,date,i,at) {
   if (!p) return;
   return {p,cell:rows.some(q=>q.publishedAt===p.publishedAt && cell(q)!==cell(p))?'U':cell(p)};
 }
+// A newer dated official revision must be reconciled before an older photo can win.
+export function superseded(p,publishedAt) {
+  if (!publishedAt) return false;
+  const at = Date.parse(publishedAt.length===10 ? publishedAt+'T00:00:00+09:00' : publishedAt);
+  return !Number.isFinite(at) || at>Date.parse(p.publishedAt);
+}
 export function applyReviewed(r,posts,at) {
   const locked = locks(r), slots = [...flags(r)], sources = new Map();
   const changes = ['-','-','-'];
   let periods = [...r.periods];
   for (const [i,[from,to]] of hours.entries()) {
     const winner = latest(posts,r.date,i,at);
-    if (!winner || locked[i]) continue;
+    if (!winner || locked[i] || superseded(winner.p,r.source.publishedAt)) continue;
     const {p,cell} = winner;
     const code = cell==='A'?'A':cell==='U'?'?':'P';
     changes[i] = cell;

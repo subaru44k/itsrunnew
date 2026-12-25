@@ -163,3 +163,13 @@ it('uses the June 2 and June 10 board revisions per slot, independent of approva
  expect(run([first,revised],'2026-06-09T01:00:00Z').reviewSlots).toBe('PPP');
  expect(run([])).toBe(record);
 });
+
+it('distinguishes an ordinary dated restriction from a newer revision or closure',async()=>{
+ const period={from:'09:00',to:'12:00',status:'unavailable',scope:'full_track',eligibility:'public',conditions:[]};
+ const base={...r,periods:[period],source:{...r.source,publishedAt:'2026-12-22'}};
+ const opening={revision:12,posts:[{...source,changes:{'07':'A--'}}]};
+ expect((await apply(base,opening)).reviewSlots).toBe('A??');
+ for(const record of [{...base,source:{...r.source,publishedAt:'2026-12-24'}},
+  {...base,periods:[{...period,conditions:['emergency_closure']}]},
+  {...base,periods:[{...period,to:'10:00'}]}])expect(await apply(record,opening)).toBe(record);
+});

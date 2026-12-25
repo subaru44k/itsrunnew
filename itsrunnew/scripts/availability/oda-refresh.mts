@@ -10,7 +10,7 @@ import {createCachedFetch} from './range';
 import {createSourceFetch} from './source-fetch';
 import {validateFreshRange} from './freshness.mjs';
 import {createAvailabilityPublication, writeAvailabilityPublication} from './publication.mjs';
-import {checkApprovalChange, source} from './oda-approval.mjs';
+import {checkApprovalChange, expectedSlots} from './oda-approval.mjs';
 import approvals from './oda-approved.json';
 import {file} from './oda-proposal.mjs';
 import type {AvailabilityDataset} from '../../src/model/availability';
@@ -40,14 +40,14 @@ export async function rebuildOda(read:(key:string)=>Promise<any>, parent:string,
   const config=fixedCollectorConfigs.find(c=>c.trackId===trackId)!;
   const cached=createCachedFetch(official);
   for (const day of rows) {
-    if (!day.date.startsWith(source.month+'-')) continue;
+    if (day.date<'2027-01-01') continue;
     const index=day.facilities.findIndex(r=>r.trackId===trackId);
     const old=day.facilities[index];
     assert.equal(old.evidence.collector,'yoyogi-fixed');
     const record=await collectFixed(config,{date:day.date, now:new Date(m.generatedAt), fetchImpl:cached.fetch});
     assert(record.evidence.sourceHash && record.evidence.sourceHash===old.evidence.sourceHash);
     assert(record.status!=='unknown'||record.unknownReason==='insufficient_information');
-    const desired=approvals.posts[0]?.changes[day.date.slice(-2)]??'---';
+    const desired=expectedSlots(approvals.posts,day.date,m.generatedAt);
     assert.equal(record.reviewOverrides??'---',desired);
     day.facilities[index]=record;
   }

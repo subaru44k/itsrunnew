@@ -46,7 +46,7 @@ async function create(name,env){
  return lambda;
 }
 const front=await create('api',{ADMIN:admin,CLIENT:client.ref});
-const worker=await create('worker',{APP_SECRET:secret,ALERT:alert,PORTAL:api.apiEndpoint});
+const worker=await create('worker',{APP_SECRET:secret,ALERT:alert,PORTAL:review.Url+'/review?ig=1'});
 front.addEnvironment('WORKER',worker.functionName);
 front.addToRolePolicy(new iam.PolicyStatement({actions:['lambda:InvokeFunction'],resources:[worker.functionArn]}));
 const authz=new HttpJwtAuthorizer('Cognito','https://cognito-idp.'+region+'.amazonaws.com/'+review.Pool,{jwtAudience:[client.ref]});
@@ -57,3 +57,8 @@ new cdk.aws_scheduler.Schedule(stack,'Check',{enabled:app.node.tryGetContext('en
  schedule:cdk.aws_scheduler.ScheduleExpression.rate(cdk.Duration.minutes(3)),
  target:new cdk.aws_scheduler_targets.LambdaInvoke(worker,{retryAttempts:0})});
 for(const [k,value] of Object.entries({Url:api.apiEndpoint,Worker:worker.functionName,ReleaseTable:table.tableName}))new cdk.CfnOutput(stack,k,{value});
+
+new cdk.aws_scheduler.Schedule(stack,'DailyOdaVerification',{
+ enabled:app.node.tryGetContext('enableOdaWorker')==='yes',
+ schedule:cdk.aws_scheduler.ScheduleExpression.cron({hour:'9',minute:'10',timeZone:cdk.TimeZone.ASIA_TOKYO}),
+ target:new cdk.aws_scheduler_targets.LambdaInvoke(worker,{input:cdk.aws_scheduler.ScheduleTargetInput.fromObject({daily:true}),retryAttempts:1})});

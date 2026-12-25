@@ -211,3 +211,5 @@ python3 -m venv ~/.local/share/itsrun/vision-env
 織田の承認だけの変更は `node --test scripts/availability/oda-boundary.node.mjs` で検証します。公開ボタンで処理を起動し、公開中の親世代が新鮮なら対象月の織田だけを再取得します。再利用・取消・期限切れは `node_modules/.bin/vitest run scripts/availability/oda-refresh.test.mjs` で検証できます。
 
 差分配信で使用するS3転送の並列数はGitHub Actions上の一時設定です。ローカルのAWSプロファイルは変更しません。
+
+織田フィールドの写真投稿試験は管理者限定。審査済みの複数月・複数出典と日次照合は [織田の配信手順](../docs/ODA_APPROVAL_RELEASE.md) を参照してください。

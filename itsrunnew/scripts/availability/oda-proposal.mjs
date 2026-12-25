@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {approvalText,projectApproval,validateApproval,source} from './oda-approval.mjs';
+import {approvalText,projectApproval,validateApproval} from './oda-approval.mjs';
 
 export const file = 'itsrunnew/scripts/availability/oda-approved.json';
 const repo = 'subaru44k/itsrunnew';
@@ -114,7 +114,7 @@ export async function checkDelivery({mergedSha,run,attempt,readMaster,readPublic
       assert.equal(track.trackId,'yoyogi-park-athletic-track');
       for(const [i,date] of manifest.dates.entries()){
         assert.match(date,/^\d{4}-\d{2}-\d{2}$/);
-        if(!date.startsWith(source.month+'-'))continue;
+        if(date<'2027-01-01')continue;
         const day=await readPublic(prefix+'dates/'+date+'.json');
         assert.equal(day.generation,manifest.generation);
         assert.equal(track.records[i].date,date);

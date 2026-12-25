@@ -7,11 +7,12 @@
     <div class="availability-result">
       <strong>{{ unknown ? (english ? 'How to check' : '確認方法') : (english ? 'Sources' : '利用情報の根拠') }}</strong>
       <p v-if="unknown">{{ reason }}</p>
+      <p v-else-if="hasBoard">{{ english ? 'Includes a reviewed photo of the noticeboard.' : '確認済みの現地掲示板の情報を含みます。' }}</p>
       <p v-else-if="posts.length">{{ english ? 'We supplement the official guidance with the schedule in the linked Instagram posts.' : '公式の利用案内に加え、Instagramの投稿に掲載された予定表で利用可否を確認しています。' }}</p>
       <p v-else-if="fixed">{{ english ? 'Based on the regular public hours in the official guidance.' : '公式の利用案内にある通常の開放ルールに基づいています。' }}</p>
       <p v-else-if="schedule">{{ english ? 'Based on the official schedule for this date.' : '公式の予定表で選択日の利用状況を確認しています。' }}</p>
       <a :href="official" @click="trackEvidence('evidence_official_click')" target="_blank" rel="noopener">{{ linkLabel }}<LinkIcon /></a>
-      <a v-for="post in posts" :key="post.url" :href="post.url" @click="trackEvidence('evidence_instagram_click')" target="_blank" rel="noopener">
+      <a v-for="post in instagramPosts" :key="post.url" :href="post.url" @click="trackEvidence('evidence_instagram_click')" target="_blank" rel="noopener">
         <span>{{ english ? 'Supplementary schedule on Instagram' : '補足の予定表（Instagram）' }}
           <time :datetime="post.publishedAt">{{ english ? 'Posted ' : '' }}{{ post.publishedAt }}{{ english ? '' : ' 投稿' }}</time>
         </span><LinkIcon />
@@ -46,8 +47,10 @@ function onToggle(event: Event) {
   }
 }
 
+const instagramPosts = computed(() => posts.value.filter(p => !p.url.includes('#board-')));
+const hasBoard = computed(() => instagramPosts.value.length !== posts.value.length);
 function trackEvidence(name: 'availability_evidence_open' | 'availability_confirmation_open' | 'evidence_official_click' | 'evidence_instagram_click') {
-  const source = unknown.value ? 'confirmation' : posts.value.length ? 'official_with_instagram'
+  const source = unknown.value ? 'confirmation' : instagramPosts.value.length ? 'official_with_instagram'
     : fixed.value ? 'official_rules' : schedule.value ? 'official_schedule' : 'official_guidance';
   trackProductEvent(name, {
     track_id: props.record.trackId,
@@ -60,6 +63,7 @@ function trackEvidence(name: 'availability_evidence_open' | 'availability_confir
 
 const label = computed(() => {
   if (unknown.value) return copy('要確認の理由・確認先', 'Why confirmation is needed');
+  if (hasBoard.value) return copy('公式情報・現地掲示板','Official guidance + noticeboard');
   if (posts.value.length) return copy('公式情報・Instagram参照', 'Official guidance + Instagram');
   if (fixed.value) return copy('公式の開放ルール参照', 'Official opening rules');
   if (schedule.value) return copy('公式予定表参照', 'Official schedule');

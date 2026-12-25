@@ -48,6 +48,7 @@ export function periodTime(period: TrackAvailability['periods'][number] | undefi
 }
 
 export function scheduleTimes(record: TrackAvailability, english: boolean) {
+  if (record.status !== 'available' && record.status !== 'partially_available') return [];
   const periods = mergedAvailablePeriods(record);
   return periods.length ? periods.map(period => periodTime(period, english)) : [periodTime(undefined, english)];
 }

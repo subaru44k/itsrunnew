@@ -17,10 +17,8 @@
           <span v-if="!selectedLoading" role="heading" aria-level="2" :class="['decision-status', availabilityClass]"><v-icon :icon="statusIcon" size="16" aria-hidden="true" />{{ odaClosure || plannedClosure ? (isEnglish ? 'Closed' : '休場') : statusLabel }}</span>
           <div>
             <h2 v-if="decisionTitle" :class="{ 'hours-heading': decisionSlots.length }">{{ decisionTitle }}</h2>
-            <ReviewSlots v-if="!selectedLoading && availability?.reviewSlots" :slots="availability.reviewSlots" :english="isEnglish" />
-            <ul v-else-if="decisionSlots.length" class="decision-slots">
+            <ul v-if="decisionSlots.length" class="decision-slots">
               <li v-for="(slot, index) in decisionSlots" :key="index" :class="{ ended: slot.ended }">
-                <span v-if="slot.label">{{ slot.label }}</span>
                 <strong>{{ slot.time }}</strong>
                 <span v-if="slot.ended">{{ isEnglish ? 'Ended' : '終了' }}</span>
                 <small v-if="slot.conditions">{{ slot.conditions }}</small>
@@ -178,7 +176,6 @@
 </template>
 
 <script setup lang="ts">
-import ReviewSlots from '../components/ReviewSlots.vue';
 import LinkIcon from '../components/LinkIcon.vue';
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -193,7 +190,7 @@ import { hasGeneralOpening } from '../model/track-search-copy';
 import FacilityGoogleMap from '../components/FacilityGoogleMap.vue';
 import CanonicalLink from '../components/CanonicalLink.vue';
 import { availabilityDataset, availabilityForTrack, localDateKey, type AvailabilityDataset, type AvailabilityStatus } from '../model/availability';
-import { periodTime, tokyoTime, mergedAvailablePeriods, visitorConditions, scheduleWarnings, confirmedPeriodsHaveEnded } from '../model/facility-schedule';
+import { periodTime, tokyoTime, mergedAvailablePeriods, scheduleTimes, visitorConditions, scheduleWarnings, confirmedPeriodsHaveEnded } from '../model/facility-schedule';
 import { availabilityActionUrl } from '../model/availability-link';
 import { availabilityManifest, availabilityManifestStatus, loadAvailabilityDate, loadAvailabilityManifest, normalizeSelectedDate } from '../model/availability-range';
 import { rankTrackAlternatives } from '../model/track-alternatives';
@@ -398,11 +395,6 @@ const decisionSlots = computed(() => {
   const time = tokyoTime(clock.value);
   return mergedPeriods.value.map(period => {
     const hours = periodTime(period, isEnglish.value);
-    const labels: Record<string, string> = {
-      '09:00–12:00': isEnglish.value ? 'Morning' : '午前',
-      '13:00–17:00': isEnglish.value ? 'Afternoon' : '午後',
-      '18:00–21:00': isEnglish.value ? 'Evening' : '夜間',
-    };
     return {
       time: hours,
       conditions: [
@@ -411,7 +403,6 @@ const decisionSlots = computed(() => {
         period.eligibility === 'local_resident_worker_student' ? (isEnglish.value ? 'Local residents, workers or students only' : '在住・在勤・在学者対象') : '',
         ...visitorConditions(period.conditions, isEnglish.value),
       ].filter(Boolean).join(' / '),
-      label: isOda.value ? labels[hours] : undefined,
       ended: selectedDate.value === today.value && !!period.to && period.to <= time,
     };
   });

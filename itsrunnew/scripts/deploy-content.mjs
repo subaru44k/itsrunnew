@@ -149,7 +149,17 @@ async function uploadFiles(bucket, keys, temporaryDirectory) {
     const [cache, contentType] = metadata.split('|');
     const args = ['s3', 'cp', directory, `s3://${bucket}/`, '--recursive', '--cache-control', cache, '--only-show-errors'];
     if (contentType) args.push('--content-type', contentType);
-    await new Promise((resolveUpload, reject) => execFile('aws', args, { encoding: 'utf8' }, (error, stdout, stderr) => {
+    // Increase parallelism only for the immutable generation on the OIDC
+    // runner. Never write a shared AWS profile or change the publication order.
+    let env = process.env;
+    if (scope === 'data' && process.env.ITSRUN_ODA_FAST === 'true' &&
+        process.env.GITHUB_ACTIONS === 'true' && !process.env.AWS_PROFILE &&
+        !process.env.AWS_CONFIG_FILE && files.length > 32 && files.every(immutable)) {
+      const config = join(temporaryDirectory, 'transfer-' + index);
+      writeFileSync(config, '[default]\ns3 =\n    max_concurrent_requests = 32\n');
+      env = {...process.env, AWS_CONFIG_FILE: config};
+    }
+    await new Promise((resolveUpload, reject) => execFile('aws', args, { encoding: 'utf8', env }, (error, stdout, stderr) => {
       if (error) { error.message += `: ${stderr}`; reject(error); }
       else resolveUpload(stdout);
     }));
@@ -197,7 +207,7 @@ export async function deploy({ bucket, distribution }) {
       // approval release, then keep the regular waiter for slow invalidations.
       let complete = false;
       if (scope === 'data' && process.env.ITSRUN_ODA_FAST === 'true') {
-        for (let attempt=0; attempt<5; attempt++) {
+        for (let attempt=0; attempt<15; attempt++) {
           await new Promise(done => setTimeout(done, 2000));
           if (aws('cloudfront', 'get-invalidation', '--distribution-id', distribution,
             '--id', invalidationId, '--query', 'Invalidation.Status', '--output', 'text') === 'Completed') {

@@ -26,18 +26,17 @@ fi
 caller_account="$(aws sts get-caller-identity --query Account --output text)"
 [[ "$caller_account" == "$EXPECTED_ACCOUNT" ]] || { echo 'Unexpected AWS account.' >&2; exit 1; }
 
-bucket_project="$(aws s3api get-bucket-tagging --bucket "$PRODUCTION_BUCKET" --query "TagSet[?Key=='Project'].Value | [0]" --output text)"
-bucket_environment="$(aws s3api get-bucket-tagging --bucket "$PRODUCTION_BUCKET" --query "TagSet[?Key=='Environment'].Value | [0]" --output text)"
+# Read each target once so all checks use the same metadata snapshot.
+bucket_tags="$(aws s3api get-bucket-tagging --bucket "$PRODUCTION_BUCKET" --query "[TagSet[?Key=='Project'].Value | [0], TagSet[?Key=='Environment'].Value | [0]]" --output text)"
+IFS=$'\t' read -r bucket_project bucket_environment <<< "$bucket_tags"
 [[ "$bucket_project" == 'ItsRun' && "$bucket_environment" == 'Production' ]] || { echo 'Production bucket tags do not match.' >&2; exit 1; }
 
-distribution_domain="$(aws cloudfront get-distribution --id "$PRODUCTION_DISTRIBUTION_ID" --query Distribution.DomainName --output text)"
-distribution_status="$(aws cloudfront get-distribution --id "$PRODUCTION_DISTRIBUTION_ID" --query Distribution.Status --output text)"
-distribution_origin="$(aws cloudfront get-distribution --id "$PRODUCTION_DISTRIBUTION_ID" --query 'Distribution.DistributionConfig.Origins.Items[0].DomainName' --output text)"
-distribution_aliases="$(aws cloudfront get-distribution --id "$PRODUCTION_DISTRIBUTION_ID" --query 'Distribution.DistributionConfig.Aliases.Items' --output text)"
+distribution="$(aws cloudfront get-distribution --id "$PRODUCTION_DISTRIBUTION_ID" --query "Distribution.[DomainName,Status,DistributionConfig.Origins.Items[0].DomainName,contains(DistributionConfig.Aliases.Items || \`[]\`, 'itsrun.info')]" --output text)"
+IFS=$'\t' read -r distribution_domain distribution_status distribution_origin production_alias <<< "$distribution"
 [[ "$distribution_status" == 'Deployed' ]] || { echo 'Production distribution is not deployed.' >&2; exit 1; }
 [[ "$distribution_origin" == "$PRODUCTION_BUCKET.s3.$AWS_REGION.amazonaws.com" ]] || { echo 'Production distribution origin does not match.' >&2; exit 1; }
 if [[ "$PRODUCTION_DOMAIN" == 'itsrun.info' ]]; then
-  [[ "$distribution_aliases" == *'itsrun.info'* ]] || { echo 'Production alias is not attached.' >&2; exit 1; }
+  [[ "$production_alias" == True ]] || { echo 'Production alias is not attached.' >&2; exit 1; }
 else
   [[ "$PRODUCTION_DOMAIN" == "$distribution_domain" ]] || { echo 'Production verification domain does not match.' >&2; exit 1; }
 fi

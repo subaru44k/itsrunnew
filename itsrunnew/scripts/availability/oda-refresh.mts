@@ -27,8 +27,8 @@ export async function rebuildOda(read:(key:string)=>Promise<any>, parent:string,
   // Leave enough time for the remaining pre-publication checks.
   assert(now.getTime()-Date.parse(m.generatedAt)<(360-3)*60000);
   const rows:AvailabilityDataset[] = [];
-  for (let i=0; i<31; i+=8) {
-    rows.push(...await Promise.all(m.dates.slice(i,i+8).map(async (date:string)=>{
+  for (let i=0; i<31; i+=16) {
+    rows.push(...await Promise.all(m.dates.slice(i,i+16).map(async (date:string)=>{
       assert.match(date,/^\d{4}-\d{2}-\d{2}$/);
       const {generation,...day}=await read('generations/'+m.generation+'/dates/'+date+'.json');
       assert.equal(generation,m.generation);

@@ -6,6 +6,7 @@ const empty = { revision: 0, posts: [] };
 const approved = { revision: 1, posts: [{ ...source, changes: { '07': 'P-P', '17': 'PP-' } }] };
 test('approval, reformat and withdrawal preserve the source and chronological slots', () => {
   const text = approvalText(approved);
+  assert(text.indexOf('"changes"') < text.indexOf('"imageHashes"'));
   assert(text.indexOf('"07"') < text.indexOf('"17"'));
   checkApprovalChange(approvalText(empty), text);
   checkApprovalChange(JSON.stringify(approved), text);

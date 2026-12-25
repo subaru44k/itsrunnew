@@ -132,6 +132,8 @@ export async function collectAdditionalAvailability(
             continue;
           }
           const row = result.rows.get(date);
+          const rowPublication = config.key === 'hiroshima' && reviewed && date.startsWith('2027-01-')
+            ? null : publishedAt;
           if (!row || row.status === 'unknown') {
             facilityRecords.push(
               unknownRecord({
@@ -146,7 +148,7 @@ export async function collectAdditionalAvailability(
                     ? 'extraction_failed'
                     : 'outside_published_period',
                 sourceHash,
-                publishedAt,
+                publishedAt: rowPublication,
                 fetchedAt: now.toISOString(),
                 documentId: result.key,
               }),
@@ -165,7 +167,7 @@ export async function collectAdditionalAvailability(
                 packet.sources.find((s) => s.kind === 'image')?.url ??
                 packet.sources[0].url,
               sourceHash,
-              publishedAt,
+              publishedAt: rowPublication,
               fetchedAt: now.toISOString(),
               documentId: result.key,
               publicationFormat: packet.sources.some((s) =>

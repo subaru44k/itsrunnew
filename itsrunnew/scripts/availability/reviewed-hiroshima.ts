@@ -4,6 +4,8 @@ const landing = 'https://www.sports-or.city.hiroshima.jp/facilities/kouiki';
 const assets = 'https://www.sports-or.city.hiroshima.jp/application/files';
 const calendar = `${assets}/1517/9558/2432/2.png`;
 const datedSchedule = `${assets}/6617/9523/0209/kouiki202612.pdf`;
+const januarySchedule = `${assets}/3617/9783/1179/kouiki202701.pdf`;
+const januaryHash = 'f2580b627d55d5d26eeb6fe712313fc835bc8ec65b633acde7009cc84b24041c';
 const policy = `${landing}/use/senyo-2`;
 const notice = `${landing}/info/12yue-bu-zhu-jing-ji-chang-ge-ren-li-yong-ke-neng-ri-noozhi-rase`;
 const scheduleNavigation = /^スケジュール\n(?:(?:[1-9]|1[0-2])月\n)+他施設のスケジュール$/m;
@@ -25,24 +27,37 @@ const useConditions = [
 ];
 
 export function reviewedHiroshimaReading(packet: AiPacket) {
+  const january = packet.sources.find(source => source.url === januarySchedule);
+  const expected = new Map(expectedSources);
+  if (january) expected.set(januarySchedule, januaryHash);
   if (packet.key !== 'hiroshima' || packet.trackId !== 'hiroshima-koiki-park-auxiliary-stadium' ||
-      packet.landingPageUrl !== landing || packet.sources.length !== expectedSources.size) return null;
+      packet.landingPageUrl !== landing || packet.sources.length !== expected.size) return null;
   const seen = new Set<string>();
   for (const source of packet.sources) {
     const url = source.name === 'hiroshima-notice-publication.txt' && source.url === `${landing}/info` ? landing : source.url;
-    let hash = url === datedSchedule ? source.originalPdfHash : source.hash;
+    let hash = url === datedSchedule || url === januarySchedule ? source.originalPdfHash : source.hash;
     if (url === policy || url === notice) {
       if (source.kind !== 'text' || digest(source.content) !== source.hash) return null;
       // The shared navigation rotates monthly PDF links. The selected dated
       // PDF, notice date, calendar, and rules are verified independently.
       hash = digest(source.content.replace(scheduleNavigation, 'スケジュール\n他施設のスケジュール'));
     }
-    if (seen.has(url) || expectedSources.get(url) !== hash || !hash) return null;
+    if (seen.has(url) || expected.get(url) !== hash || !hash) return null;
     seen.add(url);
   }
   const schedule = packet.sources.find(source => source.url === calendar)!;
   const rows = new Map<string, AiRow>();
   for (const date of packet.dates) {
+    // The events grid gives explicit closures only. Empty cells do not establish public access.
+    if (january && /^2027-01-(01|02|03|07|14|21|28)$/.test(date)) {
+      rows.set(date, {
+        id: `hiroshima-${date}`, date, status: 'unavailable', periods: [],
+        conditions: ['補助競技場の休場日。'],
+        evidence: [{ source: january.name, location: `令和9年1月行事予定・補助競技場 ${date.slice(-2)}日`, quote_or_symbol: '休場日' }],
+        unknown_reason: null,
+      });
+      continue;
+    }
     if (!date.startsWith('2026-12-') || !validDate(date)) {
       rows.set(date, {
         id: `hiroshima-${date}`, date, status: 'unknown', periods: [], conditions: [], evidence: [],
@@ -68,6 +83,6 @@ export function reviewedHiroshimaReading(packet: AiPacket) {
   }
   return {
     rows, publishedAt: '2026-12-01', cacheHit: false, usage: null,
-    key: `reviewed-hiroshima-20261201-${digest(JSON.stringify([...expectedSources]))}`,
+    key: `reviewed-hiroshima-20261201-${digest(JSON.stringify([...expected]))}`,
   };
 }

@@ -748,7 +748,7 @@ function availablePeriodLabels(availability: TrackAvailability) {
   return merged.map(period => {
     const time = period.from && period.to ? `${period.from}〜${period.to}` : (isEnglish.value ? 'During opening hours' : '開場時間内');
     const eligibility = period.eligibility === 'local_resident_worker_student' ? (isEnglish.value ? ' / Eligible local users only' : '・市内在住・在勤・在学者のみ') : '';
-    const conditions = availability.evidence.collector.startsWith('official-schedule-') || availability.evidence.collector === 'misato-three-slot-reservation'
+    const conditions = availability.evidence.collector.startsWith('official-schedule-') ||      ['misato-three-slot-reservation', 'ageo-individual-use-list'].includes(availability.evidence.collector)
       ? visitorConditions(period.conditions, isEnglish.value) : [];
     return [`${time}（${scopeLabel(period.scope)}）${eligibility}`, ...conditions].join(' / ');
   });

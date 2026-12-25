@@ -184,6 +184,17 @@ describe('PDF availability parsers', () => {
     }
   });
 
+  it('keeps the Ageo lane repair restriction on the added December dates', async () => {
+    const pdf = await extractPdf(new Uint8Array(await readFile(new URL('./fixtures/official-20261225/ageo.pdf', import.meta.url))));
+    for (const day of [28, 29, 30]) {
+      expect(parseAgeoPdf(pdf, '2026-12-' + day).periods).toMatchObject([
+        {from:'09:00', to:'17:00', conditions:['explicit_individual_use_day', 'ageo_lane_repairs']},
+      ]);
+    }
+    expect(parseAgeoPdf(pdf, '2026-12-27').status).toBe('unknown');
+    expect(parseAgeoPdf(ageo, '2026-08-27').periods[0].conditions).not.toContain('ageo_lane_repairs');
+  });
+
   it('requires an explicit Ageo individual-use listing', () => {
     expect(parseAgeoPdf(ageo, '2026-08-27').status).toBe('available');
     expect(parseAgeoPdf(ageo, '2026-08-24')).toMatchObject({ status: 'unknown', unknownReason: 'insufficient_information' });
@@ -295,7 +306,7 @@ describe('PDF source discovery and failures', () => {
     expect(result.pdfUrl).toBe('https://www.parks.or.jp/sep.pdf');
     expect(result.documentId).toBe('sep.pdf');
     expect(result.sourceHash).toMatch(/^sha256:/);
-    expect(result.parserVersion).toBe('1.1.0');
+    expect(result.parserVersion).toBe('1.2.0');
   });
 
   it('discovers current Kanagawa and Expo 70 monthly PDFs from stable official pages', async () => {

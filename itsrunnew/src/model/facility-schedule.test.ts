@@ -164,3 +164,9 @@ describe('today decision and visitor restrictions', () => {
     expect(scheduleWarnings(item, false)).toEqual([]);
   });
 });
+
+it('shows the Ageo repair restriction without exposing the listing marker', () => {
+  const conditions = ['explicit_individual_use_day', 'ageo_lane_repairs'];
+  expect(visitorConditions(conditions, false)).toEqual(['レーン改修のため一部使用不可']);
+  expect(visitorConditions(conditions, true)).toEqual(['Parts of the track are closed for lane repairs']);
+});

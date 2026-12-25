@@ -1,3 +1,4 @@
+import { withReservations } from './oda-reservations';
 import { localDateKey, type AvailabilityPeriod, type ScheduleSupplement, type TrackAvailability } from '../../src/model/availability';
 import reviewedPosts from './reviewed-yoyogi-posts.json';
 
@@ -41,8 +42,10 @@ export async function reviewedYoyogiCalendar(
   record: TrackAvailability, expectedNotices: readonly string[], getNoticeHash: (url: string) => Promise<string>,
 ): Promise<TrackAvailability> {
   if (record.trackId !== 'yoyogi-park-athletic-track' || record.status === 'unavailable' ||
-      !/^\d{4}-\d{2}-(0[1-9]|[12]\d|3[01])$/.test(record.date)
-      || !reviewedPosts.some(post => post.month === record.date.slice(0, 7))) return record;
+      !/^\d{4}-\d{2}-(0[1-9]|[12]\d|3[01])$/.test(record.date)) return record;
+  if (!reviewedPosts.some(post => post.month === record.date.slice(0, 7))) {
+    return withReservations(record, expectedNotices, () => getNoticeHash(yoyogiClosureNoticeUrl));
+  }
 
   const day = Number(record.date.slice(-2));
   const slots = yoyogiPostSlots(record.date, record.freshness.checkedAt, reviewedPosts);

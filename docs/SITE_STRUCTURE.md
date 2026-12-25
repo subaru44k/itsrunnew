@@ -97,3 +97,7 @@ MacのChromeで `itsrunnew/` から `npm run capture:track-x` を実行する。
 久留米は公式Xの投稿日時を日本時間に換算し、確認した当日の本場9〜17時だけを採用する。世田谷は当日案内の掲載外利用不可の明記に従う。練馬は12月25日版の12月29日〜1月3日を休園とし、曜日の合わない1月4日は未確認。瑞穂北は1月表のピンクの枠、金岡は陸上の共用枠だけを掲載し、1月23日の対象者限定枠は一般開放に含めない。原本と掲載ページは `scripts/availability/fixtures/official-20261225/` に保存した（金岡・瑞穂北）。
 
 広島広域公園補助競技場は1月行事表も同時に届く場合、12月の個人利用表と各原本を照合する。12月25日は17〜21時。1月は行事表の休場日だけを採用し、空欄は未確認とする。
+
+### 織田の承認済み貸切枠
+
+[1月の承認記録](../itsrunnew/scripts/availability/oda-approved.json)は初期状態では空。[既存のInstagram補足](../itsrunnew/scripts/availability/reviewed-yoyogi-calendar.ts)が担当しない月は[貸切照合](../itsrunnew/scripts/availability/oda-reservations.ts)に進み、公式情報と承認済みの時間帯を照合する。reviewSlots を持つ場合は検索・詳細・日程一覧に[時間帯別の表示](../itsrunnew/src/components/ReviewSlots.vue)を使い、期限切れ時は外す。日別・競技場別とも同じ収集結果を使う。[承認PRと配信の手順](ODA_APPROVAL_RELEASE.md)に対象原本、オフライン検証、未接続部分を記載。GitHubへの提案と配信確認の関数は自動起動しない。

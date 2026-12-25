@@ -48,7 +48,7 @@ export async function rebuildOda(read:(key:string)=>Promise<any>, parent:string,
     assert(record.evidence.sourceHash && record.evidence.sourceHash===old.evidence.sourceHash);
     assert(record.status!=='unknown'||record.unknownReason==='insufficient_information');
     const desired=approvals.posts[0]?.changes[day.date.slice(-2)]??'---';
-    for (let slot=0;slot<3;slot++) assert.equal(record.reviewSlots?.[slot]==='L',desired[slot]==='P');
+    assert.equal(record.reviewOverrides??'---',desired);
     day.facilities[index]=record;
   }
   assert.deepEqual(await read('manifest.json'),m);

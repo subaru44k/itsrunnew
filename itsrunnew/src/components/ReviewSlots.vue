@@ -10,8 +10,8 @@
 <script setup lang="ts">
 defineProps<{ slots: string; english: boolean; compact?: boolean }>();
 const labels: Record<string, string[]> = {
-  A: ['一般開放', 'Open'], '?': ['要確認', 'Confirm'], L: ['利用不可（貸切）', 'Unavailable (reserved)'],
-  M: ['利用不可（整備）', 'Unavailable (maintenance)'], C: ['利用不可（休場）', 'Closed'],
+  A: ['一般開放', 'Open'], '?': ['要確認', 'Confirm'], L: ['利用不可', 'Unavailable'],
+  M: ['利用不可', 'Unavailable'], C: ['利用不可', 'Unavailable'],
   P: ['利用不可', 'Unavailable'],
 };
 </script>

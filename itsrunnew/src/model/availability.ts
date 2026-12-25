@@ -40,6 +40,7 @@ export interface TrackAvailability {
   status: AvailabilityStatus;
   periods: AvailabilityPeriod[];
   reviewSlots?: string;
+  reviewOverrides?: string;
   unknownReason: UnknownReason | null;
   source: {
     url: string;
@@ -111,7 +112,7 @@ export function availabilityForTrack(trackId: string, date: string, now = new Da
   const record = dataset.facilities.find(item => item.trackId === trackId && item.date === date);
   if (!record) return unknownAvailability(trackId, date, 'outside_published_period');
   if (record.freshness.validForDate !== date || now.getTime() >= new Date(record.freshness.expiresAt).getTime()) {
-    return { ...record, status: 'unknown' as const, periods: [], reviewSlots: undefined, unknownReason: 'source_stale' as const };
+    return { ...record, status: 'unknown' as const, periods: [], reviewSlots: undefined, reviewOverrides: undefined, unknownReason: 'source_stale' as const };
   }
   return record;
 }

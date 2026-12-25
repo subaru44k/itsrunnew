@@ -36,3 +36,21 @@ export function projectApproval(snapshot) {
   const posts = snapshot.posts.filter(p=>p.month !== '2026-12');
   return validateApproval({revision:snapshot.revision,posts});
 }
+
+// Keep the diff in calendar order even though JS sorts "10" before "07".
+export function approvalText(doc) {
+  validateApproval(doc);
+  const keys = ['revision','posts','month','url','publishedAt','captionHash','imageHashes','changes',
+    ...Object.keys(reserved).sort()];
+  const text = JSON.stringify(doc, keys, 2) + '\n';
+  assert.deepEqual(JSON.parse(text), doc);
+  return text;
+}
+
+export function checkApprovalChange(before, after) {
+  const old = validateApproval(JSON.parse(before));
+  const next = validateApproval(JSON.parse(after));
+  assert.equal(after, approvalText(next), 'Expected canonical approval JSON');
+  if (next.revision === old.revision) assert.deepEqual(next, old, 'Changed approval without revision');
+  else assert(next.revision > old.revision, 'Stale approval revision');
+}

@@ -25,7 +25,7 @@ export function validationScope(paths, structuralChange = false) {
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
-  let scope = { ...validationScope([]), ...releaseScope([]), date_only: false };
+  let scope = { ...validationScope([]), ...releaseScope([]), date_only: false, oda_only: false };
   const base = process.env.BASE_SHA;
   if (base && /^[a-f0-9]{40}$/i.test(base) && !/^0+$/.test(base)) {
     let available = false;
@@ -41,13 +41,24 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
       const paths = git(['diff', '--name-only', '-z', base, 'HEAD']).split('\0').filter(Boolean);
       const structural = git(['diff', '--name-only', '--diff-filter=DR', '--no-renames', '-z', base, 'HEAD']).length > 0;
       scope = { ...validationScope(paths, structural), ...releaseScope(paths), date_only: dateOnlyPush(base) };
+      const approval = 'itsrunnew/scripts/availability/oda-approved.json';
+      scope.oda_only = paths.length === 1 && paths[0] === approval && !structural;
+      if (scope.oda_only) {
+        const { checkApprovalChange } = await import('./availability/oda-approval.mjs');
+        for (const ref of [base, 'HEAD']) {
+          if (!git(['ls-tree', ref, '--', approval]).startsWith('100644 blob ')) throw Error('Expected regular approval file');
+        }
+        checkApprovalChange(git(['show', base + ':' + approval]), git(['show', 'HEAD:' + approval]));
+        scope.daily = false;
+        scope.suites = '';
+      }
       if (scope.date_only) scope.deploy_data = false;
     }
   }
-  scope.unit_scope = scope.docs_only ? 'none' : scope.daily ? 'all' : scope.suites || 'ops';
+  scope.unit_scope = scope.oda_only ? 'oda' : scope.docs_only ? 'none' : scope.daily ? 'all' : scope.suites || 'ops';
   const output = Object.entries(scope).map(([key, value]) => `${key}=${value}`).join('\n') + '\n';
   console.log(output);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-    `Validation scope: ${scope.docs_only ? 'Markdown only' : scope.daily ? 'full deterministic regression' : scope.suites ? 'independent feature' : 'operations only'}; browser suites: ${scope.suites || 'none'}\n`);
+    `Validation scope: ${scope.oda_only ? 'Oda approval checked' : scope.docs_only ? 'Markdown only' : scope.daily ? 'full deterministic regression' : scope.suites ? 'independent feature' : 'operations only'}; browser suites: ${scope.suites || 'none'}\n`);
 }

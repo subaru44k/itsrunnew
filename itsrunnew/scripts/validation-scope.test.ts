@@ -76,6 +76,23 @@ it('uses real Git diffs for independent/mixed/renamed files and fails on whitesp
     expect(dateOutput).toContain('date_only=true');
     expect(dateOutput).toContain('deploy_data=false');
     base = git('rev-parse', 'HEAD');
+    const approvals = join(root,'itsrunnew/scripts/availability');
+    mkdirSync(approvals, {recursive:true});
+    copyFileSync(new URL('./availability/oda-approval.mjs',import.meta.url),join(approvals,'oda-approval.mjs'));
+    const file = join(approvals,'oda-approved.json');
+    writeFileSync(file,'{"revision":0,"posts":[]}\n');
+    base=commit();
+    writeFileSync(file,JSON.stringify({revision:1,posts:[]},null,2)+'\n');commit();
+    const fast=run();
+    expect(fast.status).toBe(0);
+    expect(fast.stdout).toContain('unit_scope=oda');
+    expect(fast.stdout).toContain('deploy_data=true');
+    expect(fast.stdout).toContain('deploy_app=false');
+    writeFileSync(shared,'mixed\n');commit();
+    expect(run().stdout).toContain('daily=true');
+    base=git('rev-parse','HEAD');
+    writeFileSync(file,'{"revision":0,"posts":[]}\n');commit();
+    expect(run().status).not.toBe(0);
     writeFileSync(shared, 'bad whitespace   \n'); commit();
     expect(run().status).not.toBe(0);
   } finally { rmSync(root, { recursive: true, force: true }); }

@@ -77,6 +77,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 2
       - name: Set up Node 24
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -85,11 +86,15 @@ jobs:
           cache-dependency-path: itsrunnew/package-lock.json
       - name: Install locked collector dependencies
         run: npm ci
+      - name: Rebuild only approved Oda changes from a verified fresh parent
+        id: oda
+        if: github.event_name == 'workflow_run' && needs.plan.outputs.app == 'false' && needs.plan.outputs.generation == ''
+        run: node_modules/.bin/tsx scripts/availability/oda-refresh.mts
       - name: Install PDF rendering tools
-        if: needs.plan.outputs.generation == ''
+        if: needs.plan.outputs.generation == '' && steps.oda.outputs.reused != 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils
       - name: Restore AI reading cache
-        if: needs.plan.outputs.generation == ''
+        if: needs.plan.outputs.generation == '' && steps.oda.outputs.reused != 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: itsrunnew/.cache/availability-ai
@@ -97,7 +102,7 @@ jobs:
           restore-keys: |
             availability-ai-v1-${{ runner.os }}-
       - name: Generate fresh availability range
-        if: needs.plan.outputs.generation == ''
+        if: needs.plan.outputs.generation == '' && steps.oda.outputs.reused != 'true'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ITSRUN_REQUIRE_AI_KEY: 'true'
@@ -129,6 +134,8 @@ jobs:
         run: node scripts/production-release.mjs guard "$ITSRUN_SOURCE_SHA" data
       - name: Publish only availability
         id: publish
+        env:
+          ITSRUN_ODA_FAST: ${{ steps.oda.outputs.reused }}
         run: npm run deploy:production:content
       - name: Verify published data bytes
         id: verify

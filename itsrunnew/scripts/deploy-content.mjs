@@ -193,7 +193,20 @@ export async function deploy({ bucket, distribution }) {
       const paths = plan.paths.slice(offset, offset + 1000);
       invalidationId = aws('cloudfront', 'create-invalidation', '--distribution-id', distribution,
         '--paths', ...paths, '--query', 'Invalidation.Id', '--output', 'text');
-      aws('cloudfront', 'wait', 'invalidation-completed', '--distribution-id', distribution, '--id', invalidationId);
+      // The CLI waiter sleeps 20s between checks. Poll briefly on a small
+      // approval release, then keep the regular waiter for slow invalidations.
+      let complete = false;
+      if (scope === 'data' && process.env.ITSRUN_ODA_FAST === 'true') {
+        for (let attempt=0; attempt<5; attempt++) {
+          await new Promise(done => setTimeout(done, 2000));
+          if (aws('cloudfront', 'get-invalidation', '--distribution-id', distribution,
+            '--id', invalidationId, '--query', 'Invalidation.Status', '--output', 'text') === 'Completed') {
+            complete = true;
+            break;
+          }
+        }
+      }
+      if (!complete) aws('cloudfront', 'wait', 'invalidation-completed', '--distribution-id', distribution, '--id', invalidationId);
       const status = aws('cloudfront', 'get-invalidation', '--distribution-id', distribution,
         '--id', invalidationId, '--query', 'Invalidation.Status', '--output', 'text');
       if (status !== 'Completed') throw new Error(`CloudFront invalidation ${invalidationId} did not complete.`);

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {projectApproval,validateApproval,source} from './oda-approval.mjs';
+import {approvalText,projectApproval,validateApproval,source} from './oda-approval.mjs';
 
 export const file = 'itsrunnew/scripts/availability/oda-approved.json';
 const repo = 'subaru44k/itsrunnew';
@@ -20,7 +20,7 @@ export async function propose(api, snapshot, expectedBase) {
   if (isDeepStrictEqual(current,next)) return {stage:'merged',base};
   assert.equal(base,expectedBase,'Master changed; recompute the proposal');
   assert(next.revision>current.revision,'Stale approval');
-  const text = JSON.stringify(next,null,2)+'\n';
+  const text = approvalText(next);
   const branch = 'oda-review/'+createHash('sha256').update(base+text).digest('hex').slice(0,24);
   const ref = 'git/ref/heads/'+branch;
   let tip = (await call('GET',ref))?.object.sha; // transport returns null ONLY for a missing ref

@@ -13,8 +13,8 @@
   },
   "todorokiJan": {
     "trackId": "todoroki-athletic-stadium",
-    "url": "https://kawasaki-todoroki-park.co.jp/site/wp-content/uploads/2539d315a0fd6250ca532fc9e9416af8-2.pdf",
-    "sha256": "dde84ca4d9d4acda519968cc921469a176728daa9da2b6a7f90216cf3f51ea7b",
+    "url": "https://kawasaki-todoroki-park.co.jp/site/wp-content/uploads/2539d315a0fd6250ca532fc9e9416af8-3.pdf",
+    "sha256": "e70bfa86cc2aec338b35e37ac32ba3e511f61c93dec4ade376bf98a66fe95b6b",
     "landing": "https://kawasaki-todoroki-park.co.jp/guide/track-and-field/"
   },
   "ayase": {
@@ -25,7 +25,7 @@
   "kasugai": {
     "trackId": "spore-kasugai-athletic-stadium",
     "url": "https://www.spofure-kasugai.or.jp/sports/asamiya/asamiyakojinnriyou/",
-    "sha256": "31b2fab584459018574b70db4e71837e113b58cc171e2f2e1bdf0e1e9488f3b9"
+    "sha256": "3e8c2ec91562d688661b4414c46a130c3ce1b5db9a1e1ff890d08258006f4e30"
   },
   "kashiwa": {
     "trackId": "kashiwanoha-park-athletic-stadium",
@@ -127,8 +127,8 @@
   },
   "mizuhoDec": {
     "trackId": "paloma-mizuho-north-athletic-stadium",
-    "url": "https://mizuho-loop.jp/wp-content/uploads/2026/11/%E5%8C%97%E9%99%B8%E5%80%8B%E4%BA%BA%E8%B5%B0%E8%A1%8C%E5%8F%AF%E8%83%BD%E6%97%A5%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC12%E6%9C%88261213.pdf",
-    "sha256": "49cc375d283c2f9bab2faff8fb2f04468b58ae3fc40cafd7c3eac14aa89bc2ca",
+    "url": "https://mizuho-loop.jp/wp-content/uploads/2026/11/%E5%8C%97%E9%99%B8%E5%80%8B%E4%BA%BA%E8%B5%B0%E8%A1%8C%E5%8F%AF%E8%83%BD%E6%97%A5%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC12%E6%9C%88261225.pdf",
+    "sha256": "7af21d737691c212e9dfa44e4fe9f3b37c9a8faf2d498010007356af95533b8c",
     "landing": "https://mizuho-loop.jp/news/2026/11/27/%E3%80%9011-25%E6%9B%B4%E6%96%B0%E3%80%91%E3%83%91%E3%83%AD%E3%83%9E%E7%91%9E%E7%A9%82%E3%82%B9%E3%83%9D%E3%83%BC%E3%83%84%E3%83%91%E3%83%BC%E3%82%AF-%E5%88%A9%E7%94%A8%E3%82%AB%E3%83%AC%E3%83%B3-2/"
   },
   "mihamaDec": {

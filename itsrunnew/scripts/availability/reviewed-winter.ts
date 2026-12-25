@@ -77,18 +77,19 @@ export function reviewedDates() {
     ].filter(Boolean).join('。'),
   );
   add('todorokiJan', jan, [6, 7, 14, 19, 20, 21, 22, 26, 27, 28, 30, 31], [todoroki('09:00', '17:00')]);
-  add('todorokiJan', jan, [8, 15, 29], [todoroki('09:00', '17:00', true)]);
+  add('todorokiJan', jan, [15, 29], [todoroki('09:00', '17:00', true)]);
   add('todorokiJan', jan, [16, 17, 24], [{ ...closed('午前は個人利用枠なし'), from: '09:00', to: '13:00' }, todoroki('13:00', '17:00')]);
   add('todorokiJan', jan, [23], [todoroki('09:00', '13:00'), { ...closed('午後は陸協練習会'), from: '13:00', to: '17:00' }]);
   add('todorokiJan', jan, [1, 2, 3, 4, 5, 9, 10, 11, 13], [closed('公式予定表に個人利用枠なし')]);
+  add('todorokiJan', jan, [8], [closed('リーグワン前日準備')]);
   add('todorokiJan', jan, [12, 18, 25], [closed('休場日')]);
   const kasugai = slot(
     '15:00',
     '21:00',
     '陸上のみ。当日窓口受付。投てきは砲丸のみ。走幅跳・走高跳・砲丸は雨天不可、終了20分前まで。予約状況で変更あり',
   );
-  add('kasugai', dec, [22, 24], [kasugai]);
-  add('kasugai', dec, [23], [{ ...kasugai, from: '09:00', to: '15:00' }]);
+  add('kasugai', '2027-02', [2, 4, 9, 16, 18, 25], [kasugai]);
+  add('kasugai', '2027-02', [6, 11, 14], [{ ...kasugai, from: '09:00', to: '13:00' }]);
   add('kasugai', jan, [5, 7], [kasugai]);
   const musashino = (from: string, to: string) =>
     slot(from, to, 'A開放。変更は当日の開放状況を確認', 'track_and_jogging_course');
@@ -264,9 +265,10 @@ export function reviewedDates() {
   add('kanaokaJan', jan, [25], [closed('休館日')]);
   add('mizuhoDec', dec, [19], [north('13:30')]);
   add('mizuhoDec', dec, [20], [north('13:00')]);
-  add('mizuhoDec', dec, [21, 26, 27, 29, 30, 31], [closed()]);
+  add('mizuhoDec', dec, [21, 26, 29, 30, 31], [closed()]);
   add('mizuhoDec', dec, [28], [north('09:30', '12:30')]);
-  add('mizuhoDec', dec, [22], [north('09:30')]);
+  add('mizuhoDec', dec, [25], [north('13:00')]);
+  add('mizuhoDec', dec, [22, 27], [north('09:30')]);
   add('mizuhoDec', dec, [23], [north('09:30', '14:30'), north('19:00')]);
   add('mizuhoDec', dec, [24], [north('09:30', '14:30')]);
   const evening = (from = '17:00') =>

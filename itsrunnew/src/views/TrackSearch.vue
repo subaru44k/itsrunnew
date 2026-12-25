@@ -97,7 +97,7 @@
             <ul v-if="availablePeriodLabels(selectedAvailability).length" class="availability-periods">
               <li v-for="period in availablePeriodLabels(selectedAvailability)" :key="period">{{ period }}</li>
             </ul>
-            <p v-for="source in scheduleSupplements(selectedAvailability)" :key="source.url"><a :href="source.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule (Instagram)' : '補足の利用予定（Instagram）' }}<LinkIcon /></a></p>
+            <p v-for="source in scheduleSupplements(selectedAvailability)" :key="source.url"><span v-if="source.url.includes('#board-')">{{ isEnglish ? 'Reviewed noticeboard' : '確認済みの現地掲示板' }}</span><a v-else :href="source.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule (Instagram)' : '補足の利用予定（Instagram）' }}<LinkIcon /></a></p>
             <small>{{ freshnessLabel(selectedAvailability) }}</small>
           </section>
           <dl class="track-facts">
@@ -722,6 +722,7 @@ function scheduleSupplements(availability: TrackAvailability) {
 }
 function availabilityDescription(availability: TrackAvailability) {
   if (availability.status === 'unknown') return unknownReasonLabel(availability.unknownReason);
+  if (scheduleSupplements(availability).some(p=>p.url.includes('#board-'))) return isEnglish.value ? 'Includes a reviewed noticeboard schedule.' : '確認済みの現地掲示板の情報を含みます。';
   if (availability.source.supplement && availability.status === 'unavailable') return isEnglish.value ? 'No individual use on the reviewed Instagram schedule.' : 'Instagramの予定表で個人利用不可を確認しています。';
   if (availability.source.supplement) return isEnglish.value ? 'Includes opening hours from reviewed Instagram posts. Check the official source before visiting.' : 'Instagramの投稿で確認した開放枠を含みます。利用前に公式情報をご確認ください。';
   if (availability.status === 'partially_available') return isEnglish.value ? 'Only the official periods or areas below are confirmed.' : '下記の時間帯・利用範囲のみ公式情報で確認できています。';

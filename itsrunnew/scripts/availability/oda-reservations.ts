@@ -9,20 +9,19 @@ export async function withReservations(
   record: TrackAvailability, notices: readonly string[], noticeHash: () => Promise<string>,
   snapshot = approved,
 ): Promise<TrackAvailability> {
-  const post = validateApproval(snapshot).posts[0];
+
   const { date, freshness } = record;
-  if (!post || record.trackId !== 'yoyogi-park-athletic-track' || !date.startsWith(post.month+'-') ||
+  const posts = validateApproval(snapshot).posts.filter((p:any)=>date.startsWith(p.month+'-') && p.changes[date.slice(-2)] && Date.parse(p.publishedAt)<=Date.parse(freshness.checkedAt));
+  if (!posts.length || record.trackId !== 'yoyogi-park-athletic-track' ||
       record.status === 'unavailable' || record.source.supplement || record.source.type !== 'official' ||
       record.evidence.collector !== 'yoyogi-fixed' || freshness.validForDate !== date ||
-      !(Date.parse(freshness.checkedAt) >= Date.parse(post.publishedAt) &&
-        Date.parse(freshness.checkedAt) < Date.parse(freshness.expiresAt)) ||
+      !(Date.parse(freshness.checkedAt) < Date.parse(freshness.expiresAt)) ||
       (record.status === 'unknown' && record.unknownReason !== 'insufficient_information')) return record;
-  const row = post.changes[date.slice(-2)];
-  if (!row) return record;
+
   try {
     if (!notices.includes(await noticeHash())) return record;
   } catch { return record; }
-  const next = applyReviewed(record,[post],freshness.checkedAt);
+  const next = applyReviewed(record,posts,freshness.checkedAt);
   // Keep the existing public display code for downstream readers during rollout.
   if (next===record) return record;
   return {...next,reviewSlots:next.reviewSlots.replaceAll('P','L')};

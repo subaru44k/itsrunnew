@@ -173,3 +173,16 @@ it('distinguishes an ordinary dated restriction from a newer revision or closure
   {...base,periods:[{...period,conditions:['emergency_closure']}]},
   {...base,periods:[{...period,to:'10:00'}]}])expect(await apply(record,opening)).toBe(record);
 });
+
+it('combines later boards with Instagram, strips private hashes and supports February',async()=>{
+ const board={...source,url:'https://itsrun.info/tracks/yoyogi-park-athletic-track#board-'+'d'.repeat(32),
+  publishedAt:'2026-12-24T00:00:00.000Z',changes:{'07':'AA-'}};
+ const next={...board,month:'2027-02',changes:{'07':'P--'}};
+ const doc=projectApproval({revision:12,posts:[snapshot.posts[0],board,next]});
+ expect(doc.posts[1].imageHashes).toEqual([]);
+ expect(doc.posts[1].captionHash).toBeNull();
+ expect((await apply(r,doc)).reviewSlots).toBe('AAL');
+ expect((await apply({...r,date:'2027-02-07',freshness:{...r.freshness,validForDate:'2027-02-07'}},doc)).reviewSlots).toBe('L??');
+ expect(()=>projectApproval({revision:13,posts:[{...next,changes:{'29':'P--'}}]})).toThrow();
+ expect(()=>projectApproval({revision:13,posts:[{...next,url:'https://example.org'}]})).toThrow();
+});

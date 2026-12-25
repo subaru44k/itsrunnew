@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import {lockedByDate} from './oda-policy.mjs';
+import {lockedByDate,latest} from './oda-policy.mjs';
 
 // Keep the verified source identity pinned independently of manual edits.
 export const source = {
@@ -12,15 +12,36 @@ export const source = {
 };
 const days = Array.from({length:31},(_,i)=>String(i+1).padStart(2,'0'));
 
+export const board = /^https:\/\/itsrun\.info\/tracks\/yoyogi-park-athletic-track#board-[a-f0-9]{32}$/;
+export function expectedSlots(posts,date,at){
+  return [0,1,2].map(i=>latest(posts,date,i,at)?.cell??'-').join('');
+}
 export function validateApproval(doc) {
   assert(Number.isSafeInteger(doc.revision) && doc.revision >= 0, 'Invalid revision');
   assert.deepEqual(Object.keys(doc).sort(), ['posts','revision']);
-  assert(Array.isArray(doc.posts) && doc.posts.length <= 1, 'Unexpected posts');
+  assert(Array.isArray(doc.posts) && doc.posts.length <= 24, 'Unexpected posts');
+  const seen=new Set();
   for (const post of doc.posts) {
     const {changes,...identity} = post;
-    assert.deepEqual(identity, source, 'Unexpected source');
+    const {month,url,publishedAt,imageHashes,captionHash}=identity;
+    assert.deepEqual(Object.keys(identity).sort(),Object.keys(source).sort());
+    assert(/^20\d\d-(0[1-9]|1[012])$/.test(month)&&month>='2027-01');
+    assert(typeof url==='string'&&!seen.has(month+url));
+    seen.add(month+url);
+    assert(new Date(publishedAt).toISOString()===publishedAt);
+    const valid=h=>typeof h==='string'&&/^sha256:[a-f0-9]{64}$/.test(h);
+    if(board.test(url)){
+      assert.deepEqual(imageHashes,[]);assert.equal(captionHash,null);
+    }else{
+      assert(/^https:\/\/www\.instagram\.com\/p\/[A-Za-z0-9_-]{1,32}\/$/.test(url));
+      assert(Array.isArray(imageHashes)&&imageHashes.length<=20&&imageHashes.every(valid));
+      assert(captionHash===null||valid(captionHash));
+      assert(imageHashes.length||captionHash);
+      if(url===source.url)assert.deepEqual(identity,source);
+    }
     assert(changes && Object.getPrototypeOf(changes) === Object.prototype && Object.keys(changes).length);
     for (const [day,row] of Object.entries(changes)) {
+      assert(new Date(month+'-'+day).toISOString().slice(0,10)===month+'-'+day);
       assert(days.includes(day) && typeof row === 'string' && /^[APU-]{3}$/.test(row) && row !== '---');
       assert([...row].every((c,i)=>c==='-' || !lockedByDate(post.month+'-'+day,i)), 'Protected closure or maintenance');
     }
@@ -31,7 +52,7 @@ export function validateApproval(doc) {
 // Input must come from a verified, merged approval snapshot, never an AI draft.
 export function projectApproval(snapshot) {
   assert(Array.isArray(snapshot.posts));
-  const posts = snapshot.posts.filter(p=>p.month !== '2026-12');
+  const posts = snapshot.posts.filter(p=>p.month !== '2026-12').map(p=>board.test(p.url)?{...p,imageHashes:[],captionHash:null}:p);
   return validateApproval({revision:snapshot.revision,posts});
 }
 

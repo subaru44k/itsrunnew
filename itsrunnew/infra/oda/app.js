@@ -25,8 +25,18 @@ $('login').querySelector('form').onsubmit=async e=>{
 };
 $('out').onclick=()=>{token=null;location.reload()};
 const stages={initial:'初期確認中',ready:'本番接続済み',queued:'本番反映の受付済み',checking:'GitHubで検証中',publishing:'公開処理中',published:'本番反映済み',failed:'反映を確認できませんでした'};
-const slots=doc=>new Map(Object.entries(doc?.posts[0]?.changes||{}).sort().flatMap(([d,row])=>
- [...row].flatMap((v,i)=>v==='-'?[]:[['1月'+Number(d)+'日　'+['午前 9〜12時','午後 13〜17時','夜間 18〜21時'][i],{A:'一般開放',P:'利用不可',U:'要確認'}[v]]])));
+function slots(doc){
+ const rows=new Map();
+ for(const p of [...doc?.posts??[]].sort((a,b)=>a.publishedAt.localeCompare(b.publishedAt))){
+  for(const [day,row] of Object.entries(p.changes)) [...row].forEach((v,i)=>{
+   if(v==='-')return;
+   const k=p.month+'-'+day+' '+['午前 9〜12時','午後 13〜17時','夜間 18〜21時'][i];
+   const old=rows.get(k);
+   rows.set(k,{at:p.publishedAt,value:old?.at===p.publishedAt&&old.value!==v?'U':v});
+  });
+ }
+ return new Map([...rows].map(([k,{value}])=>[k,{A:'一般開放',P:'利用不可',U:'要確認'}[value]]));
+}
 function list(id,values){
  $(id).replaceChildren(...values.map(text=>{const li=document.createElement('li');li.textContent=text;return li}));
 }

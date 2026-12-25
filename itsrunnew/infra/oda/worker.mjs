@@ -6,7 +6,7 @@ import {isDeepStrictEqual as same} from 'node:util';
 import {setTimeout as wait} from 'node:timers/promises';
 import {read,save,candidate} from './shared.mjs';
 import {githubTransport,submit,file} from '../../scripts/availability/oda-proposal.mjs';
-import {validateApproval,source} from '../../scripts/availability/oda-approval.mjs';
+import {validateApproval,expectedSlots} from '../../scripts/availability/oda-approval.mjs';
 const repo='/repos/subaru44k/itsrunnew/';
 async function client(){
  const secret=await new SecretsManagerClient({}).send(new GetSecretValueCommand({SecretId:process.env.APP_SECRET}));
@@ -28,34 +28,35 @@ async function getPublic(key){
 }
 async function verify(sha,doc){
  const manifest=await getPublic('manifest.json');
- if(manifest.sourceCommit!==sha)return false;
+ if(sha && manifest.sourceCommit!==sha)return false;
+ if(!sha)assert.equal(manifest.startDate,new Date(Date.now()+9*3600000).toISOString().slice(0,10));
  assert.match(manifest.generation,/^[0-9a-f]{24}$/);
  const folder='generations/'+manifest.generation+'/',id='yoyogi-park-athletic-track';
  const track=await getPublic(folder+'tracks/'+id+'.json');
  assert.equal(track.generation,manifest.generation);
  assert.deepEqual(track.dates,manifest.dates);
  assert.equal(track.records.length,31);
- const dates=track.records.filter(r=>r.date.startsWith(source.month+'-'));
+ const dates=track.records.filter(r=>r.date>='2027-01-01');
  assert(dates.length);
  for(let off=0;off<dates.length;off+=5){
   await Promise.all(dates.slice(off,off+5).map(async r=>{
-   assert.match(r.date,/^2027-01-\d{2}$/);
+   assert.match(r.date,/^20\d\d-\d\d-\d{2}$/);
    const day=await getPublic(folder+'dates/'+r.date+'.json');
    assert.equal(day.generation,manifest.generation);
    assert.deepEqual(day.facilities.find(f=>f.trackId===id),r);
-   const expected=doc.posts[0]?.changes[r.date.slice(-2)]||'---';
+   const expected=expectedSlots(doc.posts,r.date,manifest.generatedAt);
    assert.equal(r.reviewOverrides??'---',expected,'Review slot mismatch');
   }));
  }
  assert.equal((await getPublic('manifest.json')).generation,manifest.generation);
  return true;
 }
-async function notify(){
+async function notify(text='織田フィールドの本番反映を確認できませんでした。'){
  const result=await new SSMClient({}).send(new GetParameterCommand({Name:process.env.ALERT,WithDecryption:true}));
  const {token,chat}=JSON.parse(result.Parameter.Value);
  assert(/^\d+:[A-Za-z0-9_-]+$/.test(token)&&/^\d+$/.test(chat));
  const res=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
- headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:chat,text:'織田フィールドの本番反映を確認できませんでした。管理画面から状況を確認してください。\n'+process.env.PORTAL,link_preview_options:{is_disabled:true}})});
+ headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:chat,text:text+'管理画面から状況を確認してください。\n'+process.env.PORTAL,link_preview_options:{is_disabled:true}})});
  assert(res.ok&&(await res.json()).ok);
 }
 async function step(state){
@@ -119,6 +120,19 @@ async function tick(){
 // Only the authenticated API can request a short burst of status checks.
 // Other triggers (including recovery) perform exactly one normal tick.
 export async function handler(event,context){
+ if(event?.daily){
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    const api=await client();
+    const current=await api('GET',repo+'contents/'+file+'?ref=master');
+    const doc=validateApproval(JSON.parse(Buffer.from(current.content,'base64').toString()));
+    if(await verify(null,doc))return 'verified';
+   }catch{console.warn('Daily Oda verification unavailable')}
+   if(!attempt)await wait(7000);
+  }
+  await notify('織田の定期更新後に承認済みの予定と公開データを照合できませんでした。');
+  return 'unverified';
+ }
  let result=await tick();
  while(event?.immediate===true && ['checking','publishing'].includes(result)
    && context.getRemainingTimeInMillis()>55000){

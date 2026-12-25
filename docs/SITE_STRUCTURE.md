@@ -102,4 +102,4 @@ MacのChromeで `itsrunnew/` から `npm run capture:track-x` を実行する。
 
 ### 織田の承認済み貸切枠
 
-[1月の承認記録](../itsrunnew/scripts/availability/oda-approved.json)は初期状態では空。[既存のInstagram補足](../itsrunnew/scripts/availability/reviewed-yoyogi-calendar.ts)が担当しない月は[貸切照合](../itsrunnew/scripts/availability/oda-reservations.ts)に進み、公式情報と承認済みの時間帯を照合する。reviewSlots を持つ場合は検索・詳細・日程一覧に[時間帯別の表示](../itsrunnew/src/components/ReviewSlots.vue)を使い、期限切れ時は外す。日別・競技場別とも同じ収集結果を使う。[承認PRと配信の手順](ODA_APPROVAL_RELEASE.md)に対象原本、オフライン検証、未接続部分を記載。GitHubへの提案と配信確認の関数は自動起動しない。
+[1月の承認記録](../itsrunnew/scripts/availability/oda-approved.json)は初期状態では空。[既存のInstagram補足](../itsrunnew/scripts/availability/reviewed-yoyogi-calendar.ts)が担当しない月は[貸切照合](../itsrunnew/scripts/availability/oda-reservations.ts)に進み、公式情報と承認済みの時間帯を照合する。reviewSlots を持つ場合は検索・詳細・日程一覧に[時間帯別の表示](../itsrunnew/src/components/ReviewSlots.vue)を使い、期限切れ時は外す。日別・競技場別とも同じ収集結果を使う。[承認PRと配信の手順](ODA_APPROVAL_RELEASE.md)に対象原本、オフライン検証と復旧方法を記載。[専用管理基盤](../itsrunnew/infra/oda/stack.mjs)は既存の審査画面から別のHTTP APIで開く。Cognitoの再認証後に確定した差分を専用DynamoDBに登録し、Lambdaが保護PRの作成と配信確認を行う。

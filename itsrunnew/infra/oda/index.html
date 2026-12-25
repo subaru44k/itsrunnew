@@ -1,0 +1,27 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>織田フィールド｜本番反映</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:580px;background:#f4f7f9;color:#152f3d;font:16px/1.65 system-ui;padding:20px 14px 56px}
+h1{font-size:24px;margin:4px 0 16px}h2{font-size:18px;margin:0 0 12px}small{color:#435d6d}
+section{background:white;padding:18px;border:1px solid #dce5eb;border-radius:16px;margin:14px 0}
+button,input{font:inherit;padding:11px;width:100%;border-radius:9px;border:1px solid #a3b4be;margin:6px 0 12px}
+button{cursor:pointer;background:#00675b;color:white;border:0;font-weight:600}button:disabled{opacity:.55}
+#out{float:right;width:auto;background:transparent;color:#24586a;margin:0;padding:0;font-size:14px}
+#publish{background:#9a380c}a{color:#00675b}p{margin:8px 0 12px}
+#status{white-space:pre-line;font-weight:600}#error{color:#982e0d}
+ul{list-style:none;padding:0}li{border-top:1px solid #dae4eb;padding:9px 0}
+</style>
+<main><button id="out" hidden>ログアウト</button><small>いつラン　／　管理者専用</small><h1>織田フィールドの本番反映</h1>
+<section id="login"><h2>管理者ログイン</h2><form>
+<label>パスワード<input required id="password" type="password" autocomplete="current-password"></label>
+<label hidden id="otpLabel">認証アプリの6桁のコード<input id="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}"></label>
+<button id="enter">次へ</button></form></section>
+<p role="alert" id="error"></p>
+<div id="panel" hidden><section><small>2027年1月　／　公式Instagram</small><p id="status" role="status"></p>
+<a id="pr" hidden>GitHubで進捗を確認</a>
+<p><a href="https://itsrun.info/tracks/yoyogi-park-athletic-track" target="_blank" rel="noopener">公開中の競技場詳細 ↗</a></p>
+<button id="reload">状態を更新</button></section>
+<section><h2>公開予定の変更</h2><p id="info"></p><ul id="diff"></ul>
+<button id="publish" hidden>変更を本番に反映</button>
+<small>審査画面で「まとめて反映」が完了した貸切だけが対象です。取消は審査画面で保存・反映後、ここで差分を確認して公開してください。</small></section>
+<section><h2>本番反映を確認した貸切</h2><ul id="live"></ul></section></div></main>
+<script src="/app.js"></script></html>

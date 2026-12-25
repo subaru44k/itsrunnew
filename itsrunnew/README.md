@@ -206,4 +206,4 @@ python3 -m venv ~/.local/share/itsrun/vision-env
 
 公式巡回から更新した三郷の月替わり・瑞穂北の資料差し替えは[照合記録](../docs/AVAILABILITY.md#巡回からの修正例)を参照。検索・詳細の共用枠には三郷の1レーン使用禁止も表示します。
 
-織田フィールドの1月の貸切枠は [承認と配信の事前検証](../docs/ODA_APPROVAL_RELEASE.md)を参照。ローカルで `node_modules/.bin/vitest run scripts/availability/oda-release.test.mjs` を実行すると、公式情報の優先、取消、承認PRと配信確認を外部書き込みなしで検証できます。
+織田フィールドの1月の貸切枠は [承認・本番管理画面・配信手順](../docs/ODA_APPROVAL_RELEASE.md)を参照。ローカルで `node_modules/.bin/vitest run infra/oda/api.test.mjs scripts/availability/oda-release.test.mjs` を実行すると、公式情報の優先、取消、承認PRと配信確認を外部書き込みなしで検証できます。

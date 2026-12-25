@@ -1,5 +1,5 @@
 {
-  "revision": 10,
+  "revision": 11,
   "posts": [
     {
       "month": "2027-01",
@@ -11,7 +11,8 @@
         "14": "--P",
         "17": "PP-",
         "21": "P-P",
-        "23": "PP-"
+        "23": "PP-",
+        "24": "P--"
       },
       "url": "https://www.instagram.com/p/DhRqfWuxjLk/",
       "publishedAt": "2026-12-23T03:30:36.000Z",

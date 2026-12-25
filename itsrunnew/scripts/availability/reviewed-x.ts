@@ -8,7 +8,7 @@ type Facility = keyof typeof sources;
 const { akirudai, toneri, kurume, urayasu } = sources;
 const reviewedPosts = [
   { key: 'akirudai' as const, source: akirudai },
-  { key: 'toneri' as const, source: toneri },
+  ...toneri.map((source) => ({ key: 'toneri' as const, source })),
   // Keep each dated main-track notice independent of auxiliary evening hours.
   ...kurume.map((source) => ({ key: 'kurume' as const, source })),
   ...urayasu.map((source) => ({ key: 'urayasu' as const, source })),
@@ -44,7 +44,7 @@ function periods(key: Facility, date: string): AvailabilityPeriod[] | undefined 
     if (['2026-12-30', '2027-01-03'].includes(date)) return []; // Shaded, no explicit opening or closure.
     if (date === '2026-12-20') return [closed('終日貸切')];
   }
-  if (key === 'toneri' && date >= '2026-12-20' && date <= '2026-12-26') {
+  if (key === 'toneri' && date >= '2026-12-20' && date <= '2026-12-28') {
     const note = ['track_only', '場内撮影禁止。急な開放中止あり'];
     if (date === '2026-12-23') return [open('09:00', '21:00', ...note, '12〜13時は走り幅跳び・器具貸出返却不可')];
     if (date === '2026-12-22') note.push('午前は停電のため利用不可');
@@ -90,6 +90,7 @@ export async function reviewedX(dates: string[], now: Date, request: typeof fetc
     const { capturedAt } = source;
     if (!(Date.parse(source.postedAt) <= Date.parse(capturedAt) && Date.parse(capturedAt) <= now.getTime())) continue;
     const rows = dates.flatMap((date) => {
+      if ('startDate' in source && (date < source.startDate || date > source.endDate)) return [];
       if ('date' in source && date !== source.date) return [];
       if (key === 'kurume' && 'fromHour' in source &&
           new Date(Date.parse(source.postedAt) + 9 * 3600000).toISOString().slice(0, 10) !== date) return [];

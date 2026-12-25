@@ -145,3 +145,18 @@ it('keeps the December 25 Urayasu evening session separate from the afternoon', 
   });
   expect(records.has('2026-12-26' + post.trackId)).toBe(false);
 });
+
+it('keeps Toneri weekly sources separate and leaves the year-end closure intact', async () => {
+  const [prior, next] = sources.toneri;
+  const rows = await reviewedX(dateKeys('2026-12-26', 10), new Date(next.capturedAt), guide);
+  const get = (date: string) => rows.get(date + next.trackId);
+  expect(get('2026-12-26')?.source.url).toBe(prior.url);
+  for (const day of ['2026-12-27', '2026-12-28']) {
+    expect(get(day)).toMatchObject({
+      source: { url: next.url },
+      status: 'partially_available',
+      periods: [{ from: '18:00', to: '21:00', conditions: ['track_only', '場内撮影禁止。急な開放中止あり'] }],
+    });
+  }
+  for (const day of dateKeys('2026-12-29', 7)) expect(get(day)).toBeUndefined();
+});

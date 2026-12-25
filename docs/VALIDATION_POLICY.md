@@ -11,6 +11,7 @@
 | allowlist内の記録集 | registry/大会名unit、型検査込みbuild | archivesの日英PC/スマホ | app artifactのみ |
 | allowlist内の現地レポート | frontend service / backend core unit、型検査込みbuild | reportsの日英PC/スマホ・通信mock | frontendはappのみ。backendだけは既存の独立API配備手順 |
 | 既知のmonitor/schedulerだけ | 関連unit・実CLI反復・SMTP mock、型検査だけ | なし | site content配備なし。Scheduler基盤/設定は別手順 |
+| 織田の既存 oda-approved.json だけの変更 | 通常ファイル・正規形式・版・原本・対象枠を検証し、専用Nodeテストを実行 | なし | dataのみ。親の公開世代を照合できなければ全件収集 |
 | availability / 施設 / 共通UI / tooling / 未知・構造差分 | 全unit・必要なPython mock・型検査込みproduction build | 全feature + mixed統合 + unknown専用 | 所有prefixに応じapp/data。未知は両方 |
 
 独立機能の混在は対象unitとbrowser suiteの和集合。operationsと共有変更が混在した場合は広い検証へ戻す。`validation-scope.mjs`、`validation-unit.mjs`、`release-scope.mjs` が実装上の正本。検証範囲と公開要否を混同しない。source確認日だけの単独tracks変更は意味差分を検査し、dataの再収集を省略する。IDs・status・属性・順序なども変わる場合や比較不能なら通常のdata gateへ戻す。

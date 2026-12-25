@@ -1,3 +1,4 @@
+import {kick} from './kick.mjs';
 import {read,save,candidate} from './shared.mjs';
 import {readFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
@@ -23,6 +24,9 @@ export async function handler(e){
  const req=JSON.parse(e.body);
  if(current.version!==req.version||!proposed||proposed.sha!==req.sha||!(req.action==='publish'?canSubmit:req.action==='retry'&&canRetry))return respond(409);
  await save(current,{stage:'queued',target:proposed.doc,source:proposed.sha,live:current.live,started:Date.now()});
+ // The durable conditional write is authoritative. The schedule recovers
+ // missed invocations without asking the reviewer to resubmit.
+ try{await kick()}catch{console.warn('Immediate wake-up unavailable, scheduled check retained')}
  return respond(202,'{}');
  }catch(err){return respond(err.name==='ConditionalCheckFailedException'?409:503)}
 }

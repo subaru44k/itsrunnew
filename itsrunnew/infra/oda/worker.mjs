@@ -97,7 +97,7 @@ async function step(state){
  }else assert(Date.now()-state.mergedAt<45*60000,'Deployment timed out');
  return 'publishing';
 }
-export async function handler(){
+async function tick(){
  const s=await read();
  if(['published','ready'].includes(s.stage))return s.stage;
  if(s.stage==='failed'){
@@ -114,4 +114,16 @@ export async function handler(){
   await save(s,{...s,stage:'failed'});
   return 'failed';
  }
+}
+
+// Only the authenticated API can request a short burst of status checks.
+// Other triggers (including recovery) perform exactly one normal tick.
+export async function handler(event,context){
+ let result=await tick();
+ while(event?.immediate===true && ['checking','publishing'].includes(result)
+   && context.getRemainingTimeInMillis()>55000){
+  await wait(10000);
+  result=await tick();
+ }
+ return result;
 }

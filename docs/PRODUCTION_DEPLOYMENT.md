@@ -143,3 +143,7 @@ source確認日だけの単独tracks変更は意味差分を検査してdata再�
 ## アクセス解析の地域判定
 
 `/privacy-region` はCloudFrontの専用behaviorとFunctionで返すため、初回はhosting stackを先に更新する。現行のdomain・certificate ARNを維持したCDK差分に専用behavior・Function・Origin Request Policyだけが含まれることを確認する。公開されたendpointでHTTP 204、`Cache-Control: no-store`、日本から `X-ItsRun-Analytics-Region: JP` が返ることを確認してから、検証済みapp artifactを配備する。判定できない場合の動作と公開後のanalytics smokeは [ANALYTICS.md](ANALYTICS.md) を参照。
+
+## 織田の承認差分
+
+[承認記録だけの配信](ODA_APPROVAL_RELEASE.md)は検証済みの親世代を再利用できた場合のみ全件収集を省く。公開前後の検証、所有範囲とロールバックは共通。CloudFrontは短い間隔で完了を確認し、長引く場合は通常の待機処理に戻る。

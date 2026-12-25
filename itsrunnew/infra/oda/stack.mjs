@@ -32,7 +32,7 @@ async function create(name,env){
  await build({entryPoints:['infra/oda/'+name+'.mjs'],bundle:true,format:'cjs',platform:'node',target:'node22',external:['@aws-sdk/*'],outfile:dir+'/index.js'});
  if(name==='api')for(const f of ['index.html','app.js'])copyFileSync('infra/oda/'+f,dir+'/'+f);
  const lambda=new fn.Function(stack,name,{runtime:fn.Runtime.NODEJS_22_X,handler:'index.handler',memorySize:256,
- code:fn.Code.fromAsset(dir),timeout:cdk.Duration.seconds(name==='api'?10:90),reservedConcurrentExecutions:name==='api'?3:1,
+ code:fn.Code.fromAsset(dir),timeout:cdk.Duration.seconds(name==='api'?10:180),reservedConcurrentExecutions:name==='api'?3:1,
  environment:{TABLE:table.tableName,REVIEW:review.GitQueue,...env},
  logGroup:new logs.LogGroup(stack,name+'Logs',{retention:logs.RetentionDays.ONE_WEEK})});
  const allow=(actions,resources,keys)=>lambda.addToRolePolicy(new iam.PolicyStatement({actions,resources,
@@ -47,6 +47,8 @@ async function create(name,env){
 }
 const front=await create('api',{ADMIN:admin,CLIENT:client.ref});
 const worker=await create('worker',{APP_SECRET:secret,ALERT:alert,PORTAL:api.apiEndpoint});
+front.addEnvironment('WORKER',worker.functionName);
+front.addToRolePolicy(new iam.PolicyStatement({actions:['lambda:InvokeFunction'],resources:[worker.functionArn]}));
 const authz=new HttpJwtAuthorizer('Cognito','https://cognito-idp.'+region+'.amazonaws.com/'+review.Pool,{jwtAudience:[client.ref]});
 const integration=new HttpLambdaIntegration('AdminHandler',front);
 for(const path of ['/','/app.js'])api.addRoutes({path,methods:[http.HttpMethod.GET],integration});

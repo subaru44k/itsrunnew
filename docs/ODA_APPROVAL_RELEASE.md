@@ -31,7 +31,7 @@ node_modules/.bin/tsx scripts/availability/oda-rehearsal.mts .cache/snapshot .ca
 ## 処理と復旧
 
 - [API](../itsrunnew/infra/oda/api.mjs)は専用Cognitoクライアントの管理者だけに状態を返す。審査側のマージ済みデータとジョブの一致、期限、出典、審査版を確認し、専用DynamoDBに条件付きで登録する。ブラウザから予定そのものは受け取らない。審査側のテーブル、ユーザープール、通知設定は ItsRunJuneReviewPreviewStack に依存するため削除しない。
-- [ワーカー](../itsrunnew/infra/oda/worker.mjs)は3分間隔で1件ずつ処理する。待機中は状態を読むだけ。既存スケジューラのGitHub Appから対象リポジトリのContentsとPull requestsに絞った短期トークンを発行する。[PR処理](../itsrunnew/scripts/availability/oda-proposal.mjs)は承認ファイル1件だけの変更と先頭コミットを照合し、必須のNode 24 validationを条件に自動マージを申請する。配信は既存のDeploy Productionに任せる。
+- [ワーカー](../itsrunnew/infra/oda/worker.mjs)は公開要求の保存直後に非同期で起動し、処理中は短時間だけ10秒間隔で進行を確認する。起動に失敗しても3分間隔で再開する。待機中は状態を読むだけ。既存スケジューラのGitHub Appから対象リポジトリのContentsとPull requestsに絞った短期トークンを発行する。[PR処理](../itsrunnew/scripts/availability/oda-proposal.mjs)は承認ファイル1件だけの変更と先頭コミットを照合し、必須のNode 24 validationを条件に自動マージを申請する。配信は既存のDeploy Productionに任せる。
 - 公開中のmanifestのコミットとmasterを比較し、同一世代の織田の競技場別データ、公開期間内の1月の日別データ、承認済みの貸切を照合する。PR待ちは30分、配信待ちはマージ検知後45分が目安。25分経過した同じコミットはデータ更新を1回だけ再要求する。エラーを3回記録すると失敗に移り、次の起動でTelegram通知を試みる。正常時は通知しない。公開後の日次監視は既存の監視処理を使う。
 - 復旧時はmasterの承認記録と公開世代を先に確認する。キューを消しても承認取消にはならない。新規処理を止める場合は下記の無効設定で再デプロイする。すでに提出したPRや配信は別途確認する。誤った承認は新しい版で取り消す。
 
@@ -44,3 +44,9 @@ umask 077
 node_modules/.bin/cdk synth ItsRunOdaPublicationStack -a 'node infra/oda/stack.mjs' -o .cache/oda-cdk
 node_modules/.bin/cdk deploy ItsRunOdaPublicationStack -a .cache/oda-cdk
 ```
+
+## 承認記録だけを変更する場合
+
+同じ版は内容を変えずに正規のキー順に整える場合だけ許容する。変更・取消には新しい版が必要。既存の承認JSONだけの変更をPRとmaster双方で検査する。追加・削除・混在差分は従来の検証へ戻す。
+
+公開データのコミットが親と一致し、生成後5時間57分未満で当日から31日分の全データを再検証できた場合に、対象月の織田を公式案内から計算し直す。旧貸切枠は引き継がない。生成日時は維持し、公開前の6時間制約を再確認する。公式ページの変更、世代切替、期限切れ等は全件収集に戻す。日次、手動再取得、ロールバックの動作は従来どおり。公開後のバイト確認まで時間を測る。サイトへの反映と管理画面での検知には時間差がある。

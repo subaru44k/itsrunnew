@@ -1116,7 +1116,7 @@ const fixedConfigs: FixedConfig[] = [
   },
 ];
 
-async function collectFixed(config: FixedConfig, context: CollectorContext) {
+export async function collectFixed(config: FixedConfig, context: CollectorContext) {
   try {
     const source = await request(config.url, context.fetchImpl);
     const text = stripHtml(source.html);

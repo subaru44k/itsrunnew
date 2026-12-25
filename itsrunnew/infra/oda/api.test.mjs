@@ -1,4 +1,6 @@
 import {beforeEach,afterEach,expect,it,vi} from 'vitest';
+import {kick} from './kick.mjs';
+vi.mock('./kick.mjs',()=>({kick:vi.fn()}));
 import {handler} from './api.mjs';
 import {candidate,read,save} from './shared.mjs';
 vi.mock('./shared.mjs',()=>({candidate:vi.fn(),read:vi.fn(),save:vi.fn()}));
@@ -30,6 +32,7 @@ it('queues only the server-side snapshot with a matching version and origin',asy
  expect((await handler({...request(),body:'{}'})).statusCode).toBe(409);
  expect(save).not.toHaveBeenCalled();
  expect((await handler(request())).statusCode).toBe(202);
+ expect(kick).toHaveBeenCalledTimes(1);
  expect(save).toHaveBeenCalledWith(expect.objectContaining({version:'old'}),expect.objectContaining({
   stage:'queued',live,target:proposed.doc,source:proposed.sha
  }));
@@ -47,4 +50,10 @@ it('allows removal of the last reservation with a new approved revision',async()
  read.mockResolvedValue({stage:'published',live:proposed.doc,version:'old'});
  candidate.mockResolvedValue({sha:'b'.repeat(40),doc:{revision:11,posts:[]}});
  expect(JSON.parse((await handler(request('GET'))).body).canSubmit).toBe(true);
+});
+
+it('keeps a durable queue if the immediate invocation fails',async()=>{
+ vi.mocked(kick).mockRejectedValueOnce(Error('unavailable'));
+ expect((await handler(request())).statusCode).toBe(202);
+ expect(save).toHaveBeenCalledTimes(1);
 });

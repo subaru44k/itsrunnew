@@ -246,6 +246,22 @@ export function reviewedDates() {
   add('yanagishimaJan', jan, [10, 17, 24, 31], [yanagishima('19:00', '22:00')]);
   add('yanagishimaJan', jan, [29], [yanagishima('14:30', '22:00')]);
   const north = (from: string, to = '21:00') => slot(from, to, '北陸上競技場。当日の変更は管理事務所へ確認');
+  add('mizuhoJan', jan, [1, 2, 3, 4, 9, 10, 16, 17, 18, 23, 31], [closed('休場・専用利用等で個人走行枠なし')]);
+  add('mizuhoJan', jan, [5, 8, 11, 12, 15, 22, 25, 26], [north('09:30')]);
+  add('mizuhoJan', jan, [6, 13, 20, 27], [north('09:30', '14:30'), north('19:00')]);
+  add('mizuhoJan', jan, [7, 14, 21, 28], [north('09:30', '14:30')]);
+  add('mizuhoJan', jan, [19], [north('12:30')]);
+  add('mizuhoJan', jan, [24, 30], [north('17:00')]);
+  add('mizuhoJan', jan, [29], [north('09:30', '12:30'), north('17:00')]);
+
+  // January 23 is restricted to disabled users and carers. No general session.
+  const kanaoka = (from = '17:30', to = '19:00') => slot(from, to,
+    '共用券が必要。中長距離2・3、短距離4〜6、ハードル7・8レーン。1レーン不可。車いす利用時は車いす1・2、中長距離3・4、短距離5・6。' +
+    'フィールドは走幅跳・三段跳・砲丸投・走高跳のみ。高校生以下の砲丸投は指導者立会い。全天候用ピン9mm以下',
+    'lane_subset');
+  add('kanaokaJan', jan, [8, 11, 15, 18, 20, 22, 27], [kanaoka()]);
+  add('kanaokaJan', jan, [13, 29], [kanaoka(), kanaoka('19:15', '20:45')]);
+  add('kanaokaJan', jan, [25], [closed('休館日')]);
   add('mizuhoDec', dec, [19], [north('13:30')]);
   add('mizuhoDec', dec, [20], [north('13:00')]);
   add('mizuhoDec', dec, [21, 26, 27, 29, 30, 31], [closed()]);

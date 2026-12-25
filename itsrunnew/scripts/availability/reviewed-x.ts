@@ -91,6 +91,8 @@ export async function reviewedX(dates: string[], now: Date, request: typeof fetc
     if (!(Date.parse(source.postedAt) <= Date.parse(capturedAt) && Date.parse(capturedAt) <= now.getTime())) continue;
     const rows = dates.flatMap((date) => {
       if ('date' in source && date !== source.date) return [];
+      if (key === 'kurume' && 'fromHour' in source &&
+          new Date(Date.parse(source.postedAt) + 9 * 3600000).toISOString().slice(0, 10) !== date) return [];
       const slots = 'closed' in source && source.closed
         ? [closed('公式Xと施設案内で確認した休館日')]
         : 'fromHour' in source && source.fromHour && source.toHour

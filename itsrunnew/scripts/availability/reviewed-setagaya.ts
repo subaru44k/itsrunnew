@@ -3,6 +3,13 @@ import { digest, type AiPacket, type AiRow } from './ai-runtime';
 const landing = 'https://www.se-sports.or.jp/facility/sougou/';
 const reviewedNotices = [
   {
+    date: '2026-12-25',
+    url: 'https://www.se-sports.or.jp/news/24007/',
+    hash: '4fc947ba4b14438a754e83fa20b8271d5214e5436a1f1398c449ae3716a6be62',
+    condition: '当日の公式案内では、陸上競技場の個人利用はできません。',
+    location: '12月25日 個人利用可能時間帯',
+  },
+  {
     date: '2026-11-22',
     url: 'https://www.se-sports.or.jp/news/23438/',
     hash: 'c5538d076b271e2282d53ba7ae8c336a6f2a4aabcaf925365fa04ffe9fc824a3',

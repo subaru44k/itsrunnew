@@ -80,3 +80,26 @@ it.each([
   })).toBeNull();
   expect(reviewedHiroshimaReading({ ...packet, trackId: 'different-track' })).toBeNull();
 });
+
+it('keeps Dec 25 evening only when January events join the December personal calendar', async () => {
+  const january = `${assets}/3617/9783/1179/kouiki202701.pdf`;
+  const pages = new Map([[landing, 0], [landing + '/use/senyo-2', 1], [notice, 4], [landing + '/info', 7]]);
+  const packet = await buildAiPacket(facility, ['2026-12-25', '2027-01-01'], new Date('2026-12-25T01:00Z'), async input => {
+    const url = String(input);
+    const index = pages.get(url);
+    if (index === undefined && url !== january) return fetchFixture(false)(input);
+    const name = url === january ? 'kouiki202701.pdf' : `kouiki${index}.html.gz`;
+    const data = readFileSync(new URL('./fixtures/official-20261225/' + name, import.meta.url));
+    return new Response(Uint8Array.from(url === january ? data : gunzipSync(data)));
+  });
+  const rows = reviewedHiroshimaReading(packet)?.rows;
+  expect(rows?.get('2026-12-25')?.periods).toMatchObject([{ start: '17:00', end: '21:00' }]);
+  expect(rows?.get('2026-12-26')?.periods[0].start).toBe('09:00');
+  expect(rows?.get('2027-01-04')?.status).toBe('unknown');
+  expect([...rows!.values()].filter(r => r.date.startsWith('2027') && r.status === 'unavailable')
+    .map(r => r.date.slice(-2))).toEqual(['01', '02', '03', '07', '14', '21', '28']);
+  const pdf = packet.sources.find(s => s.url === january)!;
+  expect(rows?.get('2027-01-01')?.evidence[0].source).toBe(pdf.name);
+  expect(reviewedHiroshimaReading({ ...packet, sources: packet.sources.map(s =>
+    s === pdf ? { ...s, originalPdfHash: digest('changed') } : s) })).toBeNull();
+});

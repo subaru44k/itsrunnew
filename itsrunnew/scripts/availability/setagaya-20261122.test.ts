@@ -7,6 +7,7 @@ import { reviewedSetagayaReading } from './reviewed-setagaya';
 
 const config = aiFacilities.find(facility => facility.key === 'setagaya')!;
 describe.each([
+  { article: '24007', date: '2026-12-25', nextDate: '2026-12-26' },
   { article: '23438', date: '2026-11-22', nextDate: '2026-11-23' },
   { article: '23447', date: '2026-11-24', nextDate: '2026-11-25' },
   { article: '23492', date: '2026-11-25', nextDate: '2026-11-26' },

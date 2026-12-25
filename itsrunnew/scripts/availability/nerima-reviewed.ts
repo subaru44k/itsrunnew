@@ -22,7 +22,8 @@ export const nerimaDecember11PdfHash = 'sha256:79992e4952e8af6f3b741445529fa0a8f
 export const nerimaDecember15PdfHash = 'sha256:87584ecadb599694c29a680567693a2e3a27814f470cbe31391752737d39e590';
 export const nerimaDecember18PdfHash = 'sha256:35b49c602ec90562a62442e53ca7894b41b2fd4b6f6d4c7df6a6d8225ac91c6e';
 export const nerimaDecember22PdfHash = 'sha256:e10fabd5e43dbdd5f25b0af3e740bc330e442f7649a843ec3891678c9b293dd0';
-export const isReviewedNerimaPdf = (hash: string) => hash === nerimaDecember22PdfHash || hash === nerimaDecember18PdfHash || hash === nerimaDecember15PdfHash || hash === nerimaDecember11PdfHash || hash === nerimaDecember8PdfHash || hash === nerimaDecember4PdfHash || hash === nerimaReviewedPdfHash || hash === nerimaOctober16PdfHash || hash === nerimaOctober20PdfHash || hash === nerimaOctober23PdfHash || hash === nerimaOctober27PdfHash || hash === nerimaOctober30PdfHash || hash === nerimaNovember2PdfHash || hash === nerimaNovember6PdfHash || hash === nerimaNovember10PdfHash || hash === nerimaNovember13PdfHash || hash === nerimaNovember17PdfHash || hash === nerimaNovember20PdfHash || hash === nerimaNovember24PdfHash || hash === nerimaNovember27PdfHash || hash === nerimaDecember1PdfHash;
+export const nerimaDecember25PdfHash = 'sha256:151781b3551a059b968eca3d46abfcb1f07568a4c9c547aadea4d10b8690e560';
+export const isReviewedNerimaPdf = (hash: string) => hash === nerimaDecember25PdfHash || hash === nerimaDecember22PdfHash || hash === nerimaDecember18PdfHash || hash === nerimaDecember15PdfHash || hash === nerimaDecember11PdfHash || hash === nerimaDecember8PdfHash || hash === nerimaDecember4PdfHash || hash === nerimaReviewedPdfHash || hash === nerimaOctober16PdfHash || hash === nerimaOctober20PdfHash || hash === nerimaOctober23PdfHash || hash === nerimaOctober27PdfHash || hash === nerimaOctober30PdfHash || hash === nerimaNovember2PdfHash || hash === nerimaNovember6PdfHash || hash === nerimaNovember10PdfHash || hash === nerimaNovember13PdfHash || hash === nerimaNovember17PdfHash || hash === nerimaNovember20PdfHash || hash === nerimaNovember24PdfHash || hash === nerimaNovember27PdfHash || hash === nerimaDecember1PdfHash;
 export const nerimaGuideUrl = 'https://www.city.nerima.tokyo.jp/shisetsu/koen/undo/nerima.files/kakuninnhouhou_kaihoujoukyou.pdf';
 export const nerimaReviewedGuideHash = 'sha256:464257780a924b091241d55a04d062addbb507d535316a043a14b0c2524a4ffb';
 
@@ -48,10 +49,12 @@ export function reviewedNerimaPdf(sourceHash: string, date: string): PdfParseRes
   const december11 = sourceHash === nerimaDecember11PdfHash;
   const december15 = sourceHash === nerimaDecember15PdfHash;
   const december18 = sourceHash === nerimaDecember18PdfHash;
-  const december22 = sourceHash === nerimaDecember22PdfHash;
+  // Identical overlapping cells. January 4 is labelled Thursday, inconsistent with 2027.
+  const december25 = sourceHash === nerimaDecember25PdfHash;
+  const december22 = december25 || sourceHash === nerimaDecember22PdfHash;
   const winterHours = december22 || december18 || december15 || december11 || december8 || december4 || december1 || november27 || november24 || november20 || november17 || november13 || november10 || november6 || october27 || october30 || november2;
-  const publishedAt = december22 ? '2026-12-22' : december18 ? '2026-12-18' : december15 ? '2026-12-15' : december11 ? '2026-12-11' : december8 ? '2026-12-08' : december4 ? '2026-12-04' : december1 ? '2026-12-01' : november27 ? '2026-11-27' : november24 ? '2026-11-24' : november20 ? '2026-11-20' : november17 ? '2026-11-17' : november13 ? '2026-11-13' : november10 ? '2026-11-10' : november6 ? '2026-11-06' : november2 ? '2026-11-02' : october30 ? '2026-10-30' : october27 ? '2026-10-27' : october23 ? '2026-10-23' : october20 ? '2026-10-20' : october16 ? '2026-10-16' : '2026-10-13';
-  const endDate = december22 ? '2026-12-28' : december18 ? '2026-12-24' : december15 ? '2026-12-21' : december11 ? '2026-12-17' : december8 ? '2026-12-14' : december4 ? '2026-12-10' : december1 ? '2026-12-07' : november27 ? '2026-12-03' : november24 ? '2026-11-30' : november20 ? '2026-11-26' : november17 ? '2026-11-23' : november13 ? '2026-11-19' : november10 ? '2026-11-16' : november6 ? '2026-11-12' : november2 ? '2026-11-09' : october30 ? '2026-11-05' : october27 ? '2026-11-02' : october23 ? '2026-10-29' : october20 ? '2026-10-26' : october16 ? '2026-10-22' : '2026-10-19';
+  const publishedAt = december25 ? '2026-12-25' : december22 ? '2026-12-22' : december18 ? '2026-12-18' : december15 ? '2026-12-15' : december11 ? '2026-12-11' : december8 ? '2026-12-08' : december4 ? '2026-12-04' : december1 ? '2026-12-01' : november27 ? '2026-11-27' : november24 ? '2026-11-24' : november20 ? '2026-11-20' : november17 ? '2026-11-17' : november13 ? '2026-11-13' : november10 ? '2026-11-10' : november6 ? '2026-11-06' : november2 ? '2026-11-02' : october30 ? '2026-10-30' : october27 ? '2026-10-27' : october23 ? '2026-10-23' : october20 ? '2026-10-20' : october16 ? '2026-10-16' : '2026-10-13';
+  const endDate = december25 ? '2027-01-03' : december22 ? '2026-12-28' : december18 ? '2026-12-24' : december15 ? '2026-12-21' : december11 ? '2026-12-17' : december8 ? '2026-12-14' : december4 ? '2026-12-10' : december1 ? '2026-12-07' : november27 ? '2026-12-03' : november24 ? '2026-11-30' : november20 ? '2026-11-26' : november17 ? '2026-11-23' : november13 ? '2026-11-19' : november10 ? '2026-11-16' : november6 ? '2026-11-12' : november2 ? '2026-11-09' : october30 ? '2026-11-05' : october27 ? '2026-11-02' : october23 ? '2026-10-29' : october20 ? '2026-10-26' : october16 ? '2026-10-22' : '2026-10-19';
   if (date < publishedAt || date > endDate) {
     return {
       status: 'unknown', periods: [], unknownReason: 'outside_published_period',
@@ -68,7 +71,7 @@ export function reviewedNerimaPdf(sourceHash: string, date: string): PdfParseRes
   const hasAvailability = fullTrack || halfMorning || halfNoon || greenNoon || halfAfternoon;
   const halfConditions = ['陸上競技場の半面のみ一般開放。団体利用区画には入れません。'];
   const maintenance = (november27 || november24) && date === '2026-11-30';
-  const closedConditions = [maintenance ? '施設整備のため終日休園。' : '団体貸切のため個人利用不可。'];
+  const closedConditions = [december25 && date >= '2026-12-29' ? '年末年始のため終日休園。' : maintenance ? '施設整備のため終日休園。' : '団体貸切のため個人利用不可。'];
   const periods: AvailabilityPeriod[] = [
     {
       from: '09:00', to: '12:00', status: fullTrack || halfMorning ? 'available' : 'unavailable',

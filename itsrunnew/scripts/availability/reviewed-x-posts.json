@@ -12,18 +12,36 @@
     "textHash": "3966f08e3b4a1fdfe025f6f6f208f285040c9a7562895973a951cb433bad53a5",
     "capturedAt": "2026-12-19T06:24:49.793Z"
   },
-  "toneri": {
-    "trackId": "toneri-park-athletic-track",
-    "account": "ParksToneri",
-    "guide": "https://www.tokyo-park.or.jp/park/toneri/news/2026/park_info_39.html",
-    "url": "https://x.com/ParksToneri/status/2133728961565770049",
-    "postedAt": "2026-12-18T01:00:01.861Z",
-    "imageHashes": [
-      "b8a427f18ff8f83c426b4e657cd20b00707a3eb95fad7a90ec82b058908d9ad0"
-    ],
-    "textHash": "b62b9fbed67a224dfd570b322ce179dd6ac6833912deba4f2d5075333e4477b8",
-    "capturedAt": "2026-12-19T06:24:49.793Z"
-  },
+  "toneri": [
+    {
+      "trackId": "toneri-park-athletic-track",
+      "account": "ParksToneri",
+      "guide": "https://www.tokyo-park.or.jp/park/toneri/news/2026/park_info_39.html",
+      "url": "https://x.com/ParksToneri/status/2133728961565770049",
+      "postedAt": "2026-12-18T01:00:01.861Z",
+      "imageHashes": [
+        "b8a427f18ff8f83c426b4e657cd20b00707a3eb95fad7a90ec82b058908d9ad0"
+      ],
+      "textHash": "b62b9fbed67a224dfd570b322ce179dd6ac6833912deba4f2d5075333e4477b8",
+      "capturedAt": "2026-12-19T06:24:49.793Z",
+      "startDate": "2026-12-20",
+      "endDate": "2026-12-26"
+    },
+    {
+      "trackId": "toneri-park-athletic-track",
+      "account": "ParksToneri",
+      "guide": "https://www.tokyo-park.or.jp/park/toneri/news/2026/park_info_39.html",
+      "url": "https://x.com/ParksToneri/status/2136265678801756271",
+      "postedAt": "2026-12-25T01:00:02.380Z",
+      "imageHashes": [
+        "a2b124773079899615cfba10d231a398d0d8ec1e4e4d168851412c3cb7929b3e"
+      ],
+      "textHash": "bd0dbf9ec9628c25c2c78443239e8c525b00640316b8729c536fe373375f1b1d",
+      "capturedAt": "2026-12-25T22:02:25.477Z",
+      "startDate": "2026-12-27",
+      "endDate": "2026-12-28"
+    }
+  ],
   "kurume": [
     {
       "trackId": "kurume-general-sports-center-athletic-stadium",

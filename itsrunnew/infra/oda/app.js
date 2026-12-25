@@ -25,7 +25,8 @@ $('login').querySelector('form').onsubmit=async e=>{
 };
 $('out').onclick=()=>{token=null;location.reload()};
 const stages={initial:'初期確認中',ready:'本番接続済み',queued:'本番反映の受付済み',checking:'GitHubで検証中',publishing:'公開処理中',published:'本番反映済み',failed:'反映を確認できませんでした'};
-const slots=doc=>Object.entries(doc?.posts[0]?.changes||{}).sort().flatMap(([d,row])=>[...row].flatMap((v,i)=>v==='P'?['1月'+Number(d)+'日　'+['午前 9〜12時','午後 13〜17時','夜間 18〜21時'][i]]:[]));
+const slots=doc=>new Map(Object.entries(doc?.posts[0]?.changes||{}).sort().flatMap(([d,row])=>
+ [...row].flatMap((v,i)=>v==='-'?[]:[['1月'+Number(d)+'日　'+['午前 9〜12時','午後 13〜17時','夜間 18〜21時'][i],{A:'一般開放',P:'利用不可',U:'要確認'}[v]]])));
 function list(id,values){
  $(id).replaceChildren(...values.map(text=>{const li=document.createElement('li');li.textContent=text;return li}));
 }
@@ -41,9 +42,10 @@ async function refresh(action){
  $('status').textContent=stages[view.stage];$('pr').hidden=!view.pr;
  if(view.pr)$('pr').href='https://github.com/subaru44k/itsrunnew/pull/'+view.pr;
  const before=slots(view.live),after=slots(busy?view.target:view.proposed?.doc);
- const diff=[...after.filter(s=>!before.includes(s)).map(s=>'貸切に変更　'+s),...before.filter(s=>!after.includes(s)).map(s=>'貸切を取消　'+s)];
+ const diff=[...new Set([...after.keys(),...before.keys()])].filter(k=>before.get(k)!==after.get(k))
+   .map(k=>k+'　'+(before.get(k)??'上書きなし')+' → '+(after.get(k)??'取消（公式に戻す）'));
  const valid=busy?!!view.target:!!view.proposed;
- list('diff',valid?diff:[]);list('live',before.length?before:['貸切の登録はありません']);
+ list('diff',valid?diff:[]);list('live',before.size?[...before].map(([k,v])=>k+'　'+v):['登録はありません']);
  $('info').textContent=!valid?'審査結果を確認できません。審査の完了後に再度お試しください。':diff.length?diff.length+'枠の変更があります。':'変更はありません。';
  $('publish').hidden=!(view.canSubmit||view.canRetry);
  $('publish').textContent=view.canRetry?'本番反映を再試行':diff.length+'枠の変更を本番に反映';
@@ -51,4 +53,4 @@ async function refresh(action){
  }catch(error){$('error').textContent=error.message}finally{$('reload').disabled=false}
 }
 $('reload').onclick=()=>refresh();
-$('publish').onclick=()=>{if(confirm('表示中の変更を一般公開しますか？\n検索結果と競技場詳細の両方に反映されます。'))refresh(view.canRetry?'retry':'publish')};
+$('publish').onclick=()=>{if(confirm('定期開放より承認済みの予定を優先します。原本と変更内容を確認し、一般公開しますか？\n検索結果と競技場詳細の両方に反映されます。'))refresh(view.canRetry?'retry':'publish')};

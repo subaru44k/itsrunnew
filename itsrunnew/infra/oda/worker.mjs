@@ -44,7 +44,7 @@ async function verify(sha,doc){
    assert.equal(day.generation,manifest.generation);
    assert.deepEqual(day.facilities.find(f=>f.trackId===id),r);
    const expected=doc.posts[0]?.changes[r.date.slice(-2)]||'---';
-   for(let i=0;i<3;i++)assert.equal(r.reviewSlots?.[i]==='L',expected[i]==='P','Review slot mismatch');
+   assert.equal(r.reviewOverrides??'---',expected,'Review slot mismatch');
   }));
  }
  assert.equal((await getPublic('manifest.json')).generation,manifest.generation);

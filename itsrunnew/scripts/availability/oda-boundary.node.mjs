@@ -14,7 +14,7 @@ test('approval, reformat and withdrawal preserve the source and chronological sl
 });
 test('reject stale, ambiguous, unsupported and non-public changes', () => {
   const text = approvalText(approved);
-  for (const patch of [{changes:{'07':'PPP'}},{changes:{'08':'P--'}},{changes:{'07':'A--'}},
+  for (const patch of [{changes:{'01':'AAA'}},{changes:{'15':'A--'}},{changes:{'07':'Z--'}},
     {url:'other'},{captionHash:'wrong'},{imageHashes:[]},{comment:'not public'}]) {
     assert.throws(() => approvalText({...approved,posts:[{...approved.posts[0],...patch}]}));
   }

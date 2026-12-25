@@ -25,9 +25,9 @@ it('keeps unknown gaps, preserves official periods and restores exactly after wi
  expect(await apply(r,snapshot,async()=>{throw Error()})).toBe(r);
  expect(await apply(r,snapshot,async()=>'changed')).toBe(r);
 });
-it('only accepts inspected slots and approved fields; proposal triggers data only',()=>{
+it('only accepts inspected sources and approved fields; proposal triggers data only',()=>{
  expect(releaseScope([file])).toEqual({deploy_app:false,deploy_data:true});
- for(const extra of [{note:'private'},{changes:{'07':'PPP'}},{changes:{'32':'P--'}},{changes:{'07':'A--'}},{imageHashes:[]}]){
+ for(const extra of [{note:'private'},{changes:{'01':'AAA'}},{changes:{'32':'P--'}},{changes:{'07':'Z--'}},{imageHashes:[]}]){
   expect(()=>projectApproval({...snapshot,posts:[{...snapshot.posts[0],...extra}]})).toThrow();
  }
 });
@@ -127,4 +127,39 @@ it('feeds a proposed file through the daily collector and restores official data
    else expect(actual).toEqual(r);
   }
  }finally{vi.doUnmock('./oda-approved.json');vi.resetModules();}
+});
+
+it('applies confirmed exceptions on successive days, with protected closures and withdrawal',async()=>{
+ const date='2027-01-06';
+ const official={...r,date,status:'available',unknownReason:null,
+  periods:[{from:'09:00',to:'21:00',status:'available',scope:'full_track',eligibility:'public',conditions:[]}]};
+ const edit=(row)=>({revision:11,posts:[{...source,changes:{'06':row}}]});
+ for(const day of ['25','26']){
+  const base={...official,freshness:{...r.freshness,validForDate:date,checkedAt:'2026-12-'+day+'T02:00:00Z'}};
+  const changed=await apply(base,edit('-P-'));
+  expect(changed.reviewSlots).toBe('ALA');
+  expect(changed.periods.map(p=>[p.from,p.to,p.status])).toEqual([
+   ['09:00','12:00','available'],['13:00','17:00','unavailable'],['18:00','21:00','available']]);
+  expect((await apply(base,edit('U--'))).reviewSlots).toBe('?AA');
+  expect((await apply(base,edit('PPP'))).status).toBe('unavailable');
+  expect(await apply(base,empty)).toBe(base);
+  const closure={...base,status:'unavailable',periods:[]};
+  expect(await apply(closure,edit('AAA'))).toBe(closure);
+  expect(await apply(base,edit('PPP'),async()=>'unexpected notice')).toBe(base);
+ }
+ expect((await apply(r,{revision:12,posts:[{...source,changes:{'07':'AAA'}}]})).status).toBe('available');
+});
+
+it('uses the June 2 and June 10 board revisions per slot, independent of approval order',async()=>{
+ const {applyReviewed}=await import('./oda-policy.mjs');
+ const record={...r,date:'2026-06-11'};
+ const photo=(day,row)=>({month:'2026-06',changes:{11:row},url:'fixture-'+day,publishedAt:'2026-06-'+day+'T00:00:00Z'});
+ const first=photo('02','PPP'), revised=photo('10','AA-');
+ const run=(posts,at='2026-06-10T01:00:00Z')=>applyReviewed(record,posts,at);
+ expect(run([first]).reviewSlots).toBe('PPP');
+ expect(run([revised,first]).reviewSlots).toBe('AAP');
+ expect(run([first,revised],'2026-06-11T01:00:00Z').reviewSlots).toBe('AAP');
+ expect(run([first,revised,photo('10','P--')]).reviewSlots).toBe('?AP');
+ expect(run([first,revised],'2026-06-09T01:00:00Z').reviewSlots).toBe('PPP');
+ expect(run([])).toBe(record);
 });

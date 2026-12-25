@@ -79,6 +79,7 @@ it('uses real Git diffs for independent/mixed/renamed files and fails on whitesp
     const approvals = join(root,'itsrunnew/scripts/availability');
     mkdirSync(approvals, {recursive:true});
     copyFileSync(new URL('./availability/oda-approval.mjs',import.meta.url),join(approvals,'oda-approval.mjs'));
+    copyFileSync(new URL('./availability/oda-policy.mjs',import.meta.url),join(approvals,'oda-policy.mjs'));
     const file = join(approvals,'oda-approved.json');
     writeFileSync(file,'{"revision":0,"posts":[]}\n');
     base=commit();

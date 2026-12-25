@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 
-// Initial rollout: only the inspected January timetable. Never infer a reservation
-// from an arbitrary AI "P" (priority, closure and maintenance can also use P).
+import {lockedByDate} from './oda-policy.mjs';
+
+// Keep the verified source identity pinned independently of manual edits.
 export const source = {
   month: '2027-01',
   url: 'https://www.instagram.com/p/DhRqfWuxjLk/',
@@ -9,10 +10,7 @@ export const source = {
   captionHash: 'sha256:73b596cb18cc05c0c37267f011484ea619759038b92f254e637298704e2dada6',
   imageHashes: ['sha256:2aa0e7446ccbec3efb1e4e110f8d2c776afadfd93f278a17ed65461ce448df36'],
 };
-const reserved = {
-  '07':'P-P','09':'PP-','10':'PP-','11':'P--','14':'--P','17':'PP-','21':'P-P','23':'PP-',
-  '24':'P--','28':'P-P','30':'P--','31':'PP-',
-};
+const days = Array.from({length:31},(_,i)=>String(i+1).padStart(2,'0'));
 
 export function validateApproval(doc) {
   assert(Number.isSafeInteger(doc.revision) && doc.revision >= 0, 'Invalid revision');
@@ -23,8 +21,8 @@ export function validateApproval(doc) {
     assert.deepEqual(identity, source, 'Unexpected source');
     assert(changes && Object.getPrototypeOf(changes) === Object.prototype && Object.keys(changes).length);
     for (const [day,row] of Object.entries(changes)) {
-      assert(Object.hasOwn(reserved,day) && typeof row === 'string' && /^[P-]{3}$/.test(row) && row !== '---');
-      assert([...row].every((c,i)=>c==='-' || reserved[day][i]==='P'), 'Unverified reservation');
+      assert(days.includes(day) && typeof row === 'string' && /^[APU-]{3}$/.test(row) && row !== '---');
+      assert([...row].every((c,i)=>c==='-' || !lockedByDate(post.month+'-'+day,i)), 'Protected closure or maintenance');
     }
   }
   return doc;
@@ -41,7 +39,7 @@ export function projectApproval(snapshot) {
 export function approvalText(doc) {
   validateApproval(doc);
   const keys = ['revision','posts','month','changes','url','publishedAt','captionHash','imageHashes',
-    ...Object.keys(reserved).sort()];
+    ...days];
   const text = JSON.stringify(doc, keys, 2) + '\n';
   assert.deepEqual(JSON.parse(text), doc);
   return text;

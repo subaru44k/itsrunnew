@@ -102,9 +102,9 @@ it('publishes the official Kurume main track closure only on the confirmed date'
   expect(changed.get(post.date + post.trackId)).toMatchObject({ status: 'unknown', periods: [] });
 });
 
-it.each(sources.kurume.slice(3, 5))('checks Kurume $date main track and excludes auxiliary hours', async (post) => {
+it.each(sources.kurume.slice(3, 6))('checks Kurume $date main track and excludes auxiliary hours', async (post) => {
   const html = readFileSync(new URL('./fixtures/x-kurume-20261223.html', import.meta.url), 'utf8');
-  const next = post.date === '2026-12-23' ? '2026-12-24' : '2026-12-25';
+  const next = new Date(Date.parse(post.date) + 86400000).toISOString().slice(0, 10);
   const read = (body: string) => reviewedX([post.date, next], new Date(post.capturedAt), async () => new Response(body));
   const rows = await read(html);
   expect(rows.get(post.date + post.trackId)).toMatchObject({

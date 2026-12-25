@@ -13,7 +13,7 @@ function read(name: string) {
 }
 for (const [key, source] of Object.entries(sources)) {
   if (!('url' in source)) continue;
-  if (key === 'setagayaYearEnd' || key === 'komazawaYearEnd') {
+  if (key === 'setagayaYearEnd' || key === 'komazawaYearEnd' || key === 'kanaokaJan' || key === 'mizuhoJan') {
     bodies.set(source.landing, gunzipSync(read('../official-20261225/' + key + '.html.gz')));
     bodies.set(source.url, read('../official-20261225/' + key + (key === 'setagayaYearEnd' ? '.png' : '.pdf')));
     continue;
@@ -83,7 +83,7 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   const at = (key: keyof typeof sources, date: string) =>
     records.find((r) => r.trackId === sources[key].trackId && r.date === date);
   // The archived 12/05 index must no longer validate the revised 12/13 document.
-  const outdated = records.filter(r => r.trackId === sources.mizuhoDec.trackId);
+  const outdated = records.filter(r => r.trackId === sources.mizuhoDec.trackId && r.date < "2027-01-01");
   expect(outdated).toHaveLength(12);
   expect(outdated.every(r => r.unknownReason === 'source_changed' && !r.periods.length)).toBe(true);
   expect(records.filter((r) => !outdated.includes(r) && r.unknownReason && r.unknownReason !== 'outside_published_period')).toEqual([]);
@@ -140,6 +140,10 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   expect(at('kashiwa', '2026-12-21')?.periods[0].conditions.join()).toContain('16時');
   expect(at('koshigayaDec', '2026-12-23')).toBeUndefined();
   expect(at('auxiliary', '2027-01-01')?.status).toBe('unavailable');
+  expect(at('mizuhoJan', '2027-01-06')?.periods.map(p => [p.from,p.to])).toEqual([['09:30','14:30'],['19:00','21:00']]);
+  expect(at('mizuhoJan', '2027-01-04')?.status).toBe('unavailable');
+  expect(at('kanaokaJan', '2027-01-13')?.periods.map(p => p.from)).toEqual(['17:30','19:15']);
+  expect(reviewedDates().get('2027-01-23')?.some(e => e.key === 'kanaokaJan')).toBe(false);
   expect(at('kanaoka', '2027-01-04')).toBeUndefined();
 });
 

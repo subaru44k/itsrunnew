@@ -8,6 +8,20 @@ function record(date: string, status: TrackAvailability['status'], to = '17:00')
     periods: status === 'available' || status === 'partially_available' ? [{ from: '09:00', to, status: 'available', scope: 'full_track', eligibility: 'public', conditions: [] }] : [] };
 }
 describe('facility schedule quality', () => {
+  it('shows only confirmed Oda hours for both reviewed and regular schedules', () => {
+    const day = record('2027-01-09', 'partially_available');
+    const period = day.periods[0];
+    day.periods = [
+      { ...period, to: '12:00', status: 'unavailable' },
+      { ...period, from: '13:00', status: 'unavailable' },
+      { ...period, from: '18:00', to: '21:00' },
+    ];
+    expect(scheduleTimes({ ...day, reviewSlots: 'LLA' }, false)).toEqual(['18:00–21:00']);
+    expect(scheduleTimes(day, false)).toEqual(['18:00–21:00']);
+    day.periods[1].status = 'unknown';
+    day.periods[2].status = 'unavailable';
+    expect(scheduleTimes({ ...day, status: 'unknown', reviewSlots: 'L?L' }, false)).toEqual([]);
+  });
   it('summarizes complete coverage and the next usable period', () => {
     const result = summarizeFacilitySchedule(dates.map(date => record(date, date === dates[0] ? 'unavailable' : 'available')), dates, dates[0], now);
     expect(result.mode).toBe('schedule');

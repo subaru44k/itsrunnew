@@ -102,7 +102,7 @@ MacのChromeで `itsrunnew/` から `npm run capture:track-x` を実行する。
 
 ### 織田の承認済み変更枠
 
-[1月の承認記録](../itsrunnew/scripts/availability/oda-approved.json)は保護された master で管理する。[既存のInstagram補足](../itsrunnew/scripts/availability/reviewed-yoyogi-calendar.ts)が担当しない月は[承認照合](../itsrunnew/scripts/availability/oda-reservations.ts)に進み、公式情報と承認済みの時間帯を照合する。[時間帯の判定](../itsrunnew/scripts/availability/oda-policy.mjs)では休場・整備・条件付き利用を保護し、定期開放より承認された一般開放・利用不可・要確認を優先する。reviewOverrides に承認内容を残し、通常更新と差分更新で同じ判定を使う。reviewSlots を持つ場合は検索・詳細・日程一覧に[時間帯別の表示](../itsrunnew/src/components/ReviewSlots.vue)を使い、期限切れ時は外す。日別・競技場別とも同じ収集結果を使う。[承認PRと配信の手順](ODA_APPROVAL_RELEASE.md)に対象原本、オフライン検証と復旧方法を記載。[専用管理基盤](../itsrunnew/infra/oda/stack.mjs)は既存の審査画面から別のHTTP APIで開く。Cognitoの再認証後に確定した差分を専用DynamoDBに登録し、Lambdaが保護PRの作成と配信確認を行う。
+[1月の承認記録](../itsrunnew/scripts/availability/oda-approved.json)は保護された master で管理する。[既存のInstagram補足](../itsrunnew/scripts/availability/reviewed-yoyogi-calendar.ts)が担当しない月は[承認照合](../itsrunnew/scripts/availability/oda-reservations.ts)に進み、公式情報と承認済みの時間帯を照合する。[時間帯の判定](../itsrunnew/scripts/availability/oda-policy.mjs)では休場・整備・条件付き利用を保護し、定期開放より承認された一般開放・利用不可・要確認を優先する。reviewOverrides に承認内容を残し、通常更新と差分更新で同じ判定を使う。織田の検索・詳細・日程一覧では承認の有無を問わず、[一般開放が確認できた開始・終了時刻](../itsrunnew/src/model/facility-schedule.ts)を表示する。reviewSlots は審査用に保持し、期限切れ時は外す。日別・競技場別とも同じ収集結果を使う。[承認PRと配信の手順](ODA_APPROVAL_RELEASE.md)に対象原本、オフライン検証と復旧方法を記載。[専用管理基盤](../itsrunnew/infra/oda/stack.mjs)は既存の審査画面から別のHTTP APIで開く。Cognitoの再認証後に確定した差分を専用DynamoDBに登録し、Lambdaが保護PRの作成と配信確認を行う。
 
 公開要求は保存直後にワーカーを非同期起動し、3分間隔の起動も復旧用に残す。承認JSONだけの更新は専用検証後、[織田の再生成](../itsrunnew/scripts/availability/oda-refresh.mts)が直前コミットの公開世代を検証し、織田の対象月を公式情報から再計算する。生成時刻を維持し、日別・施設別をまとめて再生成する。再利用できないときや日次更新では全件収集する。
 

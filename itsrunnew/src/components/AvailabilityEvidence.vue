@@ -31,7 +31,7 @@ import LinkIcon from './LinkIcon.vue';
 
 const props = defineProps<{ record: TrackAvailability; english: boolean; fallback: string }>();
 const copy = (ja: string, en: string) => props.english ? en : ja;
-const unknown = computed(() => props.record.status === 'unknown');
+const unknown = computed(() => props.record.status === 'unknown' && !props.record.reviewSlots);
 const format = computed(() => props.record.source.publicationFormat);
 const posts = computed(() => {
   const { supplement, additionalSupplements } = props.record.source;

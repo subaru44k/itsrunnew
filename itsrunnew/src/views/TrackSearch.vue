@@ -93,8 +93,9 @@
           <section :class="['today-availability', availabilityClass(selectedAvailability)]">
             <span class="availability-date">{{ selectedDateLongLabel }}</span>
             <strong>{{ availabilityLabel(selectedAvailability) }}</strong>
-            <p>{{ availabilityDescription(selectedAvailability) }}</p>
-            <ul v-if="availablePeriodLabels(selectedAvailability).length" class="availability-periods">
+            <ReviewSlots v-if="selectedAvailability.reviewSlots" :slots="selectedAvailability.reviewSlots" :english="isEnglish" />
+            <p v-else>{{ availabilityDescription(selectedAvailability) }}</p>
+            <ul v-if="!selectedAvailability.reviewSlots && availablePeriodLabels(selectedAvailability).length" class="availability-periods">
               <li v-for="period in availablePeriodLabels(selectedAvailability)" :key="period">{{ period }}</li>
             </ul>
             <p v-for="source in scheduleSupplements(selectedAvailability)" :key="source.url"><a :href="source.url" target="_blank" rel="noopener">{{ isEnglish ? 'Supplementary schedule (Instagram)' : '補足の利用予定（Instagram）' }}<LinkIcon /></a></p>
@@ -156,6 +157,7 @@
                   <span v-else :class="['course-badge', `course-badge--${courseResult(item.track).status}`]">{{ courseLabel(item.track) }}</span>
                   <span class="facility-main"><strong>{{ localizedName(item.track) }}</strong><small>{{ compactSummary(item.track) }}</small><small v-if="isRunningCourse(item.track) && item.track.rules.length" class="course-rule-preview">{{ item.track.rules[0][isEnglish ? 'en' : 'ja'] }}</small></span>
                   <strong v-if="item.distance != null" class="facility-distance">{{ formatDistance(item.distance) }}</strong>
+                  <ReviewSlots v-if="item.availability?.reviewSlots" :slots="item.availability.reviewSlots" :english="isEnglish" compact />
                   <span class="map-action"><v-icon icon="mdi-map-marker" size="18" />{{ isEnglish ? 'Map' : '地図' }}</span>
                 </button>
                 <CanonicalLink :to="detailRoute(item.track)">{{ isEnglish ? 'Details' : '詳細' }}</CanonicalLink>
@@ -186,6 +188,7 @@
 </template>
 
 <script setup lang="ts">
+import ReviewSlots from '../components/ReviewSlots.vue';
 import LinkIcon from '../components/LinkIcon.vue';
 import TrackMap from '../components/TrackMap.vue';
 import CourseFacts from '../components/CourseFacts.vue';
@@ -711,7 +714,7 @@ function unknownReasonLabel(reason: UnknownReason | null) {
 }
 function scheduleSupplements(availability: TrackAvailability) {
   const { supplement, additionalSupplements } = availability.source;
-  return availability.status !== 'unknown' && supplement ? [supplement, ...(additionalSupplements ?? [])] : [];
+  return (availability.status !== 'unknown' || availability.reviewSlots) && supplement ? [supplement, ...(additionalSupplements ?? [])] : [];
 }
 function availabilityDescription(availability: TrackAvailability) {
   if (availability.status === 'unknown') return unknownReasonLabel(availability.unknownReason);

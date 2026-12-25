@@ -17,7 +17,8 @@
           <span v-if="!selectedLoading" role="heading" aria-level="2" :class="['decision-status', availabilityClass]"><v-icon :icon="statusIcon" size="16" aria-hidden="true" />{{ odaClosure || plannedClosure ? (isEnglish ? 'Closed' : '休場') : statusLabel }}</span>
           <div>
             <h2 v-if="decisionTitle" :class="{ 'hours-heading': decisionSlots.length }">{{ decisionTitle }}</h2>
-            <ul v-if="decisionSlots.length" class="decision-slots">
+            <ReviewSlots v-if="!selectedLoading && availability?.reviewSlots" :slots="availability.reviewSlots" :english="isEnglish" />
+            <ul v-else-if="decisionSlots.length" class="decision-slots">
               <li v-for="(slot, index) in decisionSlots" :key="index" :class="{ ended: slot.ended }">
                 <span v-if="slot.label">{{ slot.label }}</span>
                 <strong>{{ slot.time }}</strong>
@@ -177,6 +178,7 @@
 </template>
 
 <script setup lang="ts">
+import ReviewSlots from '../components/ReviewSlots.vue';
 import LinkIcon from '../components/LinkIcon.vue';
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -418,6 +420,8 @@ const decisionTitle = computed(() => {
   if (selectedLoading.value) return isEnglish.value ? 'Checking availability…' : '利用予定を確認中';
   if (plannedClosure.value) return plannedClosure.value.title[isEnglish.value ? 'en' : 'ja'];
   if (odaClosure.value) return isEnglish.value ? 'Closed Dec 11–17' : '12月11〜17日は休場';
+  if (availability.value?.reviewSlots && availability.value.status === 'unknown')
+    return isEnglish.value ? 'Some periods need confirmation' : '一部の時間帯は要確認';
   if (availability.value?.status === 'unavailable') {
     return selectedDate.value === today.value
       ? (isEnglish.value ? 'No individual use today' : '本日は個人利用不可')

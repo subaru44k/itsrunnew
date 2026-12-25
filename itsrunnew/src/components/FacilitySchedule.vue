@@ -26,7 +26,8 @@
           <button type="button" :aria-pressed="selectedDate === record.date" aria-controls="selected-day-details" @click="$emit('select', record.date)">
             <strong>{{ dateLabel(record.date) }}</strong>
             <span :class="`schedule-status schedule-status--${record.status}`">{{ label(record) }}</span>
-            <span v-if="record.status === 'available' || record.status === 'partially_available'" class="schedule-time"><span v-for="(time, index) in scheduleTimes(record, english)" :key="index">{{ time }}</span></span>
+            <ReviewSlots v-if="record.reviewSlots" :slots="record.reviewSlots" :english="english" compact />
+            <span v-else-if="record.status === 'available' || record.status === 'partially_available'" class="schedule-time"><span v-for="(time, index) in scheduleTimes(record, english)" :key="index">{{ time }}</span></span>
           </button>
         </li>
       </ul>
@@ -38,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import ReviewSlots from '../components/ReviewSlots.vue';
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import { availabilityForTrack, localDateKey, unknownAvailability, type TrackAvailability } from '../model/availability';
 import { availabilityManifest, availabilityManifestStatus, loadAvailabilityDate, loadAvailabilityTrack } from '../model/availability-range';

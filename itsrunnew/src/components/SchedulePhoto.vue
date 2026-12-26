@@ -20,8 +20,8 @@
         </div>
         <p class="facility-name">{{ copy('織田フィールド', 'Oda Field') }}</p>
         <template v-if="mode === 'dm'">
-          <p>{{ copy('ご協力ありがとうございます。いつラン（@itsrun_page）へ予定表の写真をお送りください。撮影日も分かれば助かります。アカウント名と写真は公開しません。', 'Thank you for helping! Send the photo to @itsrun_page and include the date taken if known. Your account name and photo will not be published.') }}</p>
-          <p class="hint">{{ copy('予定表だけを写してください。OpenAIの画像認識で読み取り、運営者が確認します。','Include only the schedule. We use OpenAI to read it and review it ourselves.') }}</p>
+          <p>{{ copy('ご協力ありがとうございます。いつラン（@itsrun_page）へ予定表だけを写した写真をお送りください。撮影日も分かれば助かります。アカウント名は公開しません。', 'Thank you for helping! Send a photo of just the schedule to @itsrun_page. Include the date taken if known. We won’t publish your account name.') }}</p>
+          <p class="hint">{{ photoNotice }}</p>
           <a href="https://x.com/itsrun_page" target="_blank" rel="noopener noreferrer" class="profile-link">{{ copy('Xのプロフィールを見る', 'View X profile') }}<LinkIcon /></a>
           <button type="button" class="submit-action" @click="close">{{ copy('閉じる', 'Close') }}</button>
         </template>
@@ -51,7 +51,7 @@
           <label class="date-field"><strong>{{ copy('撮影日（任意）', 'Date taken (optional)') }}</strong>
             <input v-model="checkedDate" @input="source = 'manual'" type="date" :max="today" />
           </label>
-          <p class="hint">{{ copy('写真は非公開で31日間保管します。OpenAIの画像認識で読み取り、運営者が確認します。','We keep photos private for 31 days and use OpenAI to read them before human review.') }}</p>
+          <p class="hint">{{ photoNotice }}</p>
           <button type="submit" class="submit-action" :disabled="!photo || busy || imageFailed">{{ busy ? copy('送信中…','Sending…') : copy('送信する', 'Submit') }}</button>
         </form>
       </div>
@@ -60,12 +60,16 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import LinkIcon from './LinkIcon.vue';
 import { localDateKey } from '../model/availability';
 
 const props = defineProps<{ english: boolean }>();
 const copy = (ja: string, en: string) => props.english ? en : ja;
+const photoNotice = computed(() => copy(
+  '写真は競技場の開放情報の更新に使用し、公開しません。',
+  'We use photos to update track availability and do not publish them.',
+));
 const dialog = ref<HTMLDialogElement | null>(null);
 const cameraInput = ref<HTMLInputElement | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);

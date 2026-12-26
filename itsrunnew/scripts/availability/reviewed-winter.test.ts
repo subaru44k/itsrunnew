@@ -189,6 +189,19 @@ it('limits Hattori to the reviewed carousel and requires the official account an
   const holidays = all.filter(r => r.date >= '2026-12-29');
   expect(holidays.map(r => r.date)).toEqual(dateKeys('2026-12-29', 6));
   expect(holidays.every(r => r.status === 'unavailable' && r.source.url === sources.hattoriYearEnd.url && !r.source.supplement)).toBe(true);
+  const updated = gunzipSync(read('../official-20261226/hattori.html.gz')).toString();
+  const noticeRows = (html: string) => rows(async url =>
+    url === sources.hattoriYearEnd.url ? new Response(html) : fetchFixture(url));
+  const current = await noticeRows(updated);
+  expect(current.slice(0, 8)).toEqual(week);
+  expect(current.slice(8).map(r => [r.date, r.status, r.evidence.sourceHash])).toEqual(
+    holidays.map(r => [r.date, 'unavailable', sources.hattoriYearEnd.dec26MainHash]));
+  for (const edit of [
+    updated.replace('【スポーツ施設】</strong><br>休業日：2026年12月29日', '【スポーツ施設】</strong><br>休業日：2026年12月30日'),
+    updated.replace('939cef-2-scaled.jpg', '939cef-3-scaled.jpg'),
+  ]) {
+    expect((await noticeRows(edit)).slice(-6).every(r => r.unknownReason === 'source_changed')).toBe(true);
+  }
   const shifted = await rows(async url =>
     url === sources.hattoriYearEnd.url
       ? new Response(bodies.get(url)!.toString().replace('【スポーツ施設】</strong><br>休業日：2026年12月29日', '【スポーツ施設】</strong><br>休業日：2026年12月30日'))

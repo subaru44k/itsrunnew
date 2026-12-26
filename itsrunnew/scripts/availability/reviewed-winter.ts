@@ -445,6 +445,8 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
     : main;
   // The WordPress pager gains a next link when another notice is posted.
   const hash = digest(key === 'suitaExtra' ? reviewedMain.split('<ul id="pager"')[0].trimEnd() : reviewedMain);
+  // The Dec 26 notice and chart add café hours only. Keep both reviewed revisions exact.
+  if (key === 'hattoriYearEnd' && hash === sources.hattoriYearEnd.dec26MainHash) return { hash };
   if (key === 'ayase') {
     const rows = ayaseRows(main);
     return rows ? { hash, rows, url } : undefined;

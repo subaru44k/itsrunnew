@@ -18,6 +18,11 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, read('../official-20261225/' + key + (key === 'setagayaYearEnd' ? '.png' : '.pdf')));
     continue;
   }
+  if (key === 'koshigayaDec') {
+    bodies.set(source.landing, gunzipSync(read('../official-20261226/koshigayaDec.html.gz')));
+    bodies.set(source.url, read('../official-20261226/koshigayaDec.pdf'));
+    continue;
+  }
   if (key === 'urayasuJan') {
     bodies.set(source.landing, gunzipSync(read('../official-20261224/urayasu.html.gz')));
     bodies.set(source.url, read('../official-20261224/urayasuJan.pdf'));
@@ -137,6 +142,13 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   expect(sources.mizuhoDec.url).toMatch(/261225\.pdf$/);
   expect(at('takatsukiJan', '2027-01-16')?.periods[0].from).toBe('09:00');
   expect(at('kashiwa', '2026-12-21')?.periods[0].conditions.join()).toContain('16時');
+  // Blank on 27th and afternoon maintenance on 28th are not full-day closures.
+  for (const day of [27, 28]) expect(at('koshigayaDec', `2026-12-${day}`)).toBeUndefined();
+  for (const day of [29, 30, 31]) {
+    expect(at('koshigayaDec', `2026-12-${day}`)).toMatchObject({
+      status: 'unavailable', source: { url: sources.koshigayaDec.url },
+    });
+  }
   expect(at('koshigayaDec', '2026-12-23')).toBeUndefined();
   expect(at('auxiliary', '2027-01-01')?.status).toBe('unavailable');
   expect(at('mizuhoJan', '2027-01-06')?.periods.map(p => [p.from,p.to])).toEqual([['09:30','14:30'],['19:00','21:00']]);

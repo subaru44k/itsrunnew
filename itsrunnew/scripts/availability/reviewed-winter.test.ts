@@ -18,6 +18,10 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, read('../official-20261225/' + key + (key === 'setagayaYearEnd' ? '.png' : '.pdf')));
     continue;
   }
+  if (key === 'ryuhokuNotice') {
+    bodies.set(source.url, gunzipSync(read('../official-20261226/ryuhokuNotice.html.gz')));
+    continue;
+  }
   if (key === 'koshigayaDec') {
     bodies.set(source.landing, gunzipSync(read('../official-20261226/koshigayaDec.html.gz')));
     bodies.set(source.url, read('../official-20261226/koshigayaDec.pdf'));
@@ -428,9 +432,10 @@ it('keeps the latest Okudo, Gion and Ryuhoku boundaries tied to the reviewed ori
 
   const ryuhoku = sources.ryuhokuWinter.trackId;
   expect(at(ryuhoku, '2026-12-22')?.source.url).toBe(sources.ryuhokuWinter.url);
-  expect(periods(ryuhoku, '2026-12-26')).toEqual([
-    ['09:00', '18:00', 'unavailable', 'full_track'], ['18:00', '21:00', 'available', 'full_track'],
-  ]);
+  for (const date of ['2026-12-26', '2026-12-27']) {
+    expect(periods(ryuhoku, date)).toEqual([['09:00', '21:00', 'available', 'full_track']]);
+    expect(at(ryuhoku, date)?.source.url).toBe(sources.ryuhokuNotice.url);
+  }
   for (const date of dateKeys('2026-12-29', 6)) expect(at(ryuhoku, date)?.status).toBe('unavailable');
   expect(periods(ryuhoku, '2027-01-04')).toEqual([
     ['09:00', '18:00', 'available', 'full_track'], ['18:00', '21:00', 'unavailable', 'full_track'],
@@ -564,4 +569,17 @@ it('requires the current official links and byte-identical holiday documents', a
       expect(applyWinter(known, relevant[0], '2026-12-25')).toBe(known);
     }
   }
+});
+
+it('does not reuse Ryuhoku winter hours when the cancellation notice changes', async () => {
+  const notice = sources.ryuhokuNotice;
+  const records = await winterRecords(dateKeys('2026-12-26', 3), new Date('2026-12-26T08:00Z'),
+    async url => String(url) === notice.url
+      ? new Response(bodies.get(notice.url)!.toString().replace('終日個人利用可能', '個人利用不可'))
+      : fetchFixture(url));
+  expect(records.filter(r => r.trackId === notice.trackId)).toMatchObject([
+    { date: '2026-12-26', status: 'unknown', periods: [], unknownReason: 'source_changed' },
+    { date: '2026-12-27', status: 'unknown', periods: [], unknownReason: 'source_changed' },
+    { date: '2026-12-28', source: { url: sources.ryuhokuWinter.url } },
+  ]);
 });

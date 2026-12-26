@@ -173,6 +173,11 @@
     "sha256": "41af7e8ff3922afc13bc60ae4297c911701f92d64421b5ed75333233076b1772",
     "landing": "https://playground.suita-shisetsu.com/information/post-255/"
   },
+  "ryuhokuNotice": {
+    "trackId": "okazaki-ryuhoku-stadium",
+    "url": "https://www.ryuhoku-sf.jp/news/detail.php?no=597",
+    "sha256": "1168327e48646cb70f08050b1c4335c7bf8ab26f75a7eb49c6908fd704190397"
+  },
   "ryuhokuWinter": {
     "trackId": "okazaki-ryuhoku-stadium",
     "url": "https://www.ryuhoku-sf.jp/news/data/12%E6%9C%8822%E6%97%A5%EF%BD%9E%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B.jpg",

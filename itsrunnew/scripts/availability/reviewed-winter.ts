@@ -202,7 +202,7 @@ export function reviewedDates() {
   add('ryuhokuDec', dec, [19, 20], [closed()]);
   add('ryuhokuDec', dec, [21], [ryuhoku('09:00', '21:00')]);
   add('ryuhokuWinter', dec, [22, 24, 25, 28], [ryuhoku('09:00', '21:00')]);
-  add('ryuhokuWinter', dec, [26, 27], [ryuhokuReserved('09:00', '18:00'), ryuhoku('18:00', '21:00')]);
+  add('ryuhokuNotice', dec, [26, 27], [ryuhoku('09:00', '21:00')]);
   add('ryuhokuWinter', dec, [23, 29, 30, 31], [closed('休場日')]);
   add('ryuhokuWinter', jan, [1, 2, 3], [closed('休場日')]);
   add('ryuhokuWinter', jan, [4], [ryuhoku('09:00', '18:00'), ryuhokuReserved('18:00', '21:00')]);
@@ -420,6 +420,9 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
   }
   const html = await response.text();
   assertOfficialPageAvailable(html);
+  if (key === 'ryuhokuNotice') {
+    return digest(html) === source.sha256 ? { hash: source.sha256 } : undefined;
+  }
   if (key === 'hattori' || 'annualClosure' in source) {
     if (key === 'hattori') {
       const section = html.split('<h3 class="wp-block-heading">陸上競技場</h3>')[1]?.split('<h3')[0];
@@ -499,7 +502,8 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         url: result?.url ?? source.url,
         landingPageUrl: extra && result ? sources.suitaDec.url : 'landing' in source ? source.landing : null,
         publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: key === 'setagayaYearEnd' && result ? '2026-12-04'
+        publishedAt: (key === 'ryuhokuNotice' || key === 'koshigayaDec') && result ? '2026-12-26'
+          : key === 'setagayaYearEnd' && result ? '2026-12-04'
           : (key === 'hattoriYearEnd' || key === 'hiroshimaJan' || key === 'kashiwa') && result ? '2026-12-24'
           : (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,

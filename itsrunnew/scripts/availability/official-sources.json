@@ -97,8 +97,8 @@
   },
   "koshigayaDec": {
     "trackId": "koshigaya-shirakobato-track",
-    "url": "https://kouen-kyougijyou.kosi-kanri.com/contents/wp-content/uploads/2026/09/5c8fe2551e6d7711ad4906bb76109f5a-11.pdf",
-    "sha256": "927953708ca41cfa9d1609bbe6fa1bcb94e2f188436db5376f0fb0c6df4a6721",
+    "url": "https://kouen-kyougijyou.kosi-kanri.com/contents/wp-content/uploads/2026/09/5c8fe2551e6d7711ad4906bb76109f5a-12.pdf",
+    "sha256": "35b5b9119b7602e79c72104c77032338726889c4067a5b36b7d89f9dda0af72e",
     "landing": "https://kouen-kyougijyou.kosi-kanri.com/event/202609309050"
   },
   "urayasuDec": {
@@ -172,6 +172,11 @@
     "url": "https://playground.suita-shisetsu.com/wp-content/uploads/2026/10/%E5%80%8B%E4%BA%BA%E4%BD%BF%E7%94%A8%E4%BA%88%E5%AE%9A%E8%A1%A8R9%E5%B9%B41%E6%9C%88%EF%BC%89.pdf",
     "sha256": "41af7e8ff3922afc13bc60ae4297c911701f92d64421b5ed75333233076b1772",
     "landing": "https://playground.suita-shisetsu.com/information/post-255/"
+  },
+  "ryuhokuNotice": {
+    "trackId": "okazaki-ryuhoku-stadium",
+    "url": "https://www.ryuhoku-sf.jp/news/detail.php?no=597",
+    "sha256": "1168327e48646cb70f08050b1c4335c7bf8ab26f75a7eb49c6908fd704190397"
   },
   "ryuhokuWinter": {
     "trackId": "okazaki-ryuhoku-stadium",

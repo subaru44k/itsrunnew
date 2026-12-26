@@ -118,6 +118,6 @@ MacのChromeで `itsrunnew/` から `npm run capture:track-x` を実行する。
 
 ### 織田フィールドの予定表写真
 
-織田の施設詳細だけで、予定表の下に [SchedulePhoto.vue](../itsrunnew/src/components/SchedulePhoto.vue) を表示する。日本語・英語で Web 投稿と X プロフィールへの案内を提供する。端末内で exifr を遅延ロードして撮影日のみを候補にする。任意の日付・入力方法と Canvas で再圧縮した JPEG を専用の API Gateway /photo に送る。公開サイトから審査データや原本は取得できない。非公開の受付・読取・審査処理と公開アプリの配信は独立している。承認前に日別・施設別 JSON は変化しない。X の DM は運営者が手動で取り込む。保存期間などは [Privacy.vue](../itsrunnew/src/views/Privacy.vue) 参照。
+織田の施設詳細だけで、予定表の下に [SchedulePhoto.vue](../itsrunnew/src/components/SchedulePhoto.vue) を表示する。日本語・英語で Web 投稿と X プロフィールへの案内を提供する。端末内で exifr を遅延ロードして撮影日のみを候補にする。任意の日付・入力方法と Canvas で再圧縮した JPEG を専用の API Gateway /photo に送る。公開サイトから審査データや原本は取得できない。非公開の受付・読取・審査処理と公開アプリの配信は独立している。承認前に日別・施設別 JSON は変化しない。X の DM は運営者が手動で取り込む。両方の案内で写真の利用目的と非公開の方針を共通表示する。読み取り方法や保存期間などは [Privacy.vue](../itsrunnew/src/views/Privacy.vue) 参照。
 
 [フォーム検証](../itsrunnew/scripts/check-oda-photo.mjs) はローカルの本番ビルドで外部通信を遮断し、360px 幅で写真選択・撮影日・重複・DM 案内を確認する。

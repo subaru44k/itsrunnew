@@ -213,3 +213,7 @@ python3 -m venv ~/.local/share/itsrun/vision-env
 差分配信で使用するS3転送の並列数はGitHub Actions上の一時設定です。ローカルのAWSプロファイルは変更しません。
 
 織田フィールドの写真投稿試験は管理者限定。審査済みの複数月・複数出典と日次照合は [織田の配信手順](../docs/ODA_APPROVAL_RELEASE.md) を参照してください。
+
+織田フィールドの施設詳細の写真投稿は本番オリジンから専用の受付 API に送信します。ローカルの表示確認では通信をモックし、テストで一般受付や AI を呼び出さないでください。写真だけで投稿でき、撮影日は任意です。X の DM は手動で取り込みます。
+
+公開フォームのモック検証はビルド後に `node_modules/.bin/vite preview --port 4189` を起動し、別端末から `node scripts/check-oda-photo.mjs` を実行します。

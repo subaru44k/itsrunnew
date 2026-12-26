@@ -111,3 +111,9 @@ MacのChromeで `itsrunnew/` から `npm run capture:track-x` を実行する。
 ### 織田の非公開投稿試験
 
 2027年1月以降の織田では [審査済みの予定](../itsrunnew/scripts/availability/oda-approval.mjs) を月・出典ごとに保持し、各枠の新しい情報を優先する。同時刻の矛盾は要確認。管理者専用のスマホ投稿で確認した写真には匿名の掲示板識別子を使い、画像・そのハッシュ・投稿者情報は公開しない。検索と施設詳細は掲示板と公式Instagramの出典を区別する。一般向けの投稿入口は設置しない。[配信ワーカー](../itsrunnew/infra/oda/worker.mjs) は日次更新後の09時10分にも承認枠と日別・施設別の公開結果を照合する。
+
+### 織田フィールドの予定表写真
+
+織田の施設詳細だけで、予定表の下に [SchedulePhoto.vue](../itsrunnew/src/components/SchedulePhoto.vue) を表示する。日本語・英語で Web 投稿と X プロフィールへの案内を提供する。端末内で exifr を遅延ロードして撮影日のみを候補にする。任意の日付・入力方法と Canvas で再圧縮した JPEG を専用の API Gateway /photo に送る。公開サイトから審査データや原本は取得できない。非公開の受付・読取・審査処理と公開アプリの配信は独立している。承認前に日別・施設別 JSON は変化しない。X の DM は運営者が手動で取り込む。保存期間などは [Privacy.vue](../itsrunnew/src/views/Privacy.vue) 参照。
+
+[フォーム検証](../itsrunnew/scripts/check-oda-photo.mjs) はローカルの本番ビルドで外部通信を遮断し、360px 幅で写真選択・撮影日・重複・DM 案内を確認する。

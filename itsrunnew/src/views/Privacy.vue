@@ -17,6 +17,10 @@
       <p>Anonymous reports publish the facility, Japan date, use outcome, optional visit time, optional comment and submission time. Please do not include personal information. Reports are retained for up to one year to improve facility information; inappropriate reports may be hidden. Contact the operator below with the facility, date and submission time to request removal.</p>
       <p>To limit abuse, a random browser ID is stored in localStorage. The API receives your IP address but stores only daily keyed hashes of the IP and browser ID in short-lived rate-limit records (about two days, followed by database expiry processing). These identifiers are not attached to public reports. AWS processes API traffic. When analytics is enabled, form views, starts and successful submissions are measured without comments or anonymous identifiers.</p>
 
+      <h2>Oda Field schedule photos</h2>
+      <p>When available, the capture date is suggested on your device. Web uploads send a re-encoded photo without location metadata, the optional date and its source to AWS. Please include only the schedule, without faces or personal details.</p>
+      <p>We also import photos sent via X DM. We use the OpenAI API and human review to update schedules. We do not publish photos or account names. We retain photos on our service for 31 days, check for duplicates using image digests and use transcription and review records to evaluate accuracy. X’s terms apply to messages on X.</p>
+
       <h2>Geolocation</h2>
       <p>Your browser asks permission before location access. Coordinates are used in the browser to calculate straight-line distances and move the map. A shared search URL may contain the selected location and is sent to ItsRun’s hosting service when opened.</p>
 
@@ -48,6 +52,10 @@
       <h2>現地レポート</h2>
       <p>匿名の現地レポートでは、施設、対象日（日本時間）、利用結果、任意の訪問時間帯・コメント、投稿時刻を公開します。個人情報は記入しないでください。施設情報の改善のため最長1年間保存し、不適切な投稿は非表示にする場合があります。削除のご希望は、施設・対象日・投稿時刻を添えて下記窓口へご連絡ください。</p>
       <p>不正投稿の防止のため、このブラウザのlocalStorageにランダムな匿名IDを保存します。APIはIPアドレスを受信しますが、投稿制限用にはIPと匿名IDを日ごとの鍵付きハッシュに変換した値のみを約2日間（その後、データベースの期限切れ処理まで）保存し、公開レポートには付けません。API通信はAWSが処理します。アクセス解析が有効な場合、投稿フォームの表示・操作開始・投稿完了を計測しますが、コメントや匿名識別子は解析へ送りません。</p>
+
+      <h2>織田フィールドの予定表写真</h2>
+      <p>Web投稿では端末内で写真から撮影日を読み取れる場合に候補として表示します。送信時は写真を再圧縮し、位置情報などのメタデータを除いた画像と任意の撮影日、入力方法をAWSに送ります。予定表だけを写し、人物や連絡先が入らないようにしてください。</p>
+      <p>XのDMで届いた写真も運営者が取り込みます。写真は予定の確認・更新のためOpenAI APIで読み取り、人が審査します。写真やアカウント名は公開しません。サイトでの写真の保管期間は31日です。重複防止のため画像の照合情報を使用し、読み取りと審査の記録は精度の評価に利用します。X上のメッセージにはXの規約が適用されます。</p>
 
       <h2>現在地情報</h2>
       <p>現在地は利用者がブラウザ上で許可した場合のみ取得します。緯度・経度はブラウザ内で直線距離の計算と地図移動に使います。検索の共有URLには選択地点の座標が含まれることがあり、開いたときにいつランの配信基盤へ送信されます。</p>

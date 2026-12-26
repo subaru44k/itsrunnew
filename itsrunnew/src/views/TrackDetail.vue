@@ -51,6 +51,7 @@
               </div>
             </template>
           </FacilitySchedule>
+          <SchedulePhoto v-if="isOda" :english="isEnglish" />
           <section v-if="isOda" class="oda-rules">
             <h2>{{ $t('oda.rules_heading') }}</h2>
             <dl>
@@ -184,6 +185,7 @@ import legacyFacilityGuides from '../data/legacy-facility-guides.json';
 import guidance from '../data/facility-guidance.json';
 import NearbyCourses from '../components/NearbyCourses.vue';
 import FieldReports from '../components/FieldReports.vue';
+import SchedulePhoto from '../components/SchedulePhoto.vue';
 import AvailabilityEvidence from '../components/AvailabilityEvidence.vue';
 import FacilitySchedule from '../components/FacilitySchedule.vue';
 import { hasGeneralOpening } from '../model/track-search-copy';

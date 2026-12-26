@@ -1,5 +1,5 @@
 {
-  "revision": 11,
+  "revision": 24,
   "posts": [
     {
       "month": "2027-01",
@@ -20,6 +20,18 @@
       "imageHashes": [
         "sha256:2aa0e7446ccbec3efb1e4e110f8d2c776afadfd93f278a17ed65461ce448df36"
       ]
+    },
+    {
+      "month": "2027-01",
+      "changes": {
+        "28": "P-P",
+        "30": "P--",
+        "31": "PP-"
+      },
+      "url": "https://itsrun.info/tracks/yoyogi-park-athletic-track#board-86d99c4d4801a67bf47c340c5fec6160",
+      "publishedAt": "2026-12-25T15:00:00.000Z",
+      "captionHash": null,
+      "imageHashes": []
     }
   ]
 }

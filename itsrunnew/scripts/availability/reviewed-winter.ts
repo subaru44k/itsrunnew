@@ -469,6 +469,12 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
   if (key === 'hattoriYearEnd' && hash === sources.hattoriYearEnd.dec26MainHash) return { hash };
   if (key === 'ayase') {
     const rows = ayaseRows(main);
+    // The 26 December bulletin explicitly extends beyond the seven dated rows.
+    if (rows && hash === 'a610bc9ff15b46e97e415eac1594e575b1ef1f30a81a57e5cd11e505e1fa2bcf') {
+      for (const day of ['2027-01-03', '2027-01-04'])
+        rows.set(day, [{ ...closed('年末年始の休館日'), from: '07:00', to: '21:00' }]);
+      rows.set('2027-01-05', [slot('07:00', '21:00', 'トラック利用')]);
+    }
     return rows ? { hash, rows, url } : undefined;
   }
   return hash === source.sha256 ? { hash } : undefined;

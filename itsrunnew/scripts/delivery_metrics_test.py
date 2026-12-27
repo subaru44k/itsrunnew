@@ -1,9 +1,25 @@
 import datetime as dt
 import unittest
+import io
+import zipfile
+from unittest.mock import patch
+from delivery_metrics import previous_history
 from delivery_metrics import alert, cost, extract, totals
 
 
 class DeliveryMetricsTest(unittest.TestCase):
+    @patch('delivery_metrics.api')
+    def test_history_is_reused_only_from_metrics_runs(self, api):
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, 'w') as archive:
+            archive.writestr('delivery-month.json', '{"123/1": []}')
+        api.side_effect = [b'{"workflow_runs":[{"id":9}]}',
+                           b'{"artifacts":[{"name":"other","expired":false},{"name":"delivery-month-1","expired":false,"id":77}]}',
+                           data.getvalue()]
+        self.assertEqual(previous_history(), {'123/1': []})
+        self.assertIn('branch=master&event=workflow_run&status=success', api.call_args_list[0].args[0])
+        api.assert_called_with('artifacts/77/zip')
+
     def test_completed_and_partial_requests(self):
         job = extract("""2026-12-27T01:00:00Z Delivery plan: app changed=308 removed=0 before=58 after=21 deferred=0
 2026-12-27T01:00:01Z CloudFront accepted: app paths=21 id=I1

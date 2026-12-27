@@ -78,6 +78,19 @@ def timings(run):
     return rows
 
 
+def previous_history():
+    # Only reuse results of this workflow on protected master, never PR artifacts.
+    runs = json.loads(api('workflows/delivery-metrics.yml/runs?branch=master&event=workflow_run&status=success&per_page=5'))
+    for run in runs['workflow_runs']:
+        artifacts = json.loads(api(f"runs/{run['id']}/artifacts"))['artifacts']
+        for item in artifacts:
+            if item['expired'] or not re.fullmatch(r'delivery-month-\d+', item['name']):
+                continue
+            with zipfile.ZipFile(io.BytesIO(api(f"artifacts/{item['id']}/zip"))) as archive:
+                return json.loads(archive.read('delivery-month.json'))
+    return {}
+
+
 def main():
     now = dt.datetime.now(dt.timezone.utc)
     start = now.date().replace(day=1) - dt.timedelta(days=1)
@@ -93,8 +106,13 @@ def main():
         if page * 100 >= result['total_count']:
             break
     cache = Path('.cache/delivery-month.json')
-    saved = json.loads(cache.read_text()) if cache.exists() else {}
+    try:
+        saved = previous_history()
+    except (subprocess.SubprocessError, zipfile.BadZipFile, KeyError, ValueError):
+        print('::warning::History unavailable; rebuilding from Production logs')
+        saved = {}
     history = {k: saved[k] for k in keys if k in saved}
+    restored = len(history)
     with ThreadPoolExecutor(4) as pool:
         tasks = {k: pool.submit(read_attempt, k) for k in keys - history.keys()}
         for key, task in tasks.items():
@@ -107,6 +125,7 @@ def main():
     requests, paths, forecast = totals(history, now)
     missing = len(keys - history.keys())
     rows = [f'## Production 配信記録　{now:%Y-%m} UTC',
+            f'前回から再利用 {restored} 件 ／ ログ再取得 {len(tasks)} 件。',
             f'対象 {target} ／ 未取得 {missing} 件。旧ログは完了分のみ。Preview・手動操作・他配信は対象外。',
             f'月累計 **{requests} リクエスト / {paths} パス** （約{cost(paths):.0f}円）',
             f'月末予測 **{forecast} パス** （約{cost(forecast):.0f}円）。経過日数で按分、初日は1日換算。',

@@ -526,11 +526,12 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         url: result?.url ?? source.url,
         landingPageUrl: extra && result ? sources.suitaDec.url : 'landing' in source ? source.landing : null,
         publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: (key === 'ryuhokuNotice' || key === 'koshigayaDec') && result ? '2026-12-26'
+        publishedAt: (key === 'hiroshimaDec' || key === 'hiroshimaJan') && result ? '2026-12-27'
+          : (key === 'ryuhokuNotice' || key === 'koshigayaDec') && result ? '2026-12-26'
           : key === 'edogawaYearEnd' && result ? '2026-12-24'
           : key === 'yanagishimaYearEnd' && result ? '2026-12-04'
           : key === 'setagayaYearEnd' && result ? '2026-12-04'
-          : (key === 'hattoriYearEnd' || key === 'hiroshimaJan' || key === 'kashiwa') && result ? '2026-12-24'
+          : (key === 'hattoriYearEnd' || key === 'kashiwa') && result ? '2026-12-24'
           : (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,

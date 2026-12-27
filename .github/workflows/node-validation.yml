@@ -73,6 +73,9 @@ jobs:
           ITSRUN_FULL_VALIDATION: ${{ steps.change_scope.outputs.daily }}
           ITSRUN_TEST_SUITES: ${{ steps.change_scope.outputs.suites }}
         run: npm run test:affected
+      - name: Verify delivery metrics without network
+        if: steps.change_scope.outputs.daily == 'true'
+        run: python3 scripts/delivery_metrics_test.py
       - name: Verify monitoring email without sending
         if: steps.change_scope.outputs.daily == 'true' || steps.change_scope.outputs.unit_scope == 'ops'
         run: npm run test:monitor:email

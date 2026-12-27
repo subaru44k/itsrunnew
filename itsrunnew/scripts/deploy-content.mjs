@@ -33,7 +33,7 @@ export function buildManifest(directory = dist) {
   ]).sort(([a], [b]) => a.localeCompare(b)));
 }
 
-export function invalidationPaths(keys) {
+export function invalidationPaths(keys, includeCourseSlash = true) {
   const paths = new Set();
   const availabilityKeys = keys.filter(key => key.startsWith('availability/'));
   if (availabilityKeys.length > 1) paths.add('/availability/*');
@@ -46,7 +46,8 @@ export function invalidationPaths(keys) {
       if (route === '/en') paths.add('/en/');
       else {
         paths.add(route);
-        if (/^\/(en\/)?tracks\/[a-z0-9-]+$/.test(route)) paths.add(`${route}/`);
+        if (/^\/(en\/)?tracks\/[a-z0-9-]+$/.test(route) ||
+            (includeCourseSlash && /^\/(en\/)?courses\/[a-z0-9-]+$/.test(route))) paths.add(`${route}/`);
       }
     }
     paths.add(`/${key}`);
@@ -54,7 +55,7 @@ export function invalidationPaths(keys) {
   return [...paths].sort();
 }
 
-export function planDeployment(previous, current) {
+export function planDeployment(previous, current, legacy = false) {
   const changed = Object.keys(current).filter(key => current[key] !== previous[key]).sort();
   for (const key of changed) {
     if (key.startsWith('availability/generations/') && key in previous) throw new Error(`Immutable availability URL changed: ${key}`);
@@ -65,18 +66,27 @@ export function planDeployment(previous, current) {
   const invalidateChanged = changed.filter(key => !immutable(key) || key in previous);
   let affected = [...invalidateChanged, ...removed];
   const grouped = [];
-  for (const [pattern, wildcard] of [
-    [/^tracks\/[a-z0-9-]+\/index\.html$/, '/tracks/*'],
-    [/^en\/tracks\/[a-z0-9-]+\/index\.html$/, '/en/tracks/*'],
-  ]) {
-    const allShells = [...new Set([...Object.keys(previous), ...Object.keys(current)].filter(key => pattern.test(key)))];
-    // A wildcard is warranted only when every shell in this namespace changed.
-    if (allShells.length > 10 && allShells.every(key => affected.includes(key))) {
-      affected = affected.filter(key => !pattern.test(key));
-      grouped.push(wildcard);
+  const keys = [...new Set([...Object.keys(previous), ...Object.keys(current)])];
+  // Check the union so old and deleted shells participate. A broader wildcard
+  // must not sweep unrelated files, or overlap an already grouped namespace.
+  const rules = [
+    ['tracks/', /^tracks\/[a-z0-9-]+\/index\.html$/, 11],
+    ['en/tracks/', /^en\/tracks\/[a-z0-9-]+\/index\.html$/, 11],
+  ];
+  if (!legacy) {
+    rules.unshift(['en/', /^en\/(?:[a-z0-9-]+\/)*index\.html$/, 2]);
+    for (const prefix of ['courses/', 'en/courses/']) {
+      rules.push([prefix, /^(?:en\/)?courses\/[a-z0-9-]+\/index\.html$/, 2]);
     }
   }
-  return { changed, removed, paths: [...new Set([...invalidationPaths(affected), ...grouped])].sort() };
+  for (const [prefix, pattern, minimum] of rules) {
+    const members = keys.filter(key => key.startsWith(prefix) && (!legacy || pattern.test(key)));
+    if (members.length >= minimum && members.every(key => pattern.test(key) && affected.includes(key))) {
+      affected = affected.filter(key => !pattern.test(key) || !key.startsWith(prefix));
+      grouped.push('/' + prefix + '*');
+    }
+  }
+  return { changed, removed, paths: [...new Set([...invalidationPaths(affected, !legacy), ...grouped])].sort() };
 }
 
 export function deferFacilityDatePaths(plan, dateOnly) {
@@ -193,6 +203,9 @@ export async function deploy({ bucket, distribution }) {
       planDeployment(previous.files, current),
       process.env.ITSRUN_DEFER_FACILITY_DATE_INVALIDATION === 'true',
     );
+    const baseline = deferFacilityDatePaths(planDeployment(previous.files, current, true),
+      process.env.ITSRUN_DEFER_FACILITY_DATE_INVALIDATION === 'true');
+    console.log(`Delivery plan: ${scope} changed=${plan.changed.length} removed=${plan.removed.length} before=${baseline.paths.length} after=${plan.paths.length} deferred=${plan.deferredPaths.length}`);
     publicationState('started');
     await publishChangedFiles(plan.changed, keys => uploadFiles(bucket, keys, temporaryDirectory));
     publicationState('published');
@@ -203,6 +216,7 @@ export async function deploy({ bucket, distribution }) {
       const paths = plan.paths.slice(offset, offset + 1000);
       invalidationId = aws('cloudfront', 'create-invalidation', '--distribution-id', distribution,
         '--paths', ...paths, '--query', 'Invalidation.Id', '--output', 'text');
+      console.log(`CloudFront accepted: ${scope} paths=${paths.length} id=${invalidationId}`);
       // The CLI waiter sleeps 20s between checks. Poll briefly on a small
       // approval release, then keep the regular waiter for slow invalidations.
       let complete = false;

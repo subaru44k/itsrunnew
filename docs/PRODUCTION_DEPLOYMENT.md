@@ -44,7 +44,7 @@ Productionは `.itsrun-deploy/app-v2.json` / `data-v2.json` にscope別のSHA-25
 
 CloudFrontでは新旧キーの和集合で全件が更新・削除された場合だけ、英語HTML全体（2件以上）は `/en/*`、コース（各2件以上）とトラック（各11件以上）は言語別の詳細prefixにまとめます。異種ファイルを巻き込む場合は集約せず、親prefixと子の重複も避けます。個別の詳細は末尾スラッシュ有無とHTMLを含めます。確認日だけの延期と互換日別の無効化は維持します。
 
-[Production delivery metrics](../.github/workflows/delivery-metrics.yml) は本番run終了後、AWS権限なしでActionsのSummaryに公開・収集・対応するmaster CIの処理別秒数、S3変更・削除予定、従来と今回の無効化パス数、受付数を記録します。UTC月のProductionログを前日分から検索し、再実行も含め受付IDで重複を排除します。旧ログは完了行から1,000パス単位で推定。取得済みの集計値のみActions cacheに保存し、欠損時は計測だけを再実行します。月800パスから注意、900から警告。警告で公開は止めません。
+[Production delivery metrics](../.github/workflows/delivery-metrics.yml) は本番run終了後、AWS権限なしでActionsのSummaryに公開・収集・対応するmaster CIの処理別秒数、S3変更・削除予定、従来と今回の無効化パス数、受付数を記録します。UTC月のProductionログを前日分から検索し、再実行も含め受付IDで重複を排除します。旧ログは完了行から1,000パス単位で推定。取得済みの集計値のみActions artifactとして35日保持し、直近の成功した集計から再利用します。保存がない場合はログから再構成し、欠損時は計測だけを再実行します。月800パスから注意、900から警告。警告で公開は止めません。
 
 月末予測は経過日数で按分（初日1日換算）。[AWSの無料枠](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/PayingForInvalidation.html)を全て使える仮定で、1,000パス超過分を0.005 USD × 150円で税別換算します。Preview、手動のAWS操作、他配信、受付ログが残らない障害は含まず、実請求は別途確認します。
 

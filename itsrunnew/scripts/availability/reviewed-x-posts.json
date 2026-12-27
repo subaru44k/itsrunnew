@@ -38,6 +38,11 @@
       ],
       "textHash": "bd0dbf9ec9628c25c2c78443239e8c525b00640316b8729c536fe373375f1b1d",
       "capturedAt": "2026-12-25T22:02:25.477Z",
+      "recheck": {
+        "date": "2026-12-28",
+        "checkedAt": "2026-12-27T23:07:09Z",
+        "textHash": "de2460c4efb106a17a8bac7e2544d72ad1663c05ea1830660bf9a92dd3717d42"
+      },
       "startDate": "2026-12-27",
       "endDate": "2026-12-28"
     }

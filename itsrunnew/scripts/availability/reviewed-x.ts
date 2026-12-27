@@ -104,6 +104,9 @@ export async function reviewedX(dates: string[], now: Date, request: typeof fetc
     if (!rows.length) continue;
     const verified = await verifyGuide(key, source, request).catch(() => null);
     for (const { date, slots } of rows) {
+      const recheck = 'recheck' in source ? source.recheck : undefined;
+      const checkedAt = recheck?.date === date && Date.parse(recheck.checkedAt) <= now.getTime()
+        ? recheck.checkedAt : capturedAt;
       const status = !slots.length
         ? 'unknown'
         : slots[0].status === 'unavailable'
@@ -128,7 +131,7 @@ export async function reviewedX(dates: string[], now: Date, request: typeof fetc
         landingPageUrl: source.guide,
         publicationFormat: 'weekly_notice',
         publishedAt: source.postedAt,
-        fetchedAt: verified ? capturedAt : null,
+        fetchedAt: verified ? checkedAt : null,
         collector: 'official-schedule-x-' + key,
         sourceHash: 'sha256:' + createHash('sha256').update(JSON.stringify(source)).digest('hex'),
         confidence: verified ? 'high' : 'low',

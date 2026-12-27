@@ -160,3 +160,12 @@ it('keeps Toneri weekly sources separate and leaves the year-end closure intact'
   }
   for (const day of dateKeys('2026-12-29', 7)) expect(get(day)).toBeUndefined();
 });
+
+it('uses the confirmed Toneri evening recheck on Dec 28', async () => {
+  const source = sources.toneri[1];
+  const rows = await reviewedX(['2026-12-28'], new Date('2026-12-27T23:08:00Z'), guide);
+  expect(rows.get('2026-12-28' + source.trackId)).toMatchObject({
+    freshness: { fetchedAt: source.recheck?.checkedAt },
+    periods: [{ from: '18:00', to: '21:00' }],
+  });
+});

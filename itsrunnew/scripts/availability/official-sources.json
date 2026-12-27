@@ -217,6 +217,16 @@
     "trackId": "hattori-ryokuchi-athletics-stadium",
     "url": "https://hattori-ryokuchi.com/guide/sports/",
     "sha256": "13bd39ce7f58c90a8a9eb87215f09b177293fae6c5e628adeab9c580e6b86d71",
+    "dec28CheckedAt": "2026-12-27T23:07:09Z",
+    "jan4Supplement": {
+      "url": "https://www.instagram.com/hattori.sports.ws/p/DhZJrSGHUr8/",
+      "checkedAt": "2026-12-27T23:07:09Z",
+      "publishedAt": "2026-12-26",
+      "imageHashes": [
+        "sha256:c5f73d38418159d03b35c420b8a3278ff86828a5734478f8c95ad500808d1947",
+        "sha256:d4e94955c459fceb296b4717c0e6ae4eff0c4104e76ec0a3837f860963207201"
+      ]
+    },
     "dec27Supplement": {
       "url": "https://www.instagram.com/hattori.sports.ws/p/DhUbsVHnaGY/",
       "checkedAt": "2026-12-24T05:17:31Z",

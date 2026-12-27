@@ -297,6 +297,8 @@ export function reviewedDates() {
   add('hattori', dec, [21, 22], [slot('13:00', '17:00', trackOnly)]);
   add('hattori', dec, [23, 24, 25, 26, 27], [closed('団体利用のため個人利用不可')]);
   add('hattori', dec, [28], [slot('09:00', '12:00', trackOnly)]);
+  add('hattori', jan, [4, 5, 6], [slot('13:00', '17:00', trackOnly)]);
+  add('hattori', jan, [8], [slot('09:00', '17:00', trackOnly)]);
   add('hattoriYearEnd', dec, [29, 30, 31], [closed('スポーツ施設の年末年始休業')]);
   add('hattoriYearEnd', jan, [1, 2, 3], [closed('スポーツ施設の年末年始休業')]);
   // Holiday documents supplement day-of notices/monthly tables only within the explicit dates.
@@ -517,6 +519,13 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
       const hattoriAddition = key === 'hattori' && date === '2026-12-27' &&
         now.getTime() >= Date.parse('2026-12-24T05:17:31Z');
       if (hattoriAddition && result) slots = [slot('13:00', '17:00', trackOnly)];
+      const januaryWeek = key === 'hattori' && date >= '2027-01-04';
+      if (januaryWeek && now.getTime() < Date.parse(sources.hattori.jan4Supplement.checkedAt)) continue;
+      const supplement = januaryWeek ? sources.hattori.jan4Supplement
+        : hattoriAddition ? sources.hattori.dec27Supplement
+        : date === '2026-12-28' && now.getTime() >= Date.parse(sources.hattori.dec28CheckedAt)
+          ? { ...sources.hattori.supplement, checkedAt: sources.hattori.dec28CheckedAt }
+          : sources.hattori.supplement;
       const open = slots.filter((period) => period.status === 'available');
       const record = makeRecord({
         trackId,
@@ -536,7 +545,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,
         fetchedAt: result === null ? null : key === 'hattori'
-          ? (hattoriAddition ? sources.hattori.dec27Supplement : sources.hattori.supplement).checkedAt : now.toISOString(),
+          ? supplement.checkedAt : now.toISOString(),
         confidence: slots.length ? 'high' : 'low',
         status: !slots.length
           ? 'unknown'
@@ -558,8 +567,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
           landingPageUrl:null,publishedAt:null}, evidence:{...record.evidence,sourceHash:monthly.hash} };
       }
       if ((extra || hattoriAddition) && result) record.temporaryOpening = true;
-      if (key === 'hattori' && slots.length) record.source.supplement = hattoriAddition
-        ? sources.hattori.dec27Supplement : sources.hattori.supplement;
+      if (key === 'hattori' && slots.length) record.source.supplement = supplement;
       records.push(record);
     }
   }

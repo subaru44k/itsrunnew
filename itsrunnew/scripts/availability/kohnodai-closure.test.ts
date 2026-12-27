@@ -9,7 +9,7 @@ const check = (date: string, html = original, status = 200) => kohnodaiClosure({
 });
 
 it('covers the 23 affected January dates and stops at the city notice boundaries', async () => {
-  for (const date of ['2027-01-03', '2027-04-01']) expect(await check(date)).toBeNull();
+  for (const date of ['2026-12-27', '2027-04-01']) expect(await check(date)).toBeNull();
   for (const date of [...Array.from({ length: 23 }, (_, i) => `2027-01-${String(i + 4).padStart(2, '0')}`), '2027-03-31']) {
     expect(await check(date)).toMatchObject({
       trackId: 'ichikawa-kohnodai-athletic-stadium', status: 'unavailable',
@@ -24,4 +24,20 @@ it('requires the original notice even if the monthly schedule is gone', async ()
     expect(await check('2027-01-04', html)).toMatchObject({ status: 'unknown', periods: [], unknownReason: 'source_changed' });
   }
   expect(await check('2027-01-04', '', 404)).toMatchObject({ status: 'unknown', periods: [], unknownReason: 'fetch_failed' });
+});
+
+it('requires both the stadium policy and the city holiday table for each year-end closure', async () => {
+  const table = gunzipSync(readFileSync(new URL('./fixtures/kohnodai-holiday-20261219.html.gz', import.meta.url))).toString();
+  const holiday = (date: string, stadium = original, bulletin = table) => kohnodaiClosure({
+    now: new Date('2026-12-27T14:00:00Z'), date,
+    fetchImpl: async input => new Response(String(input).endsWith('/page/4184.html') ? stadium : bulletin),
+  });
+  for (const day of ['12-28', '12-29', '12-30', '12-31', '01-01', '01-02', '01-03']) {
+    expect(await holiday((day.startsWith('12') ? '2026-' : '2027-') + day)).toMatchObject({
+      status: 'unavailable', periods: [{ from: null, to: null, conditions: ['year_end_closure'] }],
+      source: { url: 'https://www.city.ichikawa.lg.jp/site/kohoichikawa/96858.html#m4' },
+    });
+  }
+  expect(await holiday('2026-12-28', original.replace('年末年始', '変更'))).toMatchObject({ unknownReason: 'source_changed' });
+  expect(await holiday('2027-01-03', original, table.replace('スポーツセンター', '別施設'))).toMatchObject({ unknownReason: 'source_changed' });
 });

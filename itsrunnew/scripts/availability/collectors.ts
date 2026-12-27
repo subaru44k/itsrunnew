@@ -1334,10 +1334,33 @@ export async function expoClosure(context: CollectorContext) {
   });
 }
 
+// The city publishes the construction restriction separately from its monthly PDFs.
+export async function kohnodaiClosure(context: CollectorContext) {
+  if (context.date < '2027-01-04' || context.date > '2027-03-31') return null;
+  const trackId = 'ichikawa-kohnodai-athletic-stadium';
+  const url = 'https://www.city.ichikawa.lg.jp/page/4184.html';
+  const collector = 'kohnodai-renovation';
+  return collectHtml(trackId, url, 'structured_html', collector, context, (html, evidence) => {
+    const base = { ...evidence, trackId, url, collector, publicationFormat: 'structured_html' as const };
+    if (!html.includes('令和9年1月4日から令和9年3月末までご利用できません。') ||
+        evidence.sourceHash !== 'sha256:a51a35f4d30ef0292a2abcbb7f2e850a03693aeda66ddd20d4df899011962aab') {
+      return unknownRecord({ ...base, unknownReason: 'source_changed', confidence: 'low' });
+    }
+    return makeRecord({
+      ...base, status: 'unavailable', periods: [unavailablePeriod(null, null, ['facility_renovation'])],
+      warnings: ['公認継続に伴う修繕工事のため2027年1月4日から3月末まで利用不可。'], confidence: 'high',
+    });
+  });
+}
+
 async function collectPdf(config: (typeof pdfSourceConfigs)[number], context: CollectorContext, collector = createPdfCollector(context.fetchImpl)) {
   try {
     if (config.trackId === 'expo70-commemorative-stadium') {
       const closure = await expoClosure(context);
+      if (closure) return closure;
+    }
+    if (config.trackId === 'ichikawa-kohnodai-athletic-stadium') {
+      const closure = await kohnodaiClosure(context);
       if (closure) return closure;
     }
     const result = await collector.collect(config, context.date, context.now);

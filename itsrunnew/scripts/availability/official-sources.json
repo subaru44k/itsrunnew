@@ -56,14 +56,14 @@
   },
   "hiroshimaDec": {
     "trackId": "balcom-bmw-hiroshima-main-stadium",
-    "url": "https://shisetsu.mizuno.jp/storage/rel_doc/m-7103/502_07271243_1.pdf",
-    "sha256": "54741e409ff10e4ab06c2c640faffe4631ef3f5c5220a222bcfadc7b9807ff4e",
+    "url": "https://shisetsu.mizuno.jp/storage/rel_doc/m-7103/502_18091201_1.pdf",
+    "sha256": "8379b968575ab621c834fa795228513e52095a271aac584e615dd0fba658b4e1",
     "landing": "https://shisetsu.mizuno.jp/m-7103/news/page/25592"
   },
   "hiroshimaJan": {
     "trackId": "balcom-bmw-hiroshima-main-stadium",
-    "url": "https://shisetsu.mizuno.jp/storage/rel_doc/m-7103/502_07411255_3.pdf",
-    "sha256": "d202e33768a2c6bd5693bb8d71a067505447f3a4ddcab400f44763797db1afa8",
+    "url": "https://shisetsu.mizuno.jp/storage/rel_doc/m-7103/502_18091201_3.pdf",
+    "sha256": "97aee3df835e6b2adbc6f0a3bb4016f7bceea2effe06f2db2abed4f7ccf1fb85",
     "landing": "https://shisetsu.mizuno.jp/m-7103/news/page/25592"
   },
   "suitaExtra": {

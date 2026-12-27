@@ -36,9 +36,13 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, read('../official-20261224/urayasuJan.pdf'));
     continue;
   }
-  if (key === 'hiroshimaJan' || key === 'kashiwa') {
-    bodies.set(sources.hiroshimaJan.landing, gunzipSync(read('../official-20261224/hiroshima.html.gz')));
-    bodies.set(source.url, read('../official-20261224/' + key + '.pdf'));
+  if (key === 'hiroshimaJan' || key === 'hiroshimaDec') {
+    bodies.set(sources.hiroshimaJan.landing, gunzipSync(read('../official-20261227/hiroshima.html.gz')));
+    bodies.set(source.url, read('../official-20261227/' + key + '.pdf'));
+    continue;
+  }
+  if (key === 'kashiwa') {
+    bodies.set(source.url, read('../official-20261224/kashiwa.pdf'));
     continue;
   }
   if (key === 'suitaExtra') {
@@ -494,8 +498,8 @@ it('keeps Ono closures through the class navigation update but rejects a changed
     .toEqual(['source_changed', 'source_changed']);
 });
 
-it('keeps the December 24 main and auxiliary grids distinct and excludes conditional reserve days', async () => {
-  const rows = await winterRecords(dateKeys('2027-01-01', 31), new Date('2026-12-24T01:30Z'), fetchFixture);
+it('keeps the December 27 main and auxiliary grids distinct and excludes conditional reserve days', async () => {
+  const rows = await winterRecords(dateKeys('2027-01-01', 31), new Date('2026-12-27T13:00Z'), fetchFixture);
   const at = (key: 'hiroshimaJan' | 'auxiliary' | 'kashiwa', day: number) =>
     rows.find(r => r.trackId === sources[key].trackId && r.date.endsWith('-' + String(day).padStart(2, '0')));
   for (const key of ['hiroshimaJan', 'auxiliary'] as const) {
@@ -661,4 +665,24 @@ it('limits Ayase holiday text beyond the weekly grid to the verified bulletin', 
   expect(rows.map(row => row.status)).toEqual(['unavailable', 'unavailable', 'unavailable', 'available', 'unknown']);
   expect(rows[3].periods).toMatchObject([{ from: '07:00', to: '21:00' }]);
   expect((await check(html.replace('終日トラック利用可能', 'トラック利用不可')))[3].status).toBe('unknown');
+});
+
+it('checks both Hiroshima grids against the December 27 links and rejects the former landing page', async () => {
+  const days = dateKeys('2026-12-30', 28);
+  const checked = new Date('2026-12-27T13:00Z');
+  const current = await winterRecords(days, checked, fetchFixture);
+  const previous = await winterRecords(days, checked, async (url, init) =>
+    String(url) === sources.hiroshimaJan.landing
+      ? new Response(new Uint8Array(gunzipSync(read('../official-20261224/hiroshima.html.gz'))))
+      : fetchFixture(url, init));
+  for (const trackId of [sources.hiroshimaJan.trackId, sources.auxiliary.trackId]) {
+    for (const date of days) {
+      const source = date.startsWith('2026') ? sources.hiroshimaDec : sources.hiroshimaJan;
+      const row = current.find(r => r.trackId === trackId && r.date === date);
+      expect(row?.evidence.sourceHash).toBe(source.sha256);
+      expect(row?.source.publishedAt).toBe('2026-12-27');
+      if (date <= '2027-01-02') expect(row?.status).toBe('unavailable');
+      expect(previous.find(r => r.trackId === trackId && r.date === date)?.unknownReason).toBe('source_changed');
+    }
+  }
 });

@@ -14,6 +14,7 @@ for (const key of plan.changed) {
   checks.set(`/${key}`, key);
   if (production && key.endsWith('/index.html')) {
     const route = `/${key.slice(0, -'/index.html'.length)}`;
+    if (/^\/(en\/)?(tracks|courses)\/[a-z0-9-]+$/.test(route)) checks.set(route + '/', key);
     checks.set(route === '/en' ? '/en/' : route, key);
   }
 }

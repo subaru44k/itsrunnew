@@ -241,3 +241,43 @@ esac
     }
   }, 30_000);
 });
+
+describe('bounded shell invalidation', () => {
+  const courses = ['courses/a/index.html', 'courses/b/index.html'];
+  const english = ['en/index.html', 'en/about/index.html', ...courses.map(k => 'en/' + k)];
+  const files = (keys: string[], hash: string) => Object.fromEntries(keys.map(k => [k, hash]));
+  it('covers both route forms, old URLs and objects without overlapping wildcards', () => {
+    const before = files([...english, ...courses], 'old');
+    const after = files([...english, courses[0]], 'new');
+    expect(planDeployment(before, after).paths).toEqual(['/courses/*', '/en/*']);
+    expect(planDeployment(before, after, true).paths).toHaveLength(12);
+    expect(planDeployment(after, before).paths).toEqual(['/courses/*', '/en/*']);
+    expect(planDeployment(before, { ...before, [courses[0]]: 'new' }).paths)
+      .toEqual(['/courses/a', '/courses/a/', '/courses/a/index.html']);
+    expect(planDeployment(before, files(english, 'old')).paths).toEqual(['/courses/*']);
+  });
+  it('keeps unrelated files and unchanged pages warm', () => {
+    for (const other of ['en/index.html', 'en/logo.svg']) {
+      const en = courses.map(k => 'en/' + k);
+      const previous = files([...en, other], 'old');
+      expect(planDeployment(previous, { ...previous, ...files(en, 'new') }).paths).toEqual(['/en/courses/*']);
+    }
+    const previous = files([...courses, 'courses/map.png'], 'old');
+    expect(planDeployment(previous, { ...previous, ...files(courses, 'new') }).paths).toHaveLength(6);
+  });
+  it('reduces a bilingual rollout from 58 to 21 and covers every former path', () => {
+    const shells = ['index.html', ...Array.from({ length: 8 }, (_, i) => `page-${i}/index.html`),
+      ...Array.from({ length: 5 }, (_, i) => `courses/${i}/index.html`),
+      ...Array.from({ length: 134 }, (_, i) => `tracks/${i}/index.html`)];
+    const keys = [...shells, ...shells.map(key => 'en/' + key)];
+    const old = files(keys, 'old'), next = files(keys, 'next');
+    const previous = planDeployment(old, next, true).paths;
+    const plan = planDeployment(old, next);
+    expect(previous).toHaveLength(58);
+    expect(plan.paths).toHaveLength(21);
+    for (const url of invalidationPaths(keys)) {
+      expect(plan.paths.some(path => path.endsWith('*') ? url.startsWith(path.slice(0, -1)) : url === path)).toBe(true);
+    }
+    expect(deferFacilityDatePaths(plan, true).paths).toEqual([]);
+  });
+});

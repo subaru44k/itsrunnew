@@ -42,6 +42,12 @@ trusted collection stepはrepository secret `OPENAI_API_KEY` と `ITSRUN_REQUIRE
 
 Productionは `.itsrun-deploy/app-v2.json` / `data-v2.json` にscope別のSHA-256 stateを保存し、初回は旧 `.itsrun-deploy/manifest-v1.json` から担当prefixを移行します。immutable asset/世代JSONを先にアップロードし、その他の担当ファイル、公開manifestの順にmetadataごとのAWS CLI transfer managerで配置します。一時treeにはSHAで選択した変更分だけを入れ、`cp --recursive`で古いmtimeや同サイズのrollbackも確実に送ります。世代ファイルに失敗したら公開manifestへ進みません。新しいimmutable URLを無効化せず、互換日別JSONのinvalidationは維持します。旧hashed assetと旧availability世代は既存タブ用に保持します。
 
+CloudFrontでは新旧キーの和集合で全件が更新・削除された場合だけ、英語HTML全体（2件以上）は `/en/*`、コース（各2件以上）とトラック（各11件以上）は言語別の詳細prefixにまとめます。異種ファイルを巻き込む場合は集約せず、親prefixと子の重複も避けます。個別の詳細は末尾スラッシュ有無とHTMLを含めます。確認日だけの延期と互換日別の無効化は維持します。
+
+[Production delivery metrics](../.github/workflows/delivery-metrics.yml) は本番run終了後、AWS権限なしでActionsのSummaryに公開・収集・対応するmaster CIの処理別秒数、S3変更・削除予定、従来と今回の無効化パス数、受付数を記録します。UTC月のProductionログを前日分から検索し、再実行も含め受付IDで重複を排除します。旧ログは完了行から1,000パス単位で推定。取得済みの集計値のみActions cacheに保存し、欠損時は計測だけを再実行します。月800パスから注意、900から警告。警告で公開は止めません。
+
+月末予測は経過日数で按分（初日1日換算）。[AWSの無料枠](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/PayingForInvalidation.html)を全て使える仮定で、1,000パス超過分を0.005 USD × 150円で税別換算します。Preview、手動のAWS操作、他配信、受付ログが残らない障害は含まず、実請求は別途確認します。
+
 公開後は変更された本文を全byte照合し、appだけ `npm run test:release` で301/404・entry asset・世代JSON・日英PC/スマホの起動を確認します。詳細なfeatureシナリオはCIで検証済みです。summaryでは未公開・部分更新失敗・公開済みだが公開確認失敗・公開確認成功を区別します。失敗はworkflow失敗となり、確認失敗を公開未実施とは扱いません。
 
 ## 通常更新と個別rollback

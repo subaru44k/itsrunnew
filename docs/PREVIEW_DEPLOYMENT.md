@@ -39,7 +39,7 @@ npm run infra:automation:deploy
 - hashed `assets/`: `public,max-age=31536000,immutable`
 - `index.html`: `no-cache`
 - `service-worker.js`: `no-cache`
-- 更新・削除された既存URLだけをCloudFrontで無効化する。新しいハッシュ付きassetは未キャッシュのため対象外。HTML shellは直接URLと公開routeの両方を含める。施設詳細の全shellが変わる配備だけは日英それぞれの`/tracks/*`・`/en/tracks/*`にまとめる。availabilityが複数ファイル変わる日は専用prefix `/availability/*` の1パスにまとめる。無変更なら無効化しない。
+- 更新・削除された既存URLだけをCloudFrontで無効化する。新しいハッシュ付きassetは未キャッシュのため対象外。HTML shellは直接URLと公開routeの両方を含める。全件変更時は[本番と共通の条件](PRODUCTION_DEPLOYMENT.md)で英語HTML全体、トラック・コース詳細を集約する。availabilityが複数ファイル変わる日は専用prefix `/availability/*` の1パスにまとめる。無変更なら無効化しない。
 - 無効化が完了するまでmanifestを更新しない。失敗時の再実行は同じ差分を再送信・再無効化する。
 
 invalidation完了後、workflowはCloudFrontから`/`、`/service-worker.js`、変更された非assetの本文を取得して`dist/`と照合し、既存のdesktop/mobile smokeを実行します。run summaryにはtrigger、commit、availability range、track数、status集計、変更・削除ファイル数、無効化パス数、S3/invalidation/smoke結果を記録します。

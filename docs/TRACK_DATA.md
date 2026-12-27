@@ -53,13 +53,13 @@ JAAF一覧は転載元データとしてではなく、公認施設候補の発�
 2. 近接するway/relation、補助走路等を施設単位にclusterし、既存のJAAF候補と重複確認する。
 3. 自治体または施設公式サイトで名称、住所、仕様、個人利用条件を確認する。確認不能値は推測しない。
 4. `src/data/tracks.json` を更新し、すべての根拠URLと当日の `verifiedAt` を残す。
-5. `npm run validate:track-batches`、`npm run validate:tracks`、`npm test`、`npm run build`、`npm run lint`、起動済みpreviewに対する `npm run test:smoke` を実行する。
+5. ID変更時は[日別データと現地レポートAPIの更新](TRACK_EXPANSION_PLAYBOOK.md#id変更時の検証)を含める。変更内容に応じて[検証方針](VALIDATION_POLICY.md)で確認する。
 
 ## MVP調査範囲と品質上の制限
 
-2026-08-28時点で133施設を掲載しています。内訳は東京26、埼玉12、神奈川16、千葉18、大阪8、兵庫10、京都6、広島9、山口6、愛知14、福岡8です。JAAF公認確認済み107、非公認確認済み16、公認状態unknown 10です。個人利用は128施設で公式根拠を確認し、1施設は `temporarily-unavailable`、主競技場が専用利用のみの1施設は `unavailable`、根拠を確定できない3施設は `unknown` としています。日ごとの開放を保証する意味ではありません。
+掲載数や地域別内訳は対象版の `tracks.json` から集計します。公認状態や個人利用制度は特定日の開放を保証しません。
 
-126施設が400m、119施設が全天候です。非公認でも実用的な公園track、土track、250m・300m trackを含めました。学校等で一般利用根拠を確認できない候補は掲載していません。料金は代表枠だけを記す場合があり、spike可否は公式根拠を確認できた値だけを表示するため、多くの施設でunknownです。33施設時点の詳細集計は [拡張レポート](../research/track-expansion/dataset-expansion-report.md)、51候補の追加履歴は [Phase 2レポート](../research/track-expansion/phase2-expansion-report.md)、遡及監査と補正は [監査レポート](../research/track-expansion/current-51-audit.md)、関東19施設と保留判断は [関東網羅性監査report](../research/track-expansion/batches/2026-08-kanto-completeness-audit-report.md)、関西20施設と保留・除外判断は [関西batch report](../research/track-expansion/batches/2026-08-kansai-public-tracks-report.md)、中国・愛知・福岡20施設は [Step 3 batch report](../research/track-expansion/batches/2026-08-chugoku-aichi-fukuoka-public-tracks-report.md)、追加漏れの横断再監査と24施設の追補は [coverage gap follow-up report](../research/track-expansion/batches/2026-08-coverage-gap-followup-report.md) にあります。
+非公認でも実用的な公園track、土track、250m・300m trackを含めました。学校等で一般利用根拠を確認できない候補は掲載していません。料金は代表枠だけを記す場合があり、spike可否は公式根拠を確認できた値だけを表示するため、多くの施設でunknownです。33施設時点の詳細集計は [拡張レポート](../research/track-expansion/dataset-expansion-report.md)、51候補の追加履歴は [Phase 2レポート](../research/track-expansion/phase2-expansion-report.md)、遡及監査と補正は [監査レポート](../research/track-expansion/current-51-audit.md)、関東19施設と保留判断は [関東網羅性監査report](../research/track-expansion/batches/2026-08-kanto-completeness-audit-report.md)、関西20施設と保留・除外判断は [関西batch report](../research/track-expansion/batches/2026-08-kansai-public-tracks-report.md)、中国・愛知・福岡20施設は [Step 3 batch report](../research/track-expansion/batches/2026-08-chugoku-aichi-fukuoka-public-tracks-report.md)、追加漏れの横断再監査と24施設の追補は [coverage gap follow-up report](../research/track-expansion/batches/2026-08-coverage-gap-followup-report.md) にあります。
 
 完了済みbatchで採否記録がない未掲載施設は、公開候補と混同せず [coverage gap follow-up台帳](../research/track-expansion/coverage-gap-followups.md) に記録します。正式batchで再調査し、解決後は追加したtrack IDまたは除外理由まで同じ台帳へ記録します。
 
@@ -67,7 +67,15 @@ JAAF一覧は転載元データとしてではなく、公認施設候補の発�
 
 候補抽出とvalidatorはautomatic寄りですが、同一施設へのcluster、公式page発見、個人利用条件・料金・spikeの意味確認はsemi-automaticからmanualです。全国展開時の最大のbottleneckは、公式情報の所在と「空き・貸切なし・一般開放」の意味を人が確認する工程です。
 
-当日の貸切・開放枠はTrack Datasetへ埋め込まず、build前に生成する `src/data/availability.json` に分離しています。対応source、unknownの意味、鮮度、実行方法は [`AVAILABILITY.md`](AVAILABILITY.md) を参照してください。天候や当日変更まで利用を保証するものではありません。
+日付別の貸切・開放枠は施設情報と分け、公開manifestから該当世代の日別・施設別JSONを参照します。[利用予定の仕様](AVAILABILITY.md)に従い、天候や当日変更を含めた利用を保証しません。
+
+## 週次の再確認
+
+[週次の施設再確認](../.github/workflows/facility-reverification.yml)では、日別の利用予定とは別に施設資料を確認します。`verifiedAt` は公式資料を実際に読めた日です。判定条件は[登録手順](TRACK_EXPANSION_PLAYBOOK.md)を参照してください。
+
+この処理には既存の `OPENAI_API_KEY` に加え、このrepositoryだけにインストールしたGitHub Appの `REVERIFICATION_APP_CLIENT_ID` と `REVERIFICATION_APP_PRIVATE_KEY` secrets、およびrepositoryのauto-merge設定が必要です。GitHub Appへはrepository Contents・Pull requestsのwriteだけを付与します。source fingerprintと暦年の保守的なAPI費推計は `automation/facility-reverification-state` branchで保持し、推計$4.80に達した年は新たなAI確認を止めて未処理対象を繰り越します。reportはActions summaryと90日保持のartifactに残します。2026-09-26の133施設試走、検索料の実測と年間見積もりは[初回試走レポート](../research/track-expansion/reverification-initial-trial-2026-09-26.md)を参照してください。
+
+外部APIを使わないローカルの回帰検証は `npm run test:reverification`。APIキーを環境変数へ設定した上で `python3 scripts/reverification/trial.py --output .cache/reverification/new-trial.json` を実行すると、公開データを変更せず施設を再試走できます。既存のoutputを指定すると完了分は再利用されます。
 
 ## ライセンスと利用条件
 

@@ -45,7 +45,7 @@ gh workflow run configure-scheduler.yml --repo subaru44k/itsrunnew --ref master 
 npm run infra:scheduler:deploy -- --parameters ItsRunSchedulerStack:SchedulerState=ENABLED
 ```
 
-GitHubのProduction cronを削除するのは実dispatch・公開確認後。切替前後のrun URL、scheduled time・run作成時刻・処理時間、AWS stateを [DEPLOYMENT_MODERNIZATION.md](DEPLOYMENT_MODERNIZATION.md) に記録する。monitorの10:15 JST fallback cronは維持する。翌朝の予定時刻は将来なので、完了していない定時runを成功済みと記録しない。
+GitHubのProduction cronを削除するのは実dispatch・公開確認後。切替前後のrun URL、scheduled time・run作成時刻・処理時間、AWS stateを該当PRまたは運用記録に残す。monitorの10:15 JST fallback cronは維持する。翌朝の予定時刻は将来なので、完了していない定時runを成功済みと記録しない。
 
 ## 停止・復旧・鍵更新
 

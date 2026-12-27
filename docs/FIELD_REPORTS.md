@@ -68,7 +68,7 @@ node scripts/moderate-field-report.mjs TABLE TRACK_ID YYYY-MM-DD CREATED_AT REPO
 
 既存のProduction origin + 同意済みGA4だけで、`field_report_ui_view`（投稿フォームが画面内に入った）、`field_report_start`（初回操作）、`field_report_complete`（API保存成功）を送信します。施設ID・対象日・言語だけを付加し、コメント・IP・匿名ID・投稿IDは送信しません。解析拒否時も投稿できます。
 
-## 配備・検証
+## 配備と検証
 
 appディレクトリで実行します。backendの依存は独立lockfileに固定され、Lambda assetへ含めます。
 
@@ -79,8 +79,8 @@ npm run reports:deploy -- -c environment=preview --outputs-file /tmp/itsrun-repo
 # Productionは検証後に同じ操作でenvironment=productionを指定
 VITE_FIELD_REPORTS_API=https://API_ID.execute-api.ap-northeast-1.amazonaws.com npm run build
 npm test
-npm run lint
 npm run test:smoke:preview
+# 別のターミナルで npm run preview を起動する
 # 起動済みPreviewに対して、APIをmockした日英・モバイル・障害・投稿の検証
 npm run test:reports
 ```
@@ -89,19 +89,4 @@ Preview CORSは既存Preview CloudFrontとlocalhost 127.0.0.1:4173、Production�
 
 公開前にPreviewの実APIへ投稿→取得→連投拒否→非表示を確認します。Productionでは架空の利用報告を投稿せず、取得と不正入力拒否を検証します。
 
-## 2026-09-16 初回API配備
-
-- Preview API: `https://nn63pjxblj.execute-api.ap-northeast-1.amazonaws.com`
-- Preview table: `ItsRunFieldReportsPreviewStack-Reports65402A0A-39MA1HZMLG36`
-- Production API: `https://i5gqiq19ag.execute-api.ap-northeast-1.amazonaws.com`
-- Production table: `ItsRunFieldReportsProductionStack-Reports65402A0A-6T1RV0E529EQ`
-
-Previewの実APIで201保存、GET反映、連投429、CLI非表示後の除外を確認しました。検証用投稿は非表示済みです。Production APIはGET 200とCORS/noindex、不正POST 400を確認し、架空の利用報告は保存していません。
-
-### 委譲とレビュー記録
-
-初期調査では共有投稿の保存先・匿名制限・日付境界・公開基準を主担当で決定しました。契約確定後、独立したUI/通信/既存計測への接続をLuna Maxへ委譲しました。API・インフラ・privacy・運用ドキュメント・単体/ブラウザテストと公開統合は主担当の責任範囲です。
-
-主担当は実際のdiffを確認し、送信中textarea編集による入力消失、アンマウント後の非同期処理、同一画面のGET競合、解析parameterの`client_id`漏れを修正指示しました。Lunaが修正し、主担当がbuild、単体114件、日英・PC/スマホの投稿・通信障害・日付跨ぎ・storage拒否・HTML文字列表示を再検証しました。負荷の高いローカル環境では既存CDK testが20秒でtimeoutしたため、`npm test -- --maxWorkers=1`で全件成功を確認しました。対象日の明示と公式情報の分離は維持し、SEO routeや公式availabilityに変更を加えません。
-
-旧版の広告無効ビジュアル比較用server（4172）は利用できなかったため、新機能の日英・PC/スマホのPlaywrightスクリーンショットを確認しました。投稿数が増えてもフォームが埋もれないよう、今日の投稿欄を一覧より先に配置しています。
+[初回API配備とレビューの記録](archive/README.md#配備と検証)は当時の検証範囲を確認する場合に参照してください。

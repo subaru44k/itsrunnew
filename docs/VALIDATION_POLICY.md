@@ -43,8 +43,13 @@ site contentを更新しないmonitor/scheduler/backend API/test/docsだけの�
 ITSRUN_FULL_VALIDATION=false ITSRUN_TEST_SUITES=pace npm run test:affected
 ITSRUN_TEST_SUITES=pace npm run test:features
 
-# 共通/未知変更の再現可能な検証
+# 共通/未知変更の再現可能な検証（npm ci 後、Chrome・Poppler・Python 3を用意）
+npm run reports:install
+npm run validate:track-batches
+npm run validate:tracks
 npm test
+npm run test:monitor:email
+npm run test:reverification
 npm run build
 ITSRUN_PREBUILT_DIST="$PWD/dist" npm run test:features
 ITSRUN_PREBUILT_DIST="$PWD/dist" npm run test:daily:fixtures
@@ -55,6 +60,8 @@ ITSRUN_PREBUILT_DIST="$PWD/dist" npm run test:daily
 
 `npm run lint` は型だけを見るときに使い、同じrevisionでbuildもするなら重複させない。ops-onlyではbuildせず型検査する。Chromeはbrowser検証に、PopplerとAPI test依存は対象unit/collector検証に必要な場合だけ用意する。layout/style変更では既存baselineがある場合のvisual検証も選ぶ。
 
-## 変更したテストの理由
+## Markdownだけを変更したとき
 
-旧deploy jobにpush triggerや広告build設定があることを要求した重複文字列テストは、artifact方式とCI側production buildのpolicy検証へ統合した。単純な施設数30〜150という境界は削除し、非空・重複なし・出典・歴史的施設の保持で品質を確認する。現地レポートの施設ID allowlistがTrack Datasetと一致する回帰を追加した。S3配備は実CLI mockで、前state移行後も相手prefixを更新/削除しないこと、失敗時に公開manifestを切り替えないことを確認する。
+差分と空白を `git diff --check` で確認し、ステージ済みなら `git diff --cached --check` も使います。追加・移動したリンクは参照元から見たパスと見出しを、コマンドは実行場所・[定義](../itsrunnew/package.json)・前提条件を確認します。CIの差分検査とは別にレビューで確認し、リンク確認のために配備や実収集を実行しません。
+
+[文書の更新先](SITE_STRUCTURE.md#文書の更新先)に従い、同じ説明を複数箇所で更新していないか、履歴を追記していないかを確認します。目安として AGENTS.md は4 KB、索引は8 KB、READMEは12 KB、予定の仕様は25 KBを超えたら、重複や移動可能な履歴を見直します。必要な安全条件は残し、容量のみで検証を失敗させません。規模の変化はリポジトリ直下で `git diff --stat` と `wc -c AGENTS.md docs/SITE_STRUCTURE.md itsrunnew/README.md docs/AVAILABILITY.md` を使って把握できます。

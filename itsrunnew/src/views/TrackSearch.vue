@@ -767,7 +767,7 @@ function availablePeriodLabels(availability: TrackAvailability) {
   });
 }
 function freshnessLabel(availability: TrackAvailability) {
-  const checked = new Date(availability.freshness.checkedAt);
+  const checked = new Date(availability.freshness.fetchedAt ?? availability.freshness.checkedAt);
   const formatted = new Intl.DateTimeFormat(isEnglish.value ? 'en-US' : 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(checked);
   return availability.freshness.fetchedAt
     ? (isEnglish.value ? `Official source checked: ${formatted}` : `公式情報の最終確認：${formatted}`)

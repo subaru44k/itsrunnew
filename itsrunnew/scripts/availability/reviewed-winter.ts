@@ -556,6 +556,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         record.regular = { ...record, periods, source:{...record.source,url:sources.suitaDec.url,
           landingPageUrl:null,publishedAt:null}, evidence:{...record.evidence,sourceHash:monthly.hash} };
       }
+      if ((extra || hattoriAddition) && result) record.temporaryOpening = true;
       if (key === 'hattori' && slots.length) record.source.supplement = hattoriAddition
         ? sources.hattori.dec27Supplement : sources.hattori.supplement;
       records.push(record);

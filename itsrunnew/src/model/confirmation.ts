@@ -6,12 +6,11 @@ export function scheduleKind(r: Row) {
   const { collector } = r.evidence;
   if (/koshigaya-today|x-kurume/.test(collector)) return 'today';
   if (
-    (r.regular && collector !== 'yoyogi-fixed') ||
-    /x-urayasu|ryuhokuNotice/.test(collector) ||
-    r.source.supplement?.url.includes('/DhUbsVHnaGY/')
+    r.temporaryOpening ||
+    /x-urayasu|ryuhokuNotice/.test(collector)
   )
     return 'extra';
-  if (/weekly|toneri|hattori/i.test(collector)) return 'weekly';
+  if (/weekly|x-toneri|hattori/i.test(collector)) return 'weekly';
   if (
     /x-akirudai|suitaDec/.test(collector) ||
     ['pdf', 'image', 'fixed_schedule'].includes(r.source.publicationFormat)

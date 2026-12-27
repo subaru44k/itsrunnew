@@ -122,6 +122,7 @@ it('drops expired additional hours without losing the regular hours', () => {
   const r = confirmed(
     {
       ...row(undefined, 'official-schedule-suitaDec'),
+      temporaryOpening: true,
       regular: row(),
       periods: [{ ...row().periods[0], to: '19:00' }],
     },

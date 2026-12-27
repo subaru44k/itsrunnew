@@ -16,11 +16,14 @@ export function confirmed(r: Row, now: Date): Row {
   const checked = Date.parse(r.freshness.fetchedAt);
   if (checked > Date.parse(r.freshness.checkedAt)) return stale(r);
   const end = confirmationEnd(r, checked);
-  if (!(checked <= +now && +now < end)) return r.regular?.confirmation ? r.regular : stale(r);
+  if (!(checked <= +now && +now < end)) {
+    if (r.regular?.confirmation) return r.regular;
+    return stale({...r, freshness:{...r.freshness,checkedAt:r.freshness.fetchedAt!}});
+  }
   const checkedAt = new Date(checked).toISOString();
   return {
     ...r,
-    freshness: { ...r.freshness, checkedAt },
+    freshness: { ...r.freshness, checkedAt, expiresAt:new Date(end).toISOString() },
     confirmation: { checkedAt, attemptedAt: now.toISOString(), until: new Date(end).toISOString() },
   };
 }

@@ -120,7 +120,7 @@ async function main(check) {
     // A changed error or an expired date alone is not a verified recovery.
     const today = new Date(now + 9 * 3600000).toISOString().slice(0, 10);
     const remaining = (item.dates ?? []).filter((date) => date >= today);
-    const verified = rows.some(
+    const healthy = rows.filter(
       (row) =>
         row.trackId === item.trackId &&
         row.date >= today &&
@@ -128,9 +128,10 @@ async function main(check) {
         row.status !== 'unknown' &&
         !row.confirmation?.failure &&
         !row.supplementFailure &&
+        (!row.confirmation || Date.parse(row.confirmation.until)>now) &&
         Date.parse(row.freshness.fetchedAt) > item.observedAt,
     );
-    if (!verified) {
+    if (!healthy.length || remaining.some(date=>!healthy.some(row=>row.date===date))) {
       next[id] = item;
       continue;
     }

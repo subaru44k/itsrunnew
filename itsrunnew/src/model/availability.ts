@@ -54,6 +54,7 @@ export interface TrackAvailability {
     supplement?: ScheduleSupplement;
     additionalSupplements?: ScheduleSupplement[];
   };
+  temporaryOpening?: boolean;
   supplementFailure?: 'fetch_failed';
   regular?: TrackAvailability;
   confirmation?: {

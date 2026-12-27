@@ -686,3 +686,17 @@ it('checks both Hiroshima grids against the December 27 links and rejects the fo
     }
   }
 });
+
+it('keeps the Hattori Dec 28 recheck separate from the January schedule', async () => {
+  const h = sources.hattori;
+  const rows = (await winterRecords(dateKeys('2026-12-27', 13), new Date(h.dec28CheckedAt), fetchFixture))
+    .filter(r => r.trackId === h.trackId);
+  expect(rows[0].source.supplement).toEqual(h.dec27Supplement);
+  expect(rows[1].source.supplement).toEqual({ ...h.supplement, checkedAt: h.dec28CheckedAt });
+  const week = rows.filter(r => r.date >= '2027-01-04');
+  expect(week.map(r => [r.date, r.periods[0].from, r.periods[0].to])).toEqual([
+    ['2027-01-04', '13:00', '17:00'], ['2027-01-05', '13:00', '17:00'],
+    ['2027-01-06', '13:00', '17:00'], ['2027-01-08', '09:00', '17:00'],
+  ]);
+  expect(week.every(r => r.source.supplement?.url === h.jan4Supplement.url)).toBe(true);
+});

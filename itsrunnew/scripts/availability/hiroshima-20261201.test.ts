@@ -103,3 +103,26 @@ it('keeps Dec 25 evening only when January events join the December personal cal
   expect(reviewedHiroshimaReading({ ...packet, sources: packet.sources.map(s =>
     s === pdf ? { ...s, originalPdfHash: digest('changed') } : s) })).toBeNull();
 });
+
+it('retains December when the January personal calendar arrives, including split sessions', async () => {
+  const files = new Map([
+    [landing, '27/home.html.gz'], [landing + '/use/senyo-2', '25/kouiki1.html.gz'],
+    [notice, '25/kouiki4.html.gz'], [notice.replace('/12yue', '/1yue'), '27/january.html.gz'],
+    [assets + '/3617/9783/1179/kouiki202701.pdf', '25/kouiki202701.pdf'],
+    [assets + '/6417/9817/9261/2.png', '27/hiroshima.png'], [assets + '/4217/9817/9311/3.png', '27/rules.png'],
+  ]);
+  const packet = await buildAiPacket(facility, ['2026-12-27', '2027-01-26'], new Date('2026-12-27T04:00Z'), async input => {
+    const file = files.get(String(input));
+    if (!file) return fetchFixture(false)(input);
+    const data = readFileSync(new URL('./fixtures/official-202612' + file, import.meta.url));
+    return new Response(Uint8Array.from(file.endsWith('.gz') ? gunzipSync(data) : data));
+  });
+  const rows = reviewedHiroshimaReading(packet)?.rows;
+  for (const day of ['2026-12-27', '2026-12-28', '2027-01-06'])
+    expect(rows?.get(day)?.periods).toMatchObject([{ start: '09:00', end: '21:00' }]);
+  expect(rows?.get('2027-01-04')?.periods[0].start).toBe('17:00');
+  expect(rows?.get('2027-01-07')?.status).toBe('unavailable');
+  for (const day of ['20', '27']) expect(rows?.get('2027-01-' + day)?.periods)
+    .toMatchObject([{ start: '09:00', end: '13:00' }, { start: '17:00', end: '21:00' }]);
+  expect(reviewedHiroshimaReading({ ...packet, sources: packet.sources.filter(s => !s.url.endsWith('/3.png')) })).toBeNull();
+});

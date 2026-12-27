@@ -445,7 +445,12 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
       ? html.replace('<a href="https://www.cityono.jp/index.php?pid=kyoshitsuyotei">スポーツ教室（令和８年度第３期日程）</a>',
         '<a href="https://www.cityono.jp/index.php?pid=kyoshitsuyotei">スポーツ教室（令和８年度第２期日程）</a>')
       : html;
-    const text = reviewedHtml
+    // The schedule label rotates, but the annual closure is independently stated.
+    const normalized = key === 'odawara' ? reviewedHtml.replace(
+      /トラック・フィールド予定表（令和[0-9]+年[0-9]+月～令和[0-9]+年[0-9]+月末）<\/a>＞＞（更新日：[0-9]{4}\.[0-9]{2}\.[0-9]{2}）/,
+      'トラック・フィールド予定表（令和8年12月～令和9年1月末）</a>＞＞（更新日：2026.12.01）',
+    ) : reviewedHtml;
+    const text = normalized
       .replace(/<!--[\s\S]*?-->/g, '')
       .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
       .replace(/<[^>]*>/g, '')
@@ -464,6 +469,12 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
   if (key === 'hattoriYearEnd' && hash === sources.hattoriYearEnd.dec26MainHash) return { hash };
   if (key === 'ayase') {
     const rows = ayaseRows(main);
+    // The 26 December bulletin explicitly extends beyond the seven dated rows.
+    if (rows && hash === 'a610bc9ff15b46e97e415eac1594e575b1ef1f30a81a57e5cd11e505e1fa2bcf') {
+      for (const day of ['2027-01-03', '2027-01-04'])
+        rows.set(day, [{ ...closed('年末年始の休館日'), from: '07:00', to: '21:00' }]);
+      rows.set('2027-01-05', [slot('07:00', '21:00', 'トラック利用')]);
+    }
     return rows ? { hash, rows, url } : undefined;
   }
   return hash === source.sha256 ? { hash } : undefined;

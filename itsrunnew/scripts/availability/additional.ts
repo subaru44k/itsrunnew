@@ -117,7 +117,7 @@ export async function collectAdditionalAvailability(
             cacheDirectory: options.cacheDirectory,
           }));
         const recordBase = config.key === 'hiroshima' && reviewed
-          ? { ...base, collector: 'reviewed-official-hiroshima', parserVersion: 'reviewed-hiroshima-20261201' }
+          ? { ...base, collector: 'reviewed-official-hiroshima', parserVersion: 'reviewed-hiroshima-20261227' }
           : base;
         const publishedAt = 'publishedAt' in result && typeof result.publishedAt === 'string' ? result.publishedAt : null;
         const sourceHash = `sha256:${digest(JSON.stringify(packet.sources.map((s) => ({ url: s.url, hash: s.hash }))))}`;
@@ -133,7 +133,7 @@ export async function collectAdditionalAvailability(
           }
           const row = result.rows.get(date);
           const rowPublication = config.key === 'hiroshima' && reviewed && date.startsWith('2027-01-')
-            ? null : publishedAt;
+            ? ('januaryPublishedAt' in reviewed ? reviewed.januaryPublishedAt : null) : publishedAt;
           if (!row || row.status === 'unknown') {
             facilityRecords.push(
               unknownRecord({

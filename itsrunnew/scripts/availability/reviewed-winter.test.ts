@@ -640,3 +640,23 @@ it('requires unchanged official holiday notices and preserves primary evidence o
     }
   }
 });
+
+it('checks Shiroyama annual closures independently of the rotating timetable title', async () => {
+  const html = gunzipSync(read('../official-20261227/odawara.html.gz')).toString();
+  const check = async (body: string) => (await winterRecords(dateKeys('2026-12-28', 8), now,
+    async url => String(url) === sources.odawara.url ? new Response(body) : fetchFixture(url)))
+    .filter(row => row.trackId === sources.odawara.trackId);
+  expect((await check(html)).map(row => row.status)).toEqual(Array(7).fill('unavailable'));
+  expect((await check(html.replace('12月28日', '12月29日')))[0].status).toBe('unknown');
+});
+
+it('limits Ayase holiday text beyond the weekly grid to the verified bulletin', async () => {
+  const html = gunzipSync(read('../official-20261227/ayase.html.gz')).toString();
+  const check = async (body: string) => (await winterRecords(dateKeys('2027-01-02', 5), new Date('2026-12-27T03:00Z'),
+    async url => String(url) === sources.ayase.url ? new Response(body) : fetchFixture(url)))
+    .filter(row => row.trackId === sources.ayase.trackId);
+  const rows = await check(html);
+  expect(rows.map(row => row.status)).toEqual(['unavailable', 'unavailable', 'unavailable', 'available', 'unknown']);
+  expect(rows[3].periods).toMatchObject([{ from: '07:00', to: '21:00' }]);
+  expect((await check(html.replace('終日トラック利用可能', 'トラック利用不可')))[3].status).toBe('unknown');
+});

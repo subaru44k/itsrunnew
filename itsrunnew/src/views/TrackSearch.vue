@@ -93,7 +93,7 @@
           <section :class="['today-availability', availabilityClass(selectedAvailability)]">
             <span class="availability-date">{{ selectedDateLongLabel }}</span>
             <strong>{{ availabilityLabel(selectedAvailability) }}</strong>
-            <p>{{ availabilityDescription(selectedAvailability) }}</p>
+            <p v-if="!ended(selectedAvailability)">{{ availabilityDescription(selectedAvailability) }}</p>
             <ul v-if="availablePeriodLabels(selectedAvailability).length" class="availability-periods">
               <li v-for="period in availablePeriodLabels(selectedAvailability)" :key="period">{{ period }}</li>
             </ul>
@@ -727,7 +727,6 @@ function scheduleSupplements(availability: TrackAvailability) {
   return (availability.status !== 'unknown' || availability.reviewSlots) && supplement ? [supplement, ...(additionalSupplements ?? [])] : [];
 }
 function availabilityDescription(availability: TrackAvailability) {
-  if (ended(availability)) return availabilityLabel(availability);
   if (availability.status === 'unknown') return unknownReasonLabel(availability.unknownReason);
   if (scheduleSupplements(availability).some(p=>p.url.includes('#board-'))) return isEnglish.value ? 'Includes a reviewed noticeboard schedule.' : '確認済みの現地掲示板の情報を含みます。';
   if (availability.source.supplement && availability.status === 'unavailable') return isEnglish.value ? 'No individual use on the reviewed Instagram schedule.' : 'Instagramの予定表で個人利用不可を確認しています。';

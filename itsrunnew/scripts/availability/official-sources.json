@@ -234,6 +234,18 @@
       ]
     }
   },
+  "edogawaYearEnd": {
+    "trackId": "edogawa-athletic-stadium",
+    "url": "https://www.edogawa-3field.jp/athletics/%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B%E3%81%AE%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B/2026/12/24/",
+    "sha256": "d3b0364486a2f3568925edeb712eaa9d42cb4f1b59cae42f8a4ce36d369861ff",
+    "format": "html"
+  },
+  "yanagishimaYearEnd": {
+    "trackId": "chigasaki-yanagishima-athletic-stadium",
+    "url": "https://www.ys-park.jp/2026/12/04/18409/",
+    "sha256": "77cd1d02c0c86ad70a41252788e2fdbec794b6c7483907b352e1e0be31c02d35",
+    "format": "html"
+  },
   "setagayaYearEnd": {
     "trackId": "setagaya-general-sports-track",
     "url": "https://www.se-sports.or.jp/se-sports_wp/wp-content/uploads/2026/12/image-2.png",

@@ -300,6 +300,11 @@ export function reviewedDates() {
   add('hattoriYearEnd', dec, [29, 30, 31], [closed('スポーツ施設の年末年始休業')]);
   add('hattoriYearEnd', jan, [1, 2, 3], [closed('スポーツ施設の年末年始休業')]);
   // Holiday documents supplement day-of notices/monthly tables only within the explicit dates.
+  add('edogawaYearEnd', dec, [28, 29, 30, 31], [closed('年末年始休場')]);
+  add('edogawaYearEnd', jan, [1, 2, 3, 4], [closed('年末年始休場')]);
+  // January 1–3 are already covered by the reviewed monthly schedule.
+  // The separate holiday notice explicitly closes the stadium, not the jogging course.
+  add('yanagishimaYearEnd', dec, [30, 31], [closed('年末年始休場')]);
   add('setagayaYearEnd', dec, [29, 30, 31], [closed('official_closure')]);
   add('setagayaYearEnd', jan, [1, 2, 3], [closed('official_closure')]);
   // Latest linked revision: January 4 changed from 13–17 to maintenance.
@@ -420,6 +425,13 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
   }
   const html = await response.text();
   assertOfficialPageAvailable(html);
+  if (key === 'edogawaYearEnd' || key === 'yanagishimaYearEnd') {
+    // Hash the complete notice body, not navigation or unrelated WP widgets.
+    const entry = html.match(/<div class="entry-content(?: post-content)?">([\s\S]*?)<\/div><!-- \.entry-content -->/)?.[1];
+    if (!entry) return;
+    const hash = digest(entry.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ''));
+    return hash === source.sha256 ? { hash } : undefined;
+  }
   if (key === 'ryuhokuNotice') {
     return digest(html) === source.sha256 ? { hash: source.sha256 } : undefined;
   }
@@ -503,6 +515,8 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         landingPageUrl: extra && result ? sources.suitaDec.url : 'landing' in source ? source.landing : null,
         publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
         publishedAt: (key === 'ryuhokuNotice' || key === 'koshigayaDec') && result ? '2026-12-26'
+          : key === 'edogawaYearEnd' && result ? '2026-12-24'
+          : key === 'yanagishimaYearEnd' && result ? '2026-12-04'
           : key === 'setagayaYearEnd' && result ? '2026-12-04'
           : (key === 'hattoriYearEnd' || key === 'hiroshimaJan' || key === 'kashiwa') && result ? '2026-12-24'
           : (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
@@ -541,6 +555,12 @@ export function applyWinter(record: TrackAvailability, replacement: TrackAvailab
   if ([sources.setagayaYearEnd.trackId, sources.komazawaYearEnd.trackId].includes(record.trackId) &&
       replacement.evidence.collector.endsWith('YearEnd') && record.status !== 'unknown' &&
       replacement.status !== 'unavailable') return record;
+
+  // The reviewed HTML holiday notices are independent of weekly/monthly collectors.
+  // A failed notice must not replace any primary-calendar evidence.
+  if ((record.trackId === sources.edogawaYearEnd.trackId && replacement.evidence.collector === 'official-schedule-edogawaYearEnd') ||
+      (record.trackId === sources.yanagishimaYearEnd.trackId && replacement.evidence.collector === 'official-schedule-yanagishimaYearEnd'))
+    return replacement.status === 'unavailable' ? replacement : record;
 
   if (
     record.trackId === sources.yanagishimaJan.trackId &&

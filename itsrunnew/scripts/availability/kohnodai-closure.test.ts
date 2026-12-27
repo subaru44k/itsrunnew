@@ -20,7 +20,8 @@ it('covers the 23 affected January dates and stops at the city notice boundaries
 });
 
 it('requires the original notice even if the monthly schedule is gone', async () => {
-  for (const html of [original.replace('1月4日', '1月5日'), original + '<p>訂正：工事延期</p>']) {
+  for (const html of [original.replace('1月4日', '1月5日'), original.replace('市川市スポーツセンター内', '市川市スポーツセンター内（訂正：工事延期）'),
+    original.replace('/page/4185.html', '/page/9999.html'), original + original, original.replace('<div id="main_header">', '<!--<div id="main_header">')]) {
     expect(await check('2027-01-04', html)).toMatchObject({ status: 'unknown', periods: [], unknownReason: 'source_changed' });
   }
   expect(await check('2027-01-04', '', 404)).toMatchObject({ status: 'unknown', periods: [], unknownReason: 'fetch_failed' });
@@ -40,4 +41,12 @@ it('requires both the stadium policy and the city holiday table for each year-en
   }
   expect(await holiday('2026-12-28', original.replace('年末年始', '変更'))).toMatchObject({ unknownReason: 'source_changed' });
   expect(await holiday('2027-01-03', original, table.replace('スポーツセンター', '別施設'))).toMatchObject({ unknownReason: 'source_changed' });
+});
+
+it('keeps the actual response hash while ignoring changes outside the city article', async () => {
+  const changed = (html: string) => '<header>市のメニュー</header>' + html.replace('id="hyouka_area_box">', 'id="hyouka_area_box">評価');
+  const before = await check('2027-01-04');
+  const after = await check('2027-01-04', changed(original));
+  expect(after?.status).toBe('unavailable');
+  expect(after?.evidence.sourceHash).not.toBe(before?.evidence.sourceHash);
 });

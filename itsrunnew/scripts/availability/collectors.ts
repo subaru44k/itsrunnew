@@ -1334,6 +1334,17 @@ export async function expoClosure(context: CollectorContext) {
   });
 }
 
+// Keep the response hash as evidence. Pin the article from the title through the
+// last notice, including attachments, but exclude navigation and the feedback form.
+function ichikawaArticleHash(html: string) {
+  const page = html.replace(/<!--[\s\S]*?-->/g, '');
+  const start = '<div id="main_header">';
+  const end = '<div id="hyouka_area_box">';
+  const parts = page.split(start);
+  if (parts.length !== 2 || page.split(end).length !== 2 || !parts[1].includes(end)) return null;
+  return hash(parts[1].split(end)[0].replace(/\s+/g, ' ').trim());
+}
+
 // The city publishes the construction restriction separately from its monthly PDFs.
 export async function kohnodaiClosure(context: CollectorContext) {
   if (context.date < '2026-12-28' || context.date > '2027-03-31') return null;
@@ -1345,7 +1356,7 @@ export async function kohnodaiClosure(context: CollectorContext) {
     const base = { ...evidence, trackId, url, collector, publicationFormat: 'structured_html' as const };
     if (!html.includes('市川市スポーツセンター内') || !html.includes('年末年始') ||
         !html.includes('令和9年1月4日から令和9年3月末までご利用できません。') ||
-        evidence.sourceHash !== 'sha256:a51a35f4d30ef0292a2abcbb7f2e850a03693aeda66ddd20d4df899011962aab') {
+        ichikawaArticleHash(html) !== 'sha256:677164fad20e3dd59674ccc0f29ca0c2a9a9ef1390af6e04203ef8f336f1ff56') {
       return unknownRecord({ ...base, unknownReason: 'source_changed', confidence: 'low' });
     }
     if (holiday) return unknownRecord({ ...base, unknownReason: 'insufficient_information', confidence: 'low' });
@@ -1361,7 +1372,7 @@ export async function kohnodaiClosure(context: CollectorContext) {
   return collectHtml(trackId, bulletin, 'structured_html', collector, context, (html, evidence) => {
     const base = { ...evidence, trackId, url: bulletin + '#m4', landingPageUrl: url, collector,
       publicationFormat: 'structured_html' as const };
-    if (evidence.sourceHash !== 'sha256:66edec11970cb0a62128919c6f5e0530aa6b3c2b6e36f2a5ecb8afa91e2f4824' ||
+    if (ichikawaArticleHash(html) !== 'sha256:380fb0565be4d48f9dc7f18e41c16cb2ed25aa79ae58aca922a4d034f77465c9' ||
         !stripHtml(html).includes('スポーツセンター スポーツ施設課 ● ● ● × × × × × × × × ● ●')) {
       return unknownRecord({ ...base, unknownReason: 'source_changed', confidence: 'low' });
     }

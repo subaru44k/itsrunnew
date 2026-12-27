@@ -223,6 +223,14 @@ it('keeps official evening hours without adding unverified Instagram periods whe
   }
 });
 
+it('suppresses even an established Wednesday opening for a new official restriction', async () => {
+  const changed = current('notice') + '<p>臨時休場</p>';
+  expect(await schedule('2026-12-23', fetchSources(current('facility'), changed)))
+    .toMatchObject({ status:'unknown', periods:[], unknownReason:'source_changed' });
+  expect(await schedule('2026-12-30', fetchSources(current('facility'), changed)))
+    .toMatchObject({status:'unavailable'});
+});
+
 it('reports a material facility change on the first monitor check', async () => {
   const changed = current('facility').replace('【一般開放日】', '【一般開放日】12月23日は検査中');
   const { datasets } = await collectAvailabilityRange('2026-12-19', 31, {

@@ -87,8 +87,8 @@ export function evaluateHealth(datasets: AvailabilityDataset[], tracks: Array<{ 
     const loss = lost.length > 0 && (lost.length === baseline.length || (lost.length >= 3 && lost.length / baseline.length >= 0.5));
     const pendingSince = loss ? old?.pendingSince ?? now : null;
     const confirmedLoss = loss && pendingSince !== null && tokyoDay(pendingSince) !== tokyoDay(now);
-    const failures = records.filter(record => record.confirmation?.failure || (record.status === 'unknown' && hardReasons.has(record.unknownReason ?? '')));
-    const causes = sorted(failures.map(record => record.confirmation?.failure ?? record.unknownReason!));
+    const failures = records.filter(record => record.supplementFailure || record.confirmation?.failure || (record.status === 'unknown' && hardReasons.has(record.unknownReason ?? '')));
+    const causes = sorted(failures.map(record => record.supplementFailure ?? record.confirmation?.failure ?? record.unknownReason!));
     if (confirmedLoss) causes.push('coverage_drop');
     // A calendar can silently run out without losing any overlapping date.
     // Don't replace an existing incident or treat never-supported facilities as outages.

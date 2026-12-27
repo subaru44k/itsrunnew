@@ -618,7 +618,7 @@ it('supplements only explicitly closed Edogawa and Yanagishima stadium dates', a
   ]);
 });
 
-it('requires unchanged official holiday notices and preserves primary evidence on failure', async () => {
+it('does not reopen a potential closure when its holiday notice cannot be verified', async () => {
   const date = ['2026-12-30'];
   for (const [key, original, changed] of [
     ['edogawaYearEnd','12月28日','12月29日'],
@@ -636,7 +636,9 @@ it('requires unchanged official holiday notices and preserves primary evidence o
       const row = rows.find(r => r.trackId === source.trackId)!;
       expect(row).toMatchObject({status:'unknown',periods:[],unknownReason:failure === 'offline' ? 'fetch_failed' : 'source_changed'});
       const known = {...row, status:'available' as const, unknownReason:null, periods:[]};
-      expect(applyWinter(known,row,date[0])).toBe(known);
+      expect(applyWinter(known,row,date[0])).toBe(row);
+      const closed={...known,status:'unavailable' as const};
+      expect(applyWinter(closed,row,date[0])).toBe(closed);
     }
   }
 });

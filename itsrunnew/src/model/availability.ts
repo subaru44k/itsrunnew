@@ -54,6 +54,7 @@ export interface TrackAvailability {
     supplement?: ScheduleSupplement;
     additionalSupplements?: ScheduleSupplement[];
   };
+  supplementFailure?: 'fetch_failed';
   regular?: TrackAvailability;
   confirmation?: {
     checkedAt: string;

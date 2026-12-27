@@ -566,18 +566,14 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
 
 export function applyWinter(record: TrackAvailability, replacement: TrackAvailability | undefined, today: string) {
   if (!replacement) return record;
-  // A verified holiday closure takes precedence. Never erase a separately confirmed
-  // primary schedule on a failed/replaced holiday document; day-specific calendar
-  // evidence also takes precedence over the supplemental opening on January 3.
-  if ([sources.setagayaYearEnd.trackId, sources.komazawaYearEnd.trackId].includes(record.trackId) &&
-      replacement.evidence.collector.endsWith('YearEnd') && record.status !== 'unknown' &&
-      replacement.status !== 'unavailable') return record;
-
-  // The reviewed HTML holiday notices are independent of weekly/monthly collectors.
-  // A failed notice must not replace any primary-calendar evidence.
-  if ((record.trackId === sources.edogawaYearEnd.trackId && replacement.evidence.collector === 'official-schedule-edogawaYearEnd') ||
-      (record.trackId === sources.yanagishimaYearEnd.trackId && replacement.evidence.collector === 'official-schedule-yanagishimaYearEnd'))
-    return replacement.status === 'unavailable' ? replacement : record;
+  // A separate holiday bulletin may override the regular calendar. If its
+  // scope becomes uncertain, retain a confirmed closure, never reopen by default.
+  if (replacement.evidence.collector.endsWith('YearEnd')) {
+    if (record.status === 'unavailable' && replacement.status !== 'unavailable') return record;
+    if (replacement.status === 'unknown') return replacement;
+    if (replacement.status !== 'unavailable' && record.status !== 'unknown') return record;
+    return replacement;
+  }
 
   if (
     record.trackId === sources.yanagishimaJan.trackId &&

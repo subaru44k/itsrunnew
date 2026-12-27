@@ -1,5 +1,4 @@
-// Local launchd worker. No API keys, AWS credentials or AI invocation in the
-// collector. Only structured identifiers from a verified publication enter the prompt.
+// Local launchd worker. Investigation runs outside the production collector. Only structured identifiers from a verified publication enter the prompt.
 import { readComparisonBaseline } from './published-range.mjs';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
@@ -31,7 +30,9 @@ export function incidents(rows, previous, now) {
     const key = row.trackId + '/' + row.date;
     const expired = Date.parse(row.confirmation?.until) <= now;
     if (row.status !== 'unknown' && !expired) known[key] = true;
-    const reason = expired ? 'source_stale' : (row.confirmation?.failure ?? row.unknownReason);
+    const reason = expired
+      ? 'source_stale'
+      : (row.supplementFailure ?? row.confirmation?.failure ?? row.unknownReason);
     const cause = hard.has(reason) ? reason : previous[key] && !known[key] ? 'lost' : null;
     if (!cause) continue;
     const id = hash([
@@ -116,6 +117,23 @@ async function main(check) {
   // Verify the second partition before closing a previously active incident.
   for (const [id, item] of Object.entries(state.active)) {
     if (next[id] || !item.trackId) continue;
+    // A changed error or an expired date alone is not a verified recovery.
+    const today = new Date(now + 9 * 3600000).toISOString().slice(0, 10);
+    const remaining = (item.dates ?? []).filter((date) => date >= today);
+    const verified = rows.some(
+      (row) =>
+        row.trackId === item.trackId &&
+        row.date >= today &&
+        (!remaining.length || remaining.includes(row.date)) &&
+        row.status !== 'unknown' &&
+        !row.confirmation?.failure &&
+        !row.supplementFailure &&
+        Date.parse(row.freshness.fetchedAt) > item.observedAt,
+    );
+    if (!verified) {
+      next[id] = item;
+      continue;
+    }
     const track = await get('generations/' + m.generation + '/tracks/' + item.trackId + '.json');
     if (
       track.generation !== m.generation ||
@@ -126,7 +144,9 @@ async function main(check) {
     )
       throw Error('Partition mismatch');
   }
-  for (const f of faults) next[f.id].trackId = f.trackId;
+  for (const f of faults) {
+    Object.assign(next[f.id], { trackId: f.trackId, dates: f.dates, observedAt: Date.parse(m.generatedAt) });
+  }
   await save('queue.json', queue);
   if (!work.length) return;
   const result = execFileSync(
@@ -134,6 +154,7 @@ async function main(check) {
     ['exec', '--ephemeral', '-m', 'gpt-6.3-astra', '-c', 'model_reasoning_effort="medium"', '-'],
     { input: prompt(work, m.generation), encoding: 'utf8', timeout: 3600000, stdio: ['pipe', 'pipe', 'ignore'] },
   );
+  if (!/(?:RECOVERED|ESCALATED)$/.test(result.trim())) throw Error('Unconfirmed recovery response');
   if (result.trim().endsWith('ESCALATED')) {
     for (const f of work) next[f.id].attempts = 3;
     await save('queue.json', queue);

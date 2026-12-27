@@ -76,7 +76,7 @@
             <span class="alternative-main">
               <strong>{{ localizedName(item.track) }}</strong>
               <span :class="['availability-badge', `availability--${item.availability.status.replace('_', '-')}`]">
-                <v-icon :icon="statusIconFor(item.availability.status)" size="14" />{{ statusLabelFor(item.availability.status) }}
+                <v-icon :icon="statusIconFor(item.availability.status)" size="14" />{{ decisionLabel(item.availability) }}
               </span>
             </span>
             <span class="alternative-distance">{{ formatDistance(item.distance) }}</span>
@@ -191,7 +191,7 @@ import FacilitySchedule from '../components/FacilitySchedule.vue';
 import { hasGeneralOpening } from '../model/track-search-copy';
 import FacilityGoogleMap from '../components/FacilityGoogleMap.vue';
 import CanonicalLink from '../components/CanonicalLink.vue';
-import { availabilityDataset, availabilityForTrack, localDateKey, type AvailabilityDataset, type AvailabilityStatus } from '../model/availability';
+import { availabilityDataset, availabilityForTrack, localDateKey, type AvailabilityDataset, type TrackAvailability, type AvailabilityStatus } from '../model/availability';
 import { periodTime, tokyoTime, mergedAvailablePeriods, scheduleTimes, visitorConditions, scheduleWarnings, confirmedPeriodsHaveEnded } from '../model/facility-schedule';
 import { availabilityActionUrl } from '../model/availability-link';
 import { availabilityManifest, availabilityManifestStatus, loadAvailabilityDate, loadAvailabilityManifest, normalizeSelectedDate } from '../model/availability-range';
@@ -343,7 +343,12 @@ function value(input: number | null, suffix = '') { return input == null ? (isEn
 const selectedDateLabel = computed(() => new Intl.DateTimeFormat(isEnglish.value ? 'en-US' : 'ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(new Date(`${selectedDate.value}T12:00:00+09:00`)));
 const availabilityClass = computed(() => `availability--${availability.value?.status.replace('_', '-') ?? 'unknown'}`);
 const statusIcon = computed(() => statusIconFor(availability.value?.status ?? 'unknown'));
-const statusLabel = computed(() => statusLabelFor(availability.value?.status ?? 'unknown'));
+function decisionLabel(row: TrackAvailability | null) {
+  if (row && row.date === today.value && confirmedPeriodsHaveEnded(row, clock.value))
+    return isEnglish.value ? 'Ended' : '本日終了';
+  return statusLabelFor(row?.status ?? 'unknown');
+}
+const statusLabel = computed(() => decisionLabel(availability.value));
 const displayWarnings = computed(() => scheduleWarnings(availability.value, isEnglish.value));
 const mergedPeriods = computed(() => availability.value ? mergedAvailablePeriods(availability.value) : []);
 const relatedHeading = computed(() => availability.value?.status === 'unavailable'

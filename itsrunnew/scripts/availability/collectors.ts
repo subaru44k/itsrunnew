@@ -1,4 +1,4 @@
-import { reviewedYoyogiCalendar } from './reviewed-yoyogi-calendar';
+import { reviewedYoyogiCalendar, yoyogiClosureNoticeUrl } from './reviewed-yoyogi-calendar';
 import { reviewedYoyogiNotices, yoyogiNoticeDigest } from './yoyogi-official';
 import { reviewedNissanTable } from './reviewed-nissan';
 import { assertOfficialPageAvailable } from './source-availability';
@@ -1131,7 +1131,20 @@ export async function collectFixed(config: FixedConfig, context: CollectorContex
       sourceHash: source.sourceHash, confidence: 'medium', warnings: result.warnings,
     });
     if (!notices) return record;
-    return reviewedYoyogiCalendar(record, notices, async url => yoyogiNoticeDigest((await request(url, context.fetchImpl)).html));
+    const notice = async (url:string) => yoyogiNoticeDigest((await request(url, context.fetchImpl)).html);
+    // A changed closure bulletin affects regular openings too, even on a
+    // Wednesday with no supplemental hours. Transport alone is not a revision.
+    if (record.status==='available' || record.status==='partially_available') {
+      const digest = await notice(yoyogiClosureNoticeUrl).catch(()=>null);
+      if (digest!==null && !notices.includes(digest)) {
+        return {...record, status:'unknown' as const, periods:[], unknownReason:'source_changed' as const};
+      }
+      return reviewedYoyogiCalendar(record,notices,async()=>{
+        if (digest===null) throw Error('Notice unavailable');
+        return digest;
+      });
+    }
+    return reviewedYoyogiCalendar(record, notices, notice);
   } catch (error) {
     const reason: UnknownReason = error instanceof TypeError || /HTTP|fetch|abort|network/i.test(String(error)) ? 'fetch_failed' : 'source_changed';
     return unknownRecord({ trackId: config.trackId, date: context.date, now: context.now, unknownReason: reason, url: config.url, publicationFormat: 'fixed_schedule', collector: config.collector, warnings: [String(error)] });

@@ -5,7 +5,11 @@ const day = 24 * hour;
 export function scheduleKind(r: Row) {
   const { collector } = r.evidence;
   if (/koshigaya-today|x-kurume/.test(collector)) return 'today';
-  if (r.regular || /x-urayasu|ryuhokuNotice/.test(collector) || r.source.supplement?.url.includes('/DhUbsVHnaGY/'))
+  if (
+    (r.regular && collector !== 'yoyogi-fixed') ||
+    /x-urayasu|ryuhokuNotice/.test(collector) ||
+    r.source.supplement?.url.includes('/DhUbsVHnaGY/')
+  )
     return 'extra';
   if (/weekly|toneri|hattori/i.test(collector)) return 'weekly';
   if (

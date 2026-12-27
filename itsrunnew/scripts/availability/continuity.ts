@@ -26,6 +26,21 @@ export function confirmed(r: Row, now: Date): Row {
 }
 
 export function reconcile(current: Row, prior: Row | undefined, generation: string, now: Date): Row {
+  // December additions depend on the notice. A fresh weekly opening remains
+  // independently usable after the last checked supplement expires.
+  if (current.supplementFailure) {
+    const { supplementFailure, ...base } = current;
+    const regular = confirmed(current, now);
+    if (!prior?.source.supplement || prior.evidence.sourceHash !== current.evidence.sourceHash) return regular;
+    const held = reconcile(
+      { ...base, status: 'unknown', periods: [], unknownReason: supplementFailure },
+      prior,
+      generation,
+      now,
+    );
+    if (!held.confirmation?.failure) return regular;
+    return regular.confirmation ? { ...held, regular } : held;
+  }
   const reason = current.unknownReason;
   if (
     !prior ||

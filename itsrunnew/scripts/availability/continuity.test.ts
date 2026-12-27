@@ -119,7 +119,14 @@ it('requires an identical original on parse failure and rejects changed or unver
   expect(reconcile(failed, row(), generation, now)).toBe(failed);
 });
 it('drops expired additional hours without losing the regular hours', () => {
-  const r = confirmed({ ...row(), regular: row(), periods: [{ ...row().periods[0], to: '19:00' }] }, now);
+  const r = confirmed(
+    {
+      ...row(undefined, 'official-schedule-suitaDec'),
+      regular: row(),
+      periods: [{ ...row().periods[0], to: '19:00' }],
+    },
+    now,
+  );
   expect(availabilityForTrack(r.trackId, r.date, after(48), day(r)).periods[0].to).toBe('17:00');
 });
 it('accepts only an intact compatible parent across the JST date rollover', async () => {
@@ -161,4 +168,26 @@ it('does not bring back a withdrawn opening by restoring a generation', () => {
   expect(() => assertSafeRestore([day(base)], [day(base)])).not.toThrow();
   expect(() => assertSafeRestore([day(failed)], [day(base)])).toThrow();
   expect(() => assertSafeRestore([day({ ...base, reviewOverrides: 'P--' })], [day(base)])).toThrow();
+});
+
+it('keeps only the independent evening slot when a previously verified Oda addition expires', () => {
+  const evening = { ...row(), periods: [{ ...row().periods[0], from: '18:00', to: '21:00' }] };
+  const prior = confirmed(
+    {
+      ...evening,
+      periods: [...row().periods, ...evening.periods],
+      source: { ...evening.source, supplement: { url: 'https://example.org/photo', publishedAt: '2026-12-01' } },
+    },
+    now,
+  );
+  const at = after(24);
+  const latest = {
+    ...evening,
+    supplementFailure: 'fetch_failed' as const,
+    freshness: { ...evening.freshness, checkedAt: at.toISOString(), fetchedAt: at.toISOString() },
+  };
+  const held = reconcile(latest, prior, generation, at);
+  expect(held.periods).toHaveLength(2);
+  expect(availabilityForTrack(held.trackId, held.date, after(168), day(held)).periods).toEqual(evening.periods);
+  expect(reconcile(latest, undefined, generation, at).periods).toEqual(evening.periods);
 });

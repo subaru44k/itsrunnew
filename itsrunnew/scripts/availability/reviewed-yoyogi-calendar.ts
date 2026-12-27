@@ -83,5 +83,5 @@ export async function reviewedYoyogiCalendar(
         ...(additionalSupplements.length ? { additionalSupplements } : {}),
       },
     };
-  }, () => record);
+  }, () => ({...record,supplementFailure:'fetch_failed' as const}));
 }

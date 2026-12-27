@@ -22,8 +22,8 @@ it('keeps unknown gaps, preserves official periods and restores exactly after wi
  for(const changed of [{unknownReason:'source_stale'},{status:'unavailable'},{trackId:'other'}]){
   const record={...r,...changed};expect(await apply(record)).toBe(record);
  }
- expect(await apply(r,snapshot,async()=>{throw Error()})).toBe(r);
- expect(await apply(r,snapshot,async()=>'changed')).toBe(r);
+ expect(await apply(r,snapshot,async()=>{throw Error()})).toMatchObject({status:'unknown',unknownReason:'fetch_failed'});
+ expect(await apply(r,snapshot,async()=>'changed')).toMatchObject({status:'unknown',unknownReason:'source_changed'});
 });
 it('only accepts inspected sources and approved fields; proposal triggers data only',()=>{
  expect(releaseScope([file])).toEqual({deploy_app:false,deploy_data:true});
@@ -145,7 +145,7 @@ it('applies confirmed exceptions on successive days, with protected closures and
   expect(await apply(base,empty)).toBe(base);
   const closure={...base,status:'unavailable',periods:[]};
   expect(await apply(closure,edit('AAA'))).toBe(closure);
-  expect(await apply(base,edit('PPP'),async()=>'unexpected notice')).toBe(base);
+  expect(await apply(base,edit('PPP'),async()=>'unexpected notice')).toMatchObject({status:'unknown',periods:[]});
  }
  expect((await apply(r,{revision:12,posts:[{...source,changes:{'07':'AAA'}}]})).status).toBe('available');
 });

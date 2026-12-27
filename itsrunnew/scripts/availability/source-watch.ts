@@ -115,7 +115,7 @@ export function coverage(datasets: AvailabilityDataset[]) {
     d.facilities
       .filter(
         (r) =>
-          r.status === 'unknown' &&
+          r.confirmation?.failure || r.status === 'unknown' &&
           [
             'fetch_failed',
             'parse_failed',
@@ -125,7 +125,7 @@ export function coverage(datasets: AvailabilityDataset[]) {
             'source_stale',
           ].includes(r.unknownReason ?? ''),
       )
-      .map((r) => ({ trackId: r.trackId, date: d.date, reason: r.unknownReason })),
+      .map((r) => ({ trackId: r.trackId, date: d.date, reason: r.confirmation?.failure ?? r.unknownReason })),
   );
   return { review, faults };
 }

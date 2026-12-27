@@ -11,7 +11,7 @@
         <li><strong>Records:</strong> browse the site’s athletics results archive.</li>
       </ul>
       <p><router-link to="/en/tracks/guide">Read the Track Finder guide</router-link> for availability meanings and search instructions.</p>
-      <h2>Editorial policy</h2><p>Facility data is checked against municipalities, venue operators, and other official primary sources. Unknown values are not guessed. ItsRun is not operated by a municipality or sports facility, and schedules can change after they are checked.</p>
+      <h2>Editorial policy</h2><p>Facility data is checked against municipalities, venue operators, and other official primary sources. We keep the last verified hours through temporary outages only while the evidence remains valid. Possible restrictions take priority. Check the time of the last confirmation before visiting. ItsRun is not operated by a municipality or sports facility, and schedules can change after they are checked.</p>
       <h2>Corrections and requests</h2><p>To report outdated information or request an improvement, contact <a href="https://twitter.com/itsrun_page" target="_blank" rel="noopener">@itsrun_page on X</a>.</p>
       <v-btn class="primary-page-action" color="indigo" variant="flat" to="/en/">Open Track Finder</v-btn>
     </article>
@@ -26,7 +26,7 @@
         <li><strong>記録集：</strong>陸上競技の大会結果をまとめています。</li>
       </ul>
       <p>検索方法や「要確認」の意味は、<router-link to="/tracks/guide">トラック検索の使い方</router-link>をご覧ください。</p>
-      <h2>情報掲載の方針</h2><p>施設情報は自治体、施設、指定管理者などの公式一次情報をもとに確認し、不明な値は推測しません。いつランは自治体や施設が運営する公式サービスではなく、確認後に予定が変更される場合もあります。</p>
+      <h2>情報掲載の方針</h2><p>施設情報は自治体、施設、指定管理者などの公式一次情報をもとに確認し、不明な値は推測しません。一時的に取得できない場合も、有効な確認済みの予定を掲載します。新たな利用制限の可能性があれば該当する開放情報を取り下げます。お出かけ前に最終確認日時をご覧ください。いつランは自治体や施設が運営する公式サービスではなく、確認後に予定が変更される場合もあります。</p>
       <h2>訂正・ご要望</h2><p>掲載情報の訂正やサイトへのご要望は、<a href="https://twitter.com/itsrun_page" target="_blank" rel="noopener">Xの@itsrun_page</a>までお寄せください。</p>
       <v-btn class="primary-page-action" color="indigo" variant="flat" to="/">トラックを探す</v-btn>
     </article>

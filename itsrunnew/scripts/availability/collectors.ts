@@ -1139,15 +1139,17 @@ export async function collectFixed(config: FixedConfig, context: CollectorContex
 }
 
 async function collectHtml(trackId: string, url: string, publicationFormat: 'structured_html' | 'calendar_html', collector: string, context: CollectorContext, parser: typeof parseHikarigaoka, datePost = false) {
+  let sourceHash: string | undefined;
   try {
     const body = datePost
       ? new URLSearchParams({ h_targetDate: `${context.date.slice(0, 4)}年${context.date.slice(5, 7)}月${context.date.slice(8, 10)}日` })
       : undefined;
     const source = await request(url, context.fetchImpl, body ? { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body } : undefined);
+    sourceHash = source.sourceHash;
     return parser(source.html, { date: context.date, now: context.now, fetchedAt: toIso(context.now), sourceHash: source.sourceHash });
   } catch (error) {
     const reason: UnknownReason = error instanceof TypeError || /HTTP|fetch|abort|network/i.test(String(error)) ? 'fetch_failed' : 'parse_failed';
-    return unknownRecord({ trackId, date: context.date, now: context.now, unknownReason: reason, url, publicationFormat, collector, warnings: [String(error)] });
+    return unknownRecord({ trackId, date: context.date, now: context.now, unknownReason: reason, url, publicationFormat, collector, sourceHash, warnings: [String(error)] });
   }
 }
 

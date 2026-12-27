@@ -34,7 +34,7 @@
 | 記録集 | [画面](../itsrunnew/src/views/)・[データ](../itsrunnew/src/data/)・[調査](../research/athlete-archives/) | 本人同定、年度、駅伝の区間と総合順位、重複、大会名の検索 |
 | 解析・広告 | [地域別の設定](ANALYTICS.md)・[サービス](../itsrunnew/src/services/)・[Privacy](../itsrunnew/src/views/Privacy.vue) | 拒否・地域不明時の扱い、座標や自由入力を送らない |
 | テスト・CI | [検証方針](VALIDATION_POLICY.md)・[CI](../.github/workflows/node-validation.yml) | 検証範囲と公開範囲を個別に判定 |
-| 日次更新・障害 | [定時起動](AVAILABILITY_SCHEDULER.md)・[切り分け](DAILY_VERIFICATION.md)・[監視](AVAILABILITY_MONITORING.md) | 収集・公開・監視の時刻、急減判定、公開済み世代 |
+| 日次更新・障害 | [定時起動](AVAILABILITY_SCHEDULER.md)・[切り分け](DAILY_VERIFICATION.md)・[監視](AVAILABILITY_MONITORING.md) | 収集・公開・監視の時刻、急減判定、公開済み世代、[確認期限と保持](../itsrunnew/scripts/availability/continuity.ts)、[独立再調査](../itsrunnew/scripts/availability/recovery.mjs) |
 | 配備・復旧 | [Preview](PREVIEW_DEPLOYMENT.md)・[Production](PRODUCTION_DEPLOYMENT.md)・[DNS](PRODUCTION_DOMAIN.md)・[費用条件](DEPLOYMENT_MODERNIZATION.md) | 許可範囲、appとdataの所有範囲、配備と公開後確認の成否 |
 
 ## 文書の更新先

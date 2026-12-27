@@ -1,5 +1,6 @@
 // Reuse only the exact publication of the immediate parent. Re-run the same
 // official collector from scratch, so withdrawals cannot leave old periods.
+import {confirmed} from './continuity';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {appendFile, readFile} from 'node:fs/promises';
@@ -36,6 +37,7 @@ export async function rebuildOda(read:(key:string)=>Promise<any>, parent:string,
     })));
   }
   validateFreshRange(m,rows,ids,now);
+  assert(rows.every(day=>day.facilities.every(r=>!r.confirmation?.failure)));
   assert.deepEqual(createAvailabilityPublication(m,rows,parent).manifest,m);
   const config=fixedCollectorConfigs.find(c=>c.trackId===trackId)!;
   const cached=createCachedFetch(official);
@@ -49,7 +51,7 @@ export async function rebuildOda(read:(key:string)=>Promise<any>, parent:string,
     assert(record.status!=='unknown'||record.unknownReason==='insufficient_information');
     const desired=expectedSlots(approvals.posts,day.date,m.generatedAt);
     assert.equal(record.reviewOverrides??'---',desired);
-    day.facilities[index]=record;
+    day.facilities[index]=confirmed(record, new Date(m.generatedAt));
   }
   assert.deepEqual(await read('manifest.json'),m);
   validateFreshRange(m,rows,ids,now);

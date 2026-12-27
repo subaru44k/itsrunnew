@@ -251,7 +251,7 @@ const related = computed(() => !track.value ? [] : rankTrackAlternatives(tracks
 let lastDetailView = '';
 let loadSequence = 0;
 
-watch([() => route.query.date, () => availabilityManifest.generatedAt, availabilityManifestStatus, today], async ([value]) => {
+watch([() => route.query.date, () => availabilityManifest.generatedAt, () => availabilityManifest.generation, availabilityManifestStatus, today], async ([value]) => {
   const sequence = ++loadSequence;
   selectedLoading.value = true;
   selectedDate.value = normalizeSelectedDate(value, today.value);

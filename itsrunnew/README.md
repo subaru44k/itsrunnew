@@ -55,14 +55,7 @@ npm run preview -- --host 127.0.0.1 --port 4173
 
 ## 公式資料の定期巡回
 
-Macの既存ジョブで7時に織田、服部緑地のInstagramと公式Xを確認し、10時30分と17時30分に公式資料の変更・公開異常を調べます。[巡回と自動復旧の手順](../docs/AVAILABILITY_MONITORING.md#資料の更新と自動復旧)に従います。ChromeとPython 3.11を使用します。Xと服部緑地の画像認識にはmacOS Visionを使います。初回だけ以下で専用環境を用意します。
-
-```sh
-python3 -m venv ~/.local/share/itsrun/vision-env
-~/.local/share/itsrun/vision-env/bin/python -m pip install --only-binary=:all: pyobjc-framework-Vision==13.1
-```
-
-`npm run capture:track-x` または `node scripts/availability/capture-hattori-instagram.mjs --recent` が出力した今回のディレクトリを `node scripts/availability/social-review.mjs RUN_DIRECTORY` に渡します。1時間以内のsnapshot、アカウント・URL・投稿時刻・画像ハッシュを確認し、review.jsonに文字・位置・日付・時間・注意事項の候補を保存します。不完全な取得、OCRエラー、8時45分以降の久留米の当日投稿欠落は再確認します。表示順やOCRだけで枠を確定せず、必ず原本を照合します。取得物は私有ディレクトリに残り、リポジトリや公開物には含めません。
+Macの既存ジョブで7時に織田、服部緑地のInstagramと公式Xを確認し、10時30分と17時30分に公式資料の変更・公開異常を調べます。[巡回と自動復旧の手順](../docs/AVAILABILITY_MONITORING.md#資料の更新と自動復旧)に従います。ChromeとPython 3.11を使用します。X・服部緑地の画像と本文は既存の非公開AWS処理だけで読み取ります。原本を外部AIに送らず、同じ画像と条件では保存済み結果を使います。再調査キューの登録、停止、確認も上記手順を参照してください。
 
 織田のInstagram、服部緑地の週表、公式Xの補足は[資料ごとの照合手順](../docs/AVAILABILITY.md#織田フィールドの公式案内と補足)を確認します。
 

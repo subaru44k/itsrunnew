@@ -1,3 +1,4 @@
+import { stale } from './confirmation';
 export type AvailabilityStatus = 'available' | 'partially_available' | 'unavailable' | 'unknown';
 export type AvailabilityPeriodStatus = 'available' | 'unavailable' | 'unknown';
 export type UnknownReason =
@@ -26,6 +27,7 @@ export interface AvailabilityPeriod {
 }
 
 export interface ScheduleSupplement {
+  checkedAt?: string;
   url: string;
   publishedAt: string;
   imageHash?: string;
@@ -51,6 +53,15 @@ export interface TrackAvailability {
     documentId: string | null;
     supplement?: ScheduleSupplement;
     additionalSupplements?: ScheduleSupplement[];
+  };
+  regular?: TrackAvailability;
+  confirmation?: {
+    checkedAt: string;
+    attemptedAt: string;
+    until: string;
+    failure?: UnknownReason;
+    parent?: string;
+    attemptedHash?: string | null;
   };
   freshness: {
     fetchedAt: string | null;
@@ -111,8 +122,16 @@ export function unknownAvailability(trackId: string, date: string, reason: Unkno
 export function availabilityForTrack(trackId: string, date: string, now = new Date(), dataset: AvailabilityDataset = availabilityDataset) {
   const record = dataset.facilities.find(item => item.trackId === trackId && item.date === date);
   if (!record) return unknownAvailability(trackId, date, 'outside_published_period');
-  if (record.freshness.validForDate !== date || now.getTime() >= new Date(record.freshness.expiresAt).getTime()) {
-    return { ...record, status: 'unknown' as const, periods: [], reviewSlots: undefined, reviewOverrides: undefined, unknownReason: 'source_stale' as const };
+  const end = Math.min(Date.parse(record.freshness.expiresAt),
+    Date.parse(record.date + 'T00:00:00+09:00') + 86400000,
+    record.confirmation ? Date.parse(record.confirmation.until) : Infinity);
+  if (record.freshness.validForDate !== date) return stale(record);
+  if (!(now.getTime() < end)) {
+    const base = record.regular;
+    if (base?.confirmation && !base.regular && base.trackId === trackId && base.date === date &&
+        base.freshness.validForDate === date && now.getTime() < Date.parse(base.confirmation.until) &&
+        now.getTime() < Date.parse(base.freshness.expiresAt)) return base;
+    return stale(record);
   }
   return record;
 }

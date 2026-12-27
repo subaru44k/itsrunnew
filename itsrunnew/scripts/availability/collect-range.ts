@@ -1,3 +1,4 @@
+import { reconcileRange } from './continuity';
 import { readdir, mkdir, rm, unlink, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -27,6 +28,7 @@ const result = await collectAvailabilityRange(from, days, {
     console.warn(`Availability fetch: ${JSON.stringify(diagnostic)}`);
   } }),
 });
+await reconcileRange(result.datasets,now,process.env.ITSRUN_REQUIRE_AI_KEY==='true'?process.env.ITSRUN_SOURCE_SHA:undefined);
 const scriptDirectory = fileURLToPath(new URL('.', import.meta.url));
 const dataRoot = resolve(scriptDirectory, '../../src/data');
 const outputDirectory = resolve(dataRoot, 'availability');

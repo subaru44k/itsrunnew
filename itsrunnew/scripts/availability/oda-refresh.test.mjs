@@ -24,7 +24,7 @@ it('rebuilds only Oda, retains timestamps, rejects stale or corrupted partitions
   const {collectFixed,fixedCollectorConfigs}=await import('./collectors');
   const config=fixedCollectorConfigs.find(c=>c.trackId===id);
   const rows=await Promise.all(dates.map(async date=>{
-    const record=await collectFixed(config,{date,now,fetchImpl:official});
+    const record=(await import('./continuity')).confirmed(await collectFixed(config,{date,now,fetchImpl:official}),now);
     return {...meta,date,facilities:[record,{...record,trackId:'other'}]};
   }));
   const base=createAvailabilityPublication({...meta,dates,startDate:dates[0],endDate:dates.at(-1)},rows,parent);

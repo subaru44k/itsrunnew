@@ -499,6 +499,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
       let result = checks.get(key);
       const extra = key === 'suitaDec' && ['2026-12-27', '2026-12-28'].includes(date) &&
         now.getTime() >= Date.parse('2026-12-22T08:48:41Z');
+      const monthly = result;
       if (extra && result) {
         if (!checks.has('suitaExtra')) checks.set('suitaExtra', await verify('suitaExtra', fetchImpl, now).catch(() => null));
         const notice = checks.get('suitaExtra');
@@ -533,7 +534,8 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
           : (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,
-        fetchedAt: result === null ? null : now.toISOString(),
+        fetchedAt: result === null ? null : key === 'hattori'
+          ? (hattoriAddition ? sources.hattori.dec27Supplement : sources.hattori.supplement).checkedAt : now.toISOString(),
         confidence: slots.length ? 'high' : 'low',
         status: !slots.length
           ? 'unknown'
@@ -550,6 +552,10 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
               ? 'source_changed'
               : 'outside_published_period',
       });
+      if (extra && monthly && result && date === '2026-12-28') {
+        record.regular = { ...record, periods, source:{...record.source,url:sources.suitaDec.url,
+          landingPageUrl:null,publishedAt:null}, evidence:{...record.evidence,sourceHash:monthly.hash} };
+      }
       if (key === 'hattori' && slots.length) record.source.supplement = hattoriAddition
         ? sources.hattori.dec27Supplement : sources.hattori.supplement;
       records.push(record);

@@ -47,7 +47,7 @@ it('falls back to official-only data when either source is unavailable or change
   const day = '2026-12-03';
   const officialOnly = await schedule(day, fetchSources(facility, null));
   expect(officialOnly.status).toBe('unknown');
-  expect(await schedule(day, fetchSources(facility, notice.replace('利用を停止', '利用を休止')))).toEqual(officialOnly);
+  expect(await schedule(day, fetchSources(facility, notice.replace('利用を停止', '利用を休止')))).toMatchObject({status:'unknown',unknownReason:'source_changed'});
   expect(await schedule(day, fetchSources(facility + '<p>12月3日は臨時休場します。</p>'))).toMatchObject({
     status: 'unknown', periods: [], source: { url: sourceUrls.yoyogi },
   });
@@ -218,7 +218,7 @@ it('rejects new alerts, dates, restrictions, attachments and ambiguous track sec
 it('keeps official evening hours without adding unverified Instagram periods when the notice fails', async () => {
   for (const news of [null, current('notice') + '<p>臨時休場</p>']) {
     const record = await schedule('2026-12-22', fetchSources(current('facility'), news));
-    expect(hours(record)).toEqual([['18:00', '21:00']]);
+    expect(hours(record)).toEqual(news ? [] : [['18:00', '21:00']]);
     expect(record.source.supplement).toBeUndefined();
   }
 });

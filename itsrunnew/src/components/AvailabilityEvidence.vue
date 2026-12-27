@@ -97,7 +97,7 @@ const timestamp = computed(() => {
   }).format(new Date(value));
 });
 const timeLabel = computed(() => props.record.unknownReason === 'fetch_failed'
-  ? copy('取得を試みた日時', 'Retrieval attempted') : copy('公式情報の取得日時', 'Official source retrieved'));
+  ? copy('取得を試みた日時', 'Retrieval attempted') : copy('公式情報の最終確認日時', 'Official source last checked'));
 </script>
 
 <style scoped>

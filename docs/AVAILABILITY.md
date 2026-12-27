@@ -16,7 +16,7 @@
 1. [collect-range.ts](../itsrunnew/scripts/availability/collect-range.ts) が東京の当日から通常31日分を生成します。基本の判定に追加の収集結果を組み合わせ、確認済みの公式資料、公式Xの順で施設別条件を適用します。対象日と施設IDをキーにして、未対応の施設にも理由付きの記録を作ります。
 2. [publication.mjs](../itsrunnew/scripts/availability/publication.mjs) が同じ収集から日別と施設別を生成します。配信元は `src/data/availability/` で、`public/availability` から参照します。`src/data/availability.json` は単日調査・先頭日の互換用です。
 3. 配信前に日付・鮮度・全ID・期限・テストデータ混入・両形式の一致を検査します。世代ファイルを先に置き、互換ファイルを反映してから公開manifestを切り替えます。失敗時は未完成の世代を指すmanifestを公開しません。
-4. [availability-range.ts](../itsrunnew/src/model/availability-range.ts) がmanifestを取得し、用途に応じて次のURLを使います。施設別データを別世代の結果と混ぜません。取得失敗や期限切れで古い開放判定を残しません。
+4. [availability-range.ts](../itsrunnew/src/model/availability-range.ts) がmanifestを取得し、用途に応じて次のURLを使います。施設別データを別世代の結果と混ぜません。端末で別世代を継ぎ合わせず、公開時に検証した期限を画面でも適用します。
 
 | 配信パス（`/availability/` 以下） | 用途 |
 |---|---|
@@ -70,6 +70,12 @@
 
 ## freshnessとfailure
 
+[収集後の照合](../itsrunnew/scripts/availability/continuity.ts)は公開中の親世代のSHA・対象施設集合・日付・生成時点の鮮度・世代ハッシュ・manifestの再読込を確認します。同じ版か、直前の版から収集・モデル・施設定義が変わっていない場合に限ります。任意の過去世代、旧形式、別施設、別日、異なるパーサーから復活させません。原本が同一の解析障害や一時的な通信失敗だけが対象です。新しい制限、添付差替、矛盾、審査取消があれば古い開放を採りません。確定休場・貸切を優先し、終了後も新たな根拠が必要です。無期限の制限は再調査し、長期に確認できなければ要確認です。
+
+正常確認は `confirmation.checkedAt`、試行は `attemptedAt`、期限は `until` です。保持中も原因 `failure`、試行時の原本ハッシュと親世代を記録し、最終確認と原本を更新しません。AI再解析や再配信だけでは延長しません。利用者には通常と同じ判定・検索結果と最終確認日時を示します。現地レポート、最大8日のコースは別です。
+
+[期限](../itsrunnew/src/model/confirmation.ts)は日本時間で対象日末と資料期限を上限に、月表・曜日定期は7日、週表・随時更新は72時間、臨時追加は48時間、当日情報は当日確認分だけ当日末までです。利用可は対象日まで8日以上なら7日、3〜7日は72時間、明後日は48時間、明日・当日は36時間との短い方です。日付が変わって上限が短くなる最初の時点も計算します。終了枠は次回候補に含めません。追加枠が失効した場合は独立して確認した通常枠だけ残します。制限の失効を開放の根拠にしません。SNSは案内リンクの取得と投稿自体の確認を分け、対象日、画像、本文、後続訂正を照合して確認時刻を記録します。
+
 生成recordは対象日の翌日0:00 JSTを `expiresAt` とします。UIの対象日と `validForDate` が異なる、または `expiresAt` を過ぎたrecordは、元の状態にかかわらずruntimeで `source_stale` のunknownへ降格します。collectorのHTTP失敗は `fetch_failed`、想定tableの解析失敗は `parse_failed`、固定sourceの根拠文言変更は `source_changed` です。
 
 source bytesのSHA-256とparser versionを残すため、誤解析時に使った原典とparserを追跡できます。公式予定は当日変更され得るため、freshなavailableでも訪問前の公式確認を案内します。
@@ -111,9 +117,9 @@ trusted Preview/Production collectionだけが `ITSRUN_REQUIRE_AI_KEY=true` とr
 
 ## 織田フィールドの公式案内と補足
 
-[公式資料の照合](../itsrunnew/scripts/availability/yoyogi-official.ts)では、取得したHTML全体のハッシュは出典記録に残し、判定には陸上競技場欄の正規化した本文・リンク・画像参照と欄外の休場等の警告を使います。2026年12月1日・19日の原本で確認した再開案内、貸切再開、検査休場の記載だけは12月19日以降に削除されても定期開放を維持します。未知の告知・時間変更・構造の不一致は `source_changed` として次の公開監視で検出します。判定のために古い公開世代を転用しません。
+[公式資料の照合](../itsrunnew/scripts/availability/yoyogi-official.ts)では、取得したHTML全体のハッシュは出典記録に残し、判定には陸上競技場欄の正規化した本文・リンク・画像参照と欄外の休場等の警告を使います。2026年12月1日・19日の原本で確認した再開案内、貸切再開、検査休場の記載だけは12月19日以降に削除されても定期開放を維持します。未知の告知・時間変更・構造の不一致は `source_changed` として次の公開監視で検出します。変更済みの公式ルールを過去の開放で覆いません。
 
-[Instagramの補足](../itsrunnew/scripts/availability/reviewed-yoyogi-calendar.ts)には対象月の確認済み投稿と、施設案内に対応する再開告知本文の照合が必要です。終了した検査の記載が残る版と削除済みの版は12月19日以降に併用できます。補足用の告知だけが取得不能・不一致なら公式の定期枠と休場を保持し、追加枠は採用しません。
+[Instagramの補足](../itsrunnew/scripts/availability/reviewed-yoyogi-calendar.ts)には対象月の確認済み投稿と、施設案内に対応する再開告知本文の照合が必要です。終了した検査の記載が残る版と削除済みの版は12月19日以降に併用できます。補足だけが取得不能なら独立した定期枠や休場を保護します。告知に未知の変更がある場合や貸切を否定できない場合は通常開放に戻しません。
 
 仕様変更時は原本を保存し、競技場欄の開放時間・整備・休場・添付資料と告知本文を再確認してから照合条件を変更します。[回帰テスト](../itsrunnew/scripts/availability/yoyogi-instagram.test.ts)で通常枠、補足、期限切れ文言の削除、未確認の変更と監視を検証します。
 

@@ -82,6 +82,10 @@ HTTP成功・既知statusを返したまま起きる凡例の意味変更、別�
 
 ## 資料の更新と自動復旧
 
+[再調査](../itsrunnew/scripts/availability/recovery.mjs)はログイン中のMacで5分間隔に公開manifestを読み、変更時に日別の世代を再計算します。保持中の失敗、期限切れ、判定消失を検出し、制限の疑いを優先します。開始目標は休場疑いが即時、当日・翌日・全消失が15分以内、3〜7日先が1時間以内、以降は当日中です。スリープ中や先行調査中は遅れます。通常収集の通信再試行後も失敗ならさらに1周期待ちます。施設・原本・原因・収集処理単位でまとめ、起動失敗時は15分、60分後に再試行します。未解決で人に通知した同一案件は停止します。表示が維持されても `confirmation.failure` は監視と巡回の異常です。
+
+最新の保護masterのクリーンな作業先で `itsrunnew/` から `node scripts/availability/recovery.mjs --check` で読取検証し、`python3 scripts/availability/install-recovery.py` で登録します。状態は `~/.local/share/itsrun/recovery/queue.json`。停止・更新時は調査中でないことを確かめて `launchctl bootout gui/$(id -u)/info.itsrun.availability-recovery` を実行し、更新時は再登録します。起動障害はMacの通知と errors.log を確認します。通常巡回との重複を避け、同じ原因でAIを再実行しません。復旧時には施設別とも照合します。
+
 公開監視とは別に、Macの定期ジョブが10:30と17:30（日本時間）に `itsrunnew/` で次を実行する。朝7時のSNS取得に失敗した場合は同じ日の巡回で再確認する。実行中の修正や公開があれば重複させない。
 
 1. 最新の保護masterから隔離したworktreeで `npm ci` の後、`node --import tsx scripts/availability/watch-official.ts` を実行する。登録済みのHTML本文・同一サイトの日程リンク・PDFと画像のハッシュを比較し、公開31日分は世代の同一性、当日性、全施設の取得・解析異常を検証する。リンク先を巡回中に自動採用しない。

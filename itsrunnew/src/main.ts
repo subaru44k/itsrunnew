@@ -12,6 +12,13 @@ import { loadAvailabilityManifest } from './model/availability-range';
 
 // Date availability can load alongside the manifest; it must not delay the app shell.
 void loadAvailabilityManifest().catch(() => { /* Date files fail closed to unknown when unavailable. */ });
+// Also pick up same-timestamp approval withdrawals in a stationary tab.
+function refreshVisibleSchedule() {
+  if (document.visibilityState === 'visible' && /^\/(en\/)?(tracks\/[^/]+\/?)?$/.test(location.pathname))
+    void loadAvailabilityManifest().catch(() => {});
+}
+window.setInterval(refreshVisibleSchedule, 5 * 60_000);
+document.addEventListener('visibilitychange', refreshVisibleSchedule);
 void initializePrivacyRegion();
 watch(analyticsPermitted, allowed => {
   updateAnalyticsConsent(allowed);

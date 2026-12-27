@@ -67,7 +67,7 @@ export async function reviewedYoyogiCalendar(
   if (!additions.length) return record;
 
   return getNoticeHash(yoyogiClosureNoticeUrl).then(hash => {
-    if (!expectedNotices.includes(hash)) return record;
+    if (!expectedNotices.includes(hash)) return { ...record, status:'unknown' as const, periods:[], unknownReason:'source_changed' as const };
     const periods = [...record.periods, ...additions].sort((a, b) => (a.from ?? '').localeCompare(b.from ?? ''));
     const fullDay = windows.every(([from, to]) => periods.some(period =>
       period.status === 'available' && period.from !== null && period.to !== null && period.from <= from && period.to >= to));
@@ -83,5 +83,5 @@ export async function reviewedYoyogiCalendar(
         ...(additionalSupplements.length ? { additionalSupplements } : {}),
       },
     };
-  }, () => record);
+  }, () => ({...record,supplementFailure:'fetch_failed' as const}));
 }

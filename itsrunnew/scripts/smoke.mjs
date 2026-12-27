@@ -87,7 +87,11 @@ const waitForDetailStatus = async (page, track, status, english = false) => {
     (track.id === odaTrack.id && odaClosureExpected) ||
     (track.id === 'arakawa-todabashi-athletic-track' && record?.evidence?.collector === 'reviewed-renovation-notice')
   );
-  const label = isClosure ? (english ? 'Closed' : '休場') : (english ? englishStatusLabels : statusLabels)[status];
+  const periods = record?.periods.filter(p=>p.status==='available') ?? [];
+  const time = new Date(Date.now()+9*3600000).toISOString().slice(11,16);
+  const ended = record?.date === tokyoToday && ['available','partially_available'].includes(status) &&
+    periods.length && periods.every(p=>p.to && p.to<=time);
+  const label = ended ? (english ? 'Ended' : '本日終了') : isClosure ? (english ? 'Closed' : '休場') : (english ? englishStatusLabels : statusLabels)[status];
   const statusBadge = page.locator(`#selected-day-details[aria-busy="false"] .decision-status.${availabilityClass(status)}`);
   await statusBadge.and(page.getByRole('heading', { name: label, exact: true })).waitFor();
 };

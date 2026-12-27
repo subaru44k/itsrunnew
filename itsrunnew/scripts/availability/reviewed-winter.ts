@@ -499,6 +499,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
       let result = checks.get(key);
       const extra = key === 'suitaDec' && ['2026-12-27', '2026-12-28'].includes(date) &&
         now.getTime() >= Date.parse('2026-12-22T08:48:41Z');
+      const monthly = result;
       if (extra && result) {
         if (!checks.has('suitaExtra')) checks.set('suitaExtra', await verify('suitaExtra', fetchImpl, now).catch(() => null));
         const notice = checks.get('suitaExtra');
@@ -533,7 +534,8 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
           : (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,
-        fetchedAt: result === null ? null : now.toISOString(),
+        fetchedAt: result === null ? null : key === 'hattori'
+          ? (hattoriAddition ? sources.hattori.dec27Supplement : sources.hattori.supplement).checkedAt : now.toISOString(),
         confidence: slots.length ? 'high' : 'low',
         status: !slots.length
           ? 'unknown'
@@ -550,6 +552,11 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
               ? 'source_changed'
               : 'outside_published_period',
       });
+      if (extra && monthly && result && date === '2026-12-28') {
+        record.regular = { ...record, periods, source:{...record.source,url:sources.suitaDec.url,
+          landingPageUrl:null,publishedAt:null}, evidence:{...record.evidence,sourceHash:monthly.hash} };
+      }
+      if ((extra || hattoriAddition) && result) record.temporaryOpening = true;
       if (key === 'hattori' && slots.length) record.source.supplement = hattoriAddition
         ? sources.hattori.dec27Supplement : sources.hattori.supplement;
       records.push(record);
@@ -560,18 +567,14 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
 
 export function applyWinter(record: TrackAvailability, replacement: TrackAvailability | undefined, today: string) {
   if (!replacement) return record;
-  // A verified holiday closure takes precedence. Never erase a separately confirmed
-  // primary schedule on a failed/replaced holiday document; day-specific calendar
-  // evidence also takes precedence over the supplemental opening on January 3.
-  if ([sources.setagayaYearEnd.trackId, sources.komazawaYearEnd.trackId].includes(record.trackId) &&
-      replacement.evidence.collector.endsWith('YearEnd') && record.status !== 'unknown' &&
-      replacement.status !== 'unavailable') return record;
-
-  // The reviewed HTML holiday notices are independent of weekly/monthly collectors.
-  // A failed notice must not replace any primary-calendar evidence.
-  if ((record.trackId === sources.edogawaYearEnd.trackId && replacement.evidence.collector === 'official-schedule-edogawaYearEnd') ||
-      (record.trackId === sources.yanagishimaYearEnd.trackId && replacement.evidence.collector === 'official-schedule-yanagishimaYearEnd'))
-    return replacement.status === 'unavailable' ? replacement : record;
+  // A separate holiday bulletin may override the regular calendar. If its
+  // scope becomes uncertain, retain a confirmed closure, never reopen by default.
+  if (replacement.evidence.collector.endsWith('YearEnd')) {
+    if (record.status === 'unavailable' && replacement.status !== 'unavailable') return record;
+    if (replacement.status === 'unknown') return replacement;
+    if (replacement.status !== 'unavailable' && record.status !== 'unknown') return record;
+    return replacement;
+  }
 
   if (
     record.trackId === sources.yanagishimaJan.trackId &&

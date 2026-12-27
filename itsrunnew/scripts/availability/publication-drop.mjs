@@ -43,6 +43,20 @@ export function findDrops(previous, candidate, tracks) {
   return events;
 }
 
+export function assertSafeRestore(live, candidate) {
+  const current = new Map(live.flatMap(day=>day.facilities.map(r=>[r.trackId+'/'+r.date,r])));
+  for(const day of candidate) for(const r of day.facilities) {
+    if(!usable(r)) continue;
+    const old=current.get(r.trackId+'/'+r.date);
+    if(!old || !usable(old) || old.reviewOverrides!==r.reviewOverrides ||
+       JSON.stringify(old.periods)!==JSON.stringify(r.periods) ||
+       JSON.stringify(old.source)!==JSON.stringify(r.source) ||
+       old.evidence.sourceHash!==r.evidence.sourceHash ||
+       (old.confirmation && (!r.confirmation || Date.parse(r.confirmation.until)>Date.parse(old.confirmation.until))))
+      throw Error('Rollback could restore a superseded opening. Collect current master instead.');
+  }
+}
+
 export function describeDrop(event) {
   const reasons = [...new Set(event.dates.map(d => d.reason).filter(Boolean))];
   return [
@@ -76,6 +90,11 @@ async function compare(dir) {
     return readComparisonBaseline(process.env.PRODUCTION_URL);
   });
   if (!manifest.dates.some(date => previous.manifest.dates.includes(date))) throw new Error('No overlapping dates');
+  // Recheck the publication pointer after collection. Do not race a withdrawal.
+  if (!process.env.ROLLBACK_GENERATION && datasets.some(day=>day.facilities.some(row=>
+    row.confirmation?.failure && row.confirmation.attemptedAt===manifest.generatedAt &&
+    row.confirmation.parent!==previous.manifest.generation))) throw Error('Confirmation parent changed');
+  if (process.env.ROLLBACK_GENERATION) assertSafeRestore(previous.datasets,datasets);
   const events = findDrops(previous.datasets, datasets, tracks);
   const hold = !process.env.ROLLBACK_GENERATION && shouldHold(previous.manifest, manifest, events);
   const report = { hold: Boolean(hold), previous: previous.manifest.generation, candidate: manifest.generation, events };

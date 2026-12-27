@@ -18,6 +18,8 @@
 
 ## 固定データで確認すること
 
+[確認期限と復旧](../itsrunnew/scripts/availability/continuity.test.ts)では正常・失敗・連続失敗・復旧、親改変、日付境界、再試行と重複抑止を検証します。織田は全日・全枠・補足・理由・承認を比較し、噴水リンクや終了済み告知の削除と、新規の休場・添付変更を区別します。
+
 production設定で1回buildし、同じappの隔離copyへ当日31日JSONだけを差し替える。availability以外の全file hashが元artifactと一致することを確認する。コピーは公開しない。
 
 - mixed：4status、戸田の当日利用不可/翌日利用可、検索・filter・地図・未来日・リンク/正規URL・施設詳細/近隣候補をPC/スマホで統合検証する。

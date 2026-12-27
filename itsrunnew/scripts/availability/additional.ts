@@ -95,6 +95,7 @@ export async function collectAdditionalAvailability(
       await Promise.race(activeReadings);
     const task = (async (): Promise<TrackAvailability[]> => {
       const oginoYearEnd = reviewedOginoYearEnd(packet, now);
+      const sourceHash = `sha256:${digest(JSON.stringify(packet.sources.map((s) => ({ url: s.url, hash: s.hash }))))}`;
       try {
         const reviewed = readHiratsukaTable(packet) ?? reviewedHakataReading(packet) ?? reviewedIshinReading(packet) ??
           reviewedChitaReading(packet) ?? reviewedSetagayaReading(packet) ?? reviewedHiroshimaReading(packet);
@@ -120,7 +121,6 @@ export async function collectAdditionalAvailability(
           ? { ...base, collector: 'reviewed-official-hiroshima', parserVersion: 'reviewed-hiroshima-20261227' }
           : base;
         const publishedAt = 'publishedAt' in result && typeof result.publishedAt === 'string' ? result.publishedAt : null;
-        const sourceHash = `sha256:${digest(JSON.stringify(packet.sources.map((s) => ({ url: s.url, hash: s.hash }))))}`;
         console.log(
           `AI availability ${config.key}: ${result.key.startsWith('structured-') ? 'structured official schedule' : result.key.startsWith('reviewed-') ? 'reviewed official schedule' : result.cacheHit ? 'cache hit' : 'one inference'}; valid dates=${result.rows.size}/${readingPacket.dates.length}`,
         );
@@ -197,7 +197,7 @@ export async function collectAdditionalAvailability(
         }
         return facilityRecords;
       } catch (error) {
-        return unavailable(error).map(record => oginoYearEnd.get(record.date) ?? record);
+        return unavailable(error).map(record => oginoYearEnd.get(record.date) ?? {...record,evidence:{...record.evidence,sourceHash}});
       }
     })();
     activeReadings.add(task);

@@ -18,9 +18,13 @@ export async function withReservations(
       !(Date.parse(freshness.checkedAt) < Date.parse(freshness.expiresAt)) ||
       (record.status === 'unknown' && record.unknownReason !== 'insufficient_information')) return record;
 
+  // A notice failure must never turn a booked slot into a regular opening.
+  const blocked = (unknownReason: 'source_changed'|'fetch_failed'): TrackAvailability => ({
+    ...record, status:'unknown', periods:[], unknownReason,
+  });
   try {
-    if (!notices.includes(await noticeHash())) return record;
-  } catch { return record; }
+    if (!notices.includes(await noticeHash())) return blocked('source_changed');
+  } catch { return blocked('fetch_failed'); }
   const next = applyReviewed(record,posts,freshness.checkedAt);
   // Keep the existing public display code for downstream readers during rollout.
   if (next===record) return record;

@@ -216,7 +216,7 @@ import {
   type TrackAvailability,
   type UnknownReason,
 } from '../model/availability';
-import { mergedAvailablePeriods, scheduleTimes, visitorConditions } from '../model/facility-schedule';
+import { confirmedPeriodsHaveEnded, mergedAvailablePeriods, scheduleTimes, visitorConditions } from '../model/facility-schedule';
 import { availabilityActionUrl as resolveAvailabilityActionUrl } from '../model/availability-link';
 import {
   addDateOnlyDays,
@@ -237,11 +237,11 @@ const showUnavailable = ref(false);
 const {document:courseDocument,now:courseNow}=useCourseAvailability();
 const courseResult = (place:TrainingPlace) => courseAvailability(place.id,selectedDate.value,courseDocument.value,courseNow.value);
 const courseLabel = (place:TrainingPlace) => ({available:['利用可','Available'],unavailable:['利用不可','Unavailable'],partially_available:['一部利用可','Partly available'],unknown:['要確認','Needs confirmation']})[courseResult(place).status][isEnglish.value?1:0];
-const today = localDateKey();
-const tomorrow = addDateOnlyDays(today, 1);
-const saturday = nextWeekdayDate(today, 6);
-const sunday = nextWeekdayDate(today, 0);
-const selectedDate = ref(normalizeSelectedDate(route.query.date, today));
+const today = computed(() => localDateKey(courseNow.value));
+const tomorrow = computed(() => addDateOnlyDays(today.value, 1));
+const saturday = computed(() => nextWeekdayDate(today.value, 6));
+const sunday = computed(() => nextWeekdayDate(today.value, 0));
+const selectedDate = ref(normalizeSelectedDate(route.query.date, today.value));
 const odaDiscoveryPath = computed(() => ({
   path: trackDetailPath(trackById(ODA_TRACK_ID)!, locale.value),
   query: { date: route.query.date == null ? undefined : selectedDate.value },
@@ -305,8 +305,8 @@ const facilityGroups = computed<FacilityGroup[]>(() => {
 });
 const selectedAvailability = computed(() => selectedTrack.value && !isRunningCourse(selectedTrack.value) ? selectedDateAvailability(selectedTrack.value) : availabilityForTrack('', selectedDate.value, courseNow.value, selectedDataset.value));
 const selectedDateShortLabel = computed(() => {
-  if (selectedDate.value === today) return isEnglish.value ? 'Today' : '本日';
-  if (selectedDate.value === tomorrow) return isEnglish.value ? 'Tomorrow' : '明日';
+  if (selectedDate.value === today.value) return isEnglish.value ? 'Today' : '本日';
+  if (selectedDate.value === tomorrow.value) return isEnglish.value ? 'Tomorrow' : '明日';
   const [, month, day] = selectedDate.value.split('-').map(Number);
   return isEnglish.value ? `${month}/${day}` : `${month}月${day}日`;
 });
@@ -335,8 +335,8 @@ if (initialCoordinates) {
   referencePointSource.value = 'map';
 }
 
-watch([() => route.query.date, () => availabilityManifest.generatedAt, availabilityManifestStatus], async ([value]) => {
-  const normalized = normalizeSelectedDate(value, today);
+watch([() => route.query.date, () => availabilityManifest.generatedAt, () => availabilityManifest.generation, availabilityManifestStatus, today], async ([value]) => {
+  const normalized = normalizeSelectedDate(value, today.value);
   if (availabilityManifestStatus.value !== 'loading' && value != null && value !== normalized) {
     await router.replace({ path: route.path, query: { ...route.query, date: normalized } });
     return;
@@ -348,7 +348,7 @@ const mapState = computed<MapState>(() => {
   const facilities = [...visibleTracks.value];
   if (selectedTrack.value && !facilities.some(track => track.id === selectedTrack.value?.id)) facilities.push(selectedTrack.value);
   return {
-    facilities: facilities.map(track => ({ id: track.id, name: localizedName(track), ...track.location, status: isRunningCourse(track) ? courseResult(track).status : selectedDateAvailability(track).status, ...(isRunningCourse(track) ? { kind: 'course' as const } : {}), selected: selectedTrack.value?.id === track.id })),
+    facilities: facilities.map(track => ({ id: track.id, name: localizedName(track), ...track.location, status: isRunningCourse(track) ? courseResult(track).status : ended(selectedDateAvailability(track)) ? 'unavailable' as const : selectedDateAvailability(track).status, ...(isRunningCourse(track) ? { kind: 'course' as const } : {}), selected: selectedTrack.value?.id === track.id })),
     reference: distanceOrigin.value,
     referenceLabel: referencePointSource.value === 'map' ? (isEnglish.value ? 'Selected point' : '選択地点') : (isEnglish.value ? 'Current location' : '現在地'),
     english: isEnglish.value, selecting: selectingPoint.value,
@@ -689,7 +689,13 @@ function availabilityLabelForStatus(status: AvailabilityStatus) {
     ? `${selectedDateShortLabel.value} ${statusText[status][1]}`
     : status === 'unknown' ? `${selectedDateShortLabel.value}は要確認` : `${selectedDateShortLabel.value}${statusText[status][0]}`;
 }
-function availabilityLabel(availability: TrackAvailability) { return availabilityLabelForStatus(availability.status); }
+function ended(row: TrackAvailability) {
+  return row.date === localDateKey(courseNow.value) && confirmedPeriodsHaveEnded(row, courseNow.value);
+}
+function availabilityLabel(availability: TrackAvailability) {
+  if (ended(availability)) return isEnglish.value ? "Today's confirmed periods have ended" : '本日の確認済み枠は終了';
+  return availabilityLabelForStatus(availability.status);
+}
 function availabilityStatusName(status: AvailabilityStatus) {
   const labels: Record<AvailabilityStatus, [string, string]> = {
     available: ['利用可能', 'Available'], partially_available: ['一部利用可能', 'Partly available'],
@@ -721,6 +727,7 @@ function scheduleSupplements(availability: TrackAvailability) {
   return (availability.status !== 'unknown' || availability.reviewSlots) && supplement ? [supplement, ...(additionalSupplements ?? [])] : [];
 }
 function availabilityDescription(availability: TrackAvailability) {
+  if (ended(availability)) return availabilityLabel(availability);
   if (availability.status === 'unknown') return unknownReasonLabel(availability.unknownReason);
   if (scheduleSupplements(availability).some(p=>p.url.includes('#board-'))) return isEnglish.value ? 'Includes a reviewed noticeboard schedule.' : '確認済みの現地掲示板の情報を含みます。';
   if (availability.source.supplement && availability.status === 'unavailable') return isEnglish.value ? 'No individual use on the reviewed Instagram schedule.' : 'Instagramの予定表で個人利用不可を確認しています。';
@@ -760,7 +767,7 @@ function availablePeriodLabels(availability: TrackAvailability) {
   });
 }
 function freshnessLabel(availability: TrackAvailability) {
-  const checked = new Date(availability.freshness.checkedAt);
+  const checked = new Date(availability.freshness.fetchedAt ?? availability.freshness.checkedAt);
   const formatted = new Intl.DateTimeFormat(isEnglish.value ? 'en-US' : 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(checked);
   return availability.freshness.fetchedAt
     ? (isEnglish.value ? `Official source checked: ${formatted}` : `公式情報の最終確認：${formatted}`)

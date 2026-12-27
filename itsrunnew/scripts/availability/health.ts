@@ -71,7 +71,12 @@ export function evaluateHealth(datasets: AvailabilityDataset[], tracks: Array<{ 
     const records = datasets.map(dataset => {
       const matches = dataset.facilities.filter(record => record.trackId === track.id);
       if (matches.length !== 1 || matches[0].date !== dataset.date) throw new Error(`Incomplete monitor input: ${track.id}/${dataset.date}`);
-      return matches[0];
+      const row = matches[0];
+      if (row.confirmation && Date.parse(row.confirmation.until) <= Date.parse(now)) {
+        if (row.regular?.confirmation && Date.parse(row.regular.confirmation.until)>Date.parse(now)) return row.regular;
+        return {...row,status:'unknown' as const,unknownReason:'source_stale' as const};
+      }
+      return row;
     });
     const old = previous?.facilities[track.id];
     const known = records.filter(record => record.status !== 'unknown').map(record => record.date);
@@ -82,8 +87,8 @@ export function evaluateHealth(datasets: AvailabilityDataset[], tracks: Array<{ 
     const loss = lost.length > 0 && (lost.length === baseline.length || (lost.length >= 3 && lost.length / baseline.length >= 0.5));
     const pendingSince = loss ? old?.pendingSince ?? now : null;
     const confirmedLoss = loss && pendingSince !== null && tokyoDay(pendingSince) !== tokyoDay(now);
-    const failures = records.filter(record => record.status === 'unknown' && hardReasons.has(record.unknownReason ?? ''));
-    const causes = sorted(failures.map(record => record.unknownReason!));
+    const failures = records.filter(record => record.supplementFailure || record.confirmation?.failure || (record.status === 'unknown' && hardReasons.has(record.unknownReason ?? '')));
+    const causes = sorted(failures.map(record => record.supplementFailure ?? record.confirmation?.failure ?? record.unknownReason!));
     if (confirmedLoss) causes.push('coverage_drop');
     // A calendar can silently run out without losing any overlapping date.
     // Don't replace an existing incident or treat never-supported facilities as outages.

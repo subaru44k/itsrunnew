@@ -18,6 +18,10 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, read('../official-20261225/' + key + (key === 'setagayaYearEnd' ? '.png' : '.pdf')));
     continue;
   }
+  if (key === 'edogawaYearEnd' || key === 'yanagishimaYearEnd') {
+    bodies.set(source.url, gunzipSync(read('../official-20261227/' + key + '.html.gz')));
+    continue;
+  }
   if (key === 'ryuhokuNotice') {
     bodies.set(source.url, gunzipSync(read('../official-20261226/ryuhokuNotice.html.gz')));
     continue;
@@ -95,7 +99,7 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   expect(at('mizuhoDec', '2026-12-26')?.status).toBe('unavailable');
   expect(at('mizuhoDec', '2026-12-27')?.periods).toMatchObject([{from:'09:30',to:'21:00'}]);
   expect(records.filter(r => r.unknownReason && r.unknownReason !== 'outside_published_period')).toEqual([]);
-  expect(new Set(records.map((r) => r.trackId)).size).toBe(30);
+  expect(new Set(records.map((r) => r.trackId)).size).toBe(31);
   expect(at('kawagoe', '2027-01-05')?.status).toBe('unavailable');
   expect(at('kawagoe', '2027-01-06')).toBeUndefined();
   expect(at('ono', '2026-12-27')).toBeUndefined();
@@ -582,4 +586,57 @@ it('does not reuse Ryuhoku winter hours when the cancellation notice changes', a
     { date: '2026-12-27', status: 'unknown', periods: [], unknownReason: 'source_changed' },
     { date: '2026-12-28', source: { url: sources.ryuhokuWinter.url } },
   ]);
+});
+
+
+it('supplements only explicitly closed Edogawa and Yanagishima stadium dates', async () => {
+  const days = dateKeys('2026-12-27', 10);
+  const current = new Date('2026-12-27T03:00Z');
+  const rows = await winterRecords(days, current, fetchFixture);
+  const edo = rows.filter(r => r.trackId === sources.edogawaYearEnd.trackId);
+  const y = rows.filter(r => r.evidence.collector === 'official-schedule-yanagishimaYearEnd');
+  expect(edo.map(r => r.date)).toEqual(days.slice(1, 9));
+  expect(y.map(r => r.date)).toEqual(['2026-12-30', '2026-12-31']);
+  for (const [records, source, publishedAt] of [
+    [edo, sources.edogawaYearEnd, '2026-12-24'],
+    [y, sources.yanagishimaYearEnd, '2026-12-04'],
+  ] as const) {
+    for (const row of records) {
+      expect(row.status).toBe('unavailable');
+      expect(row.periods).toEqual([{from:null,to:null,eligibility:'public',scope:'full_track',status:'unavailable',conditions:['年末年始休場']}]);
+      expect(row.source).toMatchObject({url:source.url,publicationFormat:'structured_html',publishedAt});
+      expect(row.evidence.sourceHash).toBe(source.sha256);
+      const primary = {...row, status:'unknown' as const, unknownReason:'outside_published_period' as const, periods:[]};
+      // A dated primary record (even an erroneously open one) cannot override a verified closure.
+      const primaryOpen = {...row, status:'available' as const, periods:[{...row.periods[0], from:'09:00',to:'17:00',status:'available' as const}]};
+      expect(applyWinter(primary, row, days[0])).toBe(row);
+      expect(applyWinter(primaryOpen, row, days[0])).toBe(row);
+    }
+  }
+  expect(rows.filter(r => r.trackId === sources.yanagishimaJan.trackId && r.date.startsWith('2027-01')).map(r => [r.date,r.status])).toEqual([
+    ['2027-01-01','unavailable'],['2027-01-02','unavailable'],['2027-01-03','unavailable'],['2027-01-04','available'],['2027-01-05','available']
+  ]);
+});
+
+it('requires unchanged official holiday notices and preserves primary evidence on failure', async () => {
+  const date = ['2026-12-30'];
+  for (const [key, original, changed] of [
+    ['edogawaYearEnd','12月28日','12月29日'],
+    ['yanagishimaYearEnd','総合競技場・庭球場・クラブハウスのご利用は休止','庭球場・クラブハウスのご利用は休止'],
+  ] as const) {
+    const source = sources[key];
+    const html = bodies.get(source.url)!.toString();
+    expect(html).toContain(original);
+    for (const failure of ['changed','offline','missing'] as const) {
+      const rows = await winterRecords(date, now, async url => {
+        if (String(url) !== source.url) return fetchFixture(url);
+        if (failure === 'offline') throw Error('offline');
+        return new Response(failure === 'changed' ? html.replaceAll(original, changed) : '<html><body>other page</body></html>');
+      });
+      const row = rows.find(r => r.trackId === source.trackId)!;
+      expect(row).toMatchObject({status:'unknown',periods:[],unknownReason:failure === 'offline' ? 'fetch_failed' : 'source_changed'});
+      const known = {...row, status:'available' as const, unknownReason:null, periods:[]};
+      expect(applyWinter(known,row,date[0])).toBe(known);
+    }
+  }
 });

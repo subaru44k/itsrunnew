@@ -2,7 +2,7 @@
 
 この文書は、Track Searchへ施設を追加するときの調査、判断、記録、検証を統一するための正本です。目的は件数を増やすことではなく、ランナーが指定日に近くで集中して走れる候補を、根拠と不確実性を含めて安全に判断できるdatasetを維持することです。
 
-適用対象は新規施設だけではありません。初期12施設、12→33施設の拡大、33→51候補の拡大を含む既存候補の再確認にも同じ基準を使います。2026-08-27の遡及監査で50施設へ補正した後、関東網羅性batchで19施設、関西batchで20施設、中国・愛知・福岡batchで20施設、2026-08-28のcoverage gap follow-upで24施設を追加し、現在の公開候補は133施設です。
+新規施設と既存施設の再確認に同じ基準を適用します。掲載数は対象版の [tracks.json](../itsrunnew/src/data/tracks.json) から集計します。
 
 ## 標準実行チェックリスト
 
@@ -13,17 +13,8 @@
 3. 全clusterをbatch JSONへ書き、`existing | include | hold | exclude | defer` のどれかを付ける。10〜20件を超えた未review候補は消さず `defer` にする。
 4. `include` 候補は、公式一次情報でidentity、位置、track長・路面、個人利用status、availability sourceを属性別に確認する。不明値は `null` / `unknown` のままにする。
 5. raw位置evidence、`tracks.json`、`availability-sources.json`、`track-source-audit.json`、batch reportを同じ変更で更新し、follow-up起点なら元台帳へ最終decisionと公開track IDを戻す。
-6. availability 31日分を再生成し、以下を順に通す。検証後にpreview、本番へ出し、公開URLと施設件数を確認する。
-
-```sh
-npm run collect:availability:range
-npm run validate:track-batches
-npm run validate:tracks
-npm test
-npm run build
-npm run lint
-npm run test:smoke
-```
+6. 施設IDを追加・削除する場合は[ID変更時の検証](#id変更時の検証)に従い、日別データと現地レポートAPIの許可リストも揃える。
+7. [検証方針](VALIDATION_POLICY.md)の共有変更の確認を行い、許可された公開範囲でデータ・アプリ・独立APIの反映結果を確認する。Previewは必要時のみ。
 
 batchを分割する場合も、discovery reconciliationを先に完成させます。後続作業は `defer` IDの集合から開始し、検索を最初からやり直して候補を再選抜しません。
 
@@ -70,7 +61,7 @@ collectorは、万能parserを作らず、共通fetch・cache・failure正規化
 - 新規18施設の `externalIds.osm` / `externalIds.jaaf` は空で、座標や候補発見のevidenceが公開recordから追跡しにくい。値が誤りという意味ではないが、今後は座標決定方法を調査記録へ残す。
 - `sources` は属性単位ではないため、1つの公式ページだけで全属性を検証したように見える場合がある。
 - `phase2-tracks.json` と `tracks.json` に同じnormalized値が重複し、将来driftする可能性がある。今後のbatch fileはnormalized recordの複製ではなく、判断と根拠を記録する。
-- `availability-sources.json` の `automation.implementation` は古い施設で未記録の時期があった。現在は33施設のresearch metadataとcollector registryを同期し、以後も両者の整合を検証対象にする。
+- `availability-sources.json` の `automation.implementation` は古い施設で未記録の時期があった。当時の33施設のresearch metadataとcollector registryを同期し、以後も両者の整合を検証対象にする。
 - Track Dataset、31日分のgenerated availability、UI、route、インフラ変更を1つの大きなPRに含めると、施設ごとの根拠をreviewしにくい。今後はresearch、dataset、collector/UIを分離する。
 - 現行validatorはID、座標範囲、source形式、OSM参照、availability ID整合を確認するが、公式sourceが各属性を本当に支えるか、URLが生きているか、個人利用の意味が正しいかは人のreviewが必要である。
 
@@ -82,7 +73,7 @@ collectorは、万能parserを作らず、共通fetch・cache・failure正規化
 
 このcoverage内訳は実装の出力形式に基づく。research上のsource分類ではWordPress記事を `weekly_notice`、Machidaを `calendar_html` と整理しているため、調査分類との単純合算はしない。特に西京極・柳島は現行codeの `publicationFormat: structured_html` に従ってstructured HTML 7件へ数える。
 
-過去データを一律に信用または否定するのではなく、上記の弱点を全51候補の遡及監査で補う。監査では1件を誤登録として除外し、現在は50施設を掲載している。
+過去データを一律に信用または否定するのではなく、上記の弱点を全51候補の遡及監査で補う。監査では1件を誤登録として除外し、当時の掲載数は50施設になった。
 
 ## 3. sourceの役割と優先順位
 
@@ -363,20 +354,12 @@ collectorを対応済みにする条件は次のとおり。
 
 現行validatorで未検証の、属性単位provenance、live URL、research上の実装状態とcollector registryの一致は、今後validatorを拡張するまではPR checklistで人が確認する。
 
-### 実行コマンド
+### ID変更時の検証
 
-アプリdirectory `itsrunnew/` で実行する。
-
-```sh
-npm run collect:availability:range
-npm run validate:tracks
-npm test
-npm run lint
-npm run build
-npm run test:smoke:preview
-```
-
-collectorを変更しないresearch段階ではlive range生成を繰り返さない。datasetへ新IDを追加する最終段階では、全31日・全施設のguarded recordを生成し、ID欠落がないことを確認する。公式サイトへの同一requestはcacheし、過度な並列取得を行わない。
+1. `itsrunnew/` で [現地レポートの施設allowlist](FIELD_REPORTS.md) の生成コマンドを使い、`backend/field-reports/track-ids.json` を同じ変更で更新する。トラックとコースのIDを混ぜない。
+2. 候補調査だけでは実収集を繰り返さない。新しいID集合を確定したら `npm run collect:availability:range` で単日互換データと31日分を生成する。全施設の記録があり、未対応施設も理由付きの要確認になることを確認する。
+3. `npm run validate:track-batches` と `npm run validate:tracks` で台帳・日付・施設IDを照合する。[共有変更の検証](VALIDATION_POLICY.md#ローカル確認)には[APIのID一致テスト](../itsrunnew/backend/field-reports/core.test.mjs)も含める。ビルド時の型検査を重複させない。
+4. サイトの配備だけではAPIの許可リストは切り替わらない。[独立APIの配備](FIELD_REPORTS.md#配備と検証)の要否と権限を確認し、未配備なら明記する。本番の公開世代とアプリのID互換性も[配備手順](PRODUCTION_DEPLOYMENT.md)で確認する。
 
 ### 手動確認
 
@@ -461,7 +444,8 @@ batchを完了とするには、次をすべて満たす。
 - 既存施設の変更が明示されている
 - normalized datasetとresearch/availability IDが一致する
 - fresh rangeで全施設×31日を生成できる
-- validation、tests、lint、build、desktop/mobile smokeが成功する
+- 現地レポートAPIの許可リストが一致し、独立した配備の要否が明確になっている
+- [検証方針](VALIDATION_POLICY.md)に従い、型検査を含むビルドと必要な単体・ブラウザ検証が成功する
 - PRで施設ごとの根拠をreviewできる
 - 公開後の再検証対象と周期が決まっている
 

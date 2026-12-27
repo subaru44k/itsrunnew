@@ -3,6 +3,9 @@ import { digest, validDate, type AiPacket, type AiRow } from './ai-runtime';
 const landing = 'https://www.sports-or.city.hiroshima.jp/facilities/kouiki';
 const assets = 'https://www.sports-or.city.hiroshima.jp/application/files';
 const calendar = `${assets}/1517/9558/2432/2.png`;
+const januaryCalendar = `${assets}/6417/9817/9261/2.png`;
+const januaryNotice = `${landing}/info/1yue-bu-zhu-jing-ji-chang-ge-ren-li-yong-ke-neng-ri-noozhi-rase`;
+const januaryEvenings = new Set([4, 5, 9, 10, 11, 16, 17, 24]);
 const datedSchedule = `${assets}/6617/9523/0209/kouiki202612.pdf`;
 const januarySchedule = `${assets}/3617/9783/1179/kouiki202701.pdf`;
 const januaryHash = 'f2580b627d55d5d26eeb6fe712313fc835bc8ec65b633acde7009cc84b24041c';
@@ -30,6 +33,17 @@ export function reviewedHiroshimaReading(packet: AiPacket) {
   const january = packet.sources.find(source => source.url === januarySchedule);
   const expected = new Map(expectedSources);
   if (january) expected.set(januarySchedule, januaryHash);
+  const personal = packet.sources.find(source => source.url === januaryCalendar);
+  if (personal) {
+    if (!january) return null;
+    expected.set(januaryNotice, '448d54812b40e2302e0a8840d70171b726ee5dbaed26bc1a992cde2e2e6c6098');
+    expected.set(januaryCalendar, 'cbdcd9f91d0a38ea868feb61246bab638407154f833cbc5b63c703008c63fa24');
+    expected.set(`${assets}/4217/9817/9311/3.png`, '3e25f36e15158dc87765d33c2b265cac36100a7e9bcbb08c357f7ca66b9a20ad');
+    expected.set(landing, '37ba57d69525b3a2e04f9320a1b33b105d8a144c84a5e1964a568e95bb111c12');
+    if (!packet.dates.some(date => date.startsWith('2026-12-'))) {
+      for (const url of [notice, calendar, datedSchedule, `${assets}/4217/9558/2382/4.png`]) expected.delete(url);
+    }
+  }
   if (packet.key !== 'hiroshima' || packet.trackId !== 'hiroshima-koiki-park-auxiliary-stadium' ||
       packet.landingPageUrl !== landing || packet.sources.length !== expected.size) return null;
   const seen = new Set<string>();
@@ -58,6 +72,20 @@ export function reviewedHiroshimaReading(packet: AiPacket) {
       });
       continue;
     }
+    if (personal && date.startsWith('2027-01-') && validDate(date)) {
+      const day = Number(date.slice(-2));
+      const split = day === 20 || day === 27;
+      const evening = januaryEvenings.has(day);
+      const ranges = split ? [['09:00', '13:00'], ['17:00', '21:00']] : [[evening ? '17:00' : '09:00', '21:00']];
+      rows.set(date, {
+        id: `hiroshima-${date}`, date, status: split || evening ? 'partially_available' : 'available',
+        periods: ranges.map(([start, end]) => ({ start, end, scope: '補助競技場トラック', last_entry: null })),
+        conditions: useConditions, unknown_reason: null,
+        evidence: [{ source: personal.name, location: `2027年1月個人利用カレンダー・${day}日`,
+          quote_or_symbol: ranges.map(([a, b]) => `${Number(a.slice(0, 2))}時〜${b.slice(0, 2)}時`).join('、') }],
+      });
+      continue;
+    }
     if (!date.startsWith('2026-12-') || !validDate(date)) {
       rows.set(date, {
         id: `hiroshima-${date}`, date, status: 'unknown', periods: [], conditions: [], evidence: [],
@@ -82,7 +110,7 @@ export function reviewedHiroshimaReading(packet: AiPacket) {
     });
   }
   return {
-    rows, publishedAt: '2026-12-01', cacheHit: false, usage: null,
-    key: `reviewed-hiroshima-20261201-${digest(JSON.stringify([...expected]))}`,
+    rows, januaryPublishedAt: personal ? '2026-12-23' : null, publishedAt: '2026-12-01', cacheHit: false, usage: null,
+    key: `reviewed-hiroshima-20261227-${digest(JSON.stringify([...expected]))}`,
   };
 }

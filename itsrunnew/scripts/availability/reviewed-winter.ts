@@ -445,7 +445,12 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
       ? html.replace('<a href="https://www.cityono.jp/index.php?pid=kyoshitsuyotei">スポーツ教室（令和８年度第３期日程）</a>',
         '<a href="https://www.cityono.jp/index.php?pid=kyoshitsuyotei">スポーツ教室（令和８年度第２期日程）</a>')
       : html;
-    const text = reviewedHtml
+    // The schedule label rotates, but the annual closure is independently stated.
+    const normalized = key === 'odawara' ? reviewedHtml.replace(
+      /トラック・フィールド予定表（令和[0-9]+年[0-9]+月～令和[0-9]+年[0-9]+月末）<\/a>＞＞（更新日：[0-9]{4}\.[0-9]{2}\.[0-9]{2}）/,
+      'トラック・フィールド予定表（令和8年12月～令和9年1月末）</a>＞＞（更新日：2026.12.01）',
+    ) : reviewedHtml;
+    const text = normalized
       .replace(/<!--[\s\S]*?-->/g, '')
       .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
       .replace(/<[^>]*>/g, '')

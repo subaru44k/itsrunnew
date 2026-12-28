@@ -315,7 +315,7 @@ export function reviewedDates() {
   add('komazawaYearEnd', jan, [1], [closed('official_closure')]);
   add('komazawaYearEnd', jan, [2], [closed('exclusive_use')]);
   add('komazawaYearEnd', jan, [3], [slot('09:00', '17:00')]);
-  add('komazawaYearEnd', jan, [4], [closed('maintenance')]);
+  add('komazawaYearEnd', jan, [4], [slot('13:00', '17:00')]);
   return schedule;
 }
 
@@ -476,6 +476,12 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
       for (const day of ['2027-01-03', '2027-01-04'])
         rows.set(day, [{ ...closed('年末年始の休館日'), from: '07:00', to: '21:00' }]);
       rows.set('2027-01-05', [slot('07:00', '21:00', 'トラック利用')]);
+    }
+    // December 27 lists both January 5 and 6 as full track days after the closure.
+    if (rows && hash === 'df052b069cb6a55d7032e5e0c78ef978e937315e6a42530008dde12fc10681c2') {
+      rows.set('2027-01-04', [{ ...closed('年末年始の休館日'), from: '07:00', to: '21:00' }]);
+      for (const day of ['2027-01-05', '2027-01-06'])
+        rows.set(day, [slot('07:00', '21:00', 'トラック利用')]);
     }
     return rows ? { hash, rows, url } : undefined;
   }

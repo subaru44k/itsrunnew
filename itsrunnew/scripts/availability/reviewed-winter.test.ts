@@ -13,7 +13,7 @@ function read(name: string) {
 }
 for (const [key, source] of Object.entries(sources)) {
   if (!('url' in source)) continue;
-  if (key === 'setagayaYearEnd' || key === 'komazawaYearEnd' || key === 'kanaokaJan' || key === 'mizuhoJan' || key === 'mizuhoDec' || key === 'todorokiJan') {
+  if (key === 'setagayaYearEnd' || key === 'kanaokaJan' || key === 'mizuhoJan' || key === 'mizuhoDec' || key === 'todorokiJan') {
     bodies.set(source.landing, gunzipSync(read('../official-20261225/' + key + '.html.gz')));
     bodies.set(source.url, read('../official-20261225/' + key + (key === 'setagayaYearEnd' ? '.png' : '.pdf')));
     continue;
@@ -60,9 +60,9 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, read('../official-20261222/' + key + (key === 'ryuhokuWinter' ? '.jpg' : '.pdf')));
     continue;
   }
-  if (key === 'mihamaJan') {
-    bodies.set(source.landing, gunzipSync(read('../official-20261228/mihamaJan.html.gz')));
-    bodies.set(source.url, read('../official-20261228/mihamaJan.pdf'));
+  if (key === 'komazawaYearEnd' || key === 'mihamaJan') {
+    bodies.set(source.landing, gunzipSync(read('../official-20261228/' + key + '.html.gz')));
+    bodies.set(source.url, read('../official-20261228/' + key + '.pdf'));
     continue;
   }
   if (['mihamaDec', 'ryuhokuDec', 'mihamaClosure'].includes(key)) {
@@ -550,17 +550,20 @@ it('reads only the current Setagaya and Komazawa year-end track rows and exact d
     ['2027-01-01','unavailable','official_closure'],
     ['2027-01-02','unavailable','exclusive_use'],
     ['2027-01-03','available',undefined],
-    ['2027-01-04','unavailable','maintenance'],
+    ['2027-01-04','available',undefined],
   ]);
   const jan3 = koma.find(r => r.date === '2027-01-03')!;
   expect(jan3.periods).toEqual([{from:'09:00',to:'17:00',scope:'full_track',eligibility:'public',status:'available',conditions:[]}]);
   expect(jan3.source).toMatchObject({ url: sources.komazawaYearEnd.url, landingPageUrl: sources.komazawaYearEnd.landing, publicationFormat:'pdf' });
   const jan4 = koma.find(r => r.date === '2027-01-04')!;
   const unknown = { ...jan3, status:'unknown' as const, periods:[], unknownReason:'schedule_not_published' as const };
-  const detailed = { ...jan3, status:'unavailable' as const, periods:jan4.periods };
+  const detailed = { ...jan3, status:'unavailable' as const, periods:koma[0].periods };
   expect(applyWinter(unknown, jan3, '2026-12-25')).toBe(jan3);
   expect(applyWinter(detailed, jan3, '2026-12-25')).toBe(detailed);
-  expect(applyWinter({...jan3,date:jan4.date}, jan4, '2026-12-25')).toBe(jan4);
+  expect(jan4.periods).toMatchObject([{from:'13:00',to:'17:00',status:'available'}]);
+  expect(applyWinter({...unknown,date:jan4.date}, jan4, '2026-12-25')).toBe(jan4);
+  const closure = {...detailed,date:jan4.date};
+  expect(applyWinter(closure, jan4, '2026-12-25')).toBe(closure);
 });
 
 it('requires the current official links and byte-identical holiday documents', async () => {
@@ -666,6 +669,11 @@ it('limits Ayase holiday text beyond the weekly grid to the verified bulletin', 
   const check = async (body: string) => (await winterRecords(dateKeys('2027-01-02', 5), new Date('2026-12-27T03:00Z'),
     async url => String(url) === sources.ayase.url ? new Response(body) : fetchFixture(url)))
     .filter(row => row.trackId === sources.ayase.trackId);
+  const next = gunzipSync(read('../official-20261228/ayase.html.gz')).toString();
+  const updated = await check(next);
+  expect(updated.map(row => row.status)).toEqual(['unavailable', 'unavailable', 'unavailable', 'available', 'available']);
+  for (const day of updated.slice(3)) expect(day.periods).toMatchObject([{ from: '07:00', to: '21:00' }]);
+  expect((await check(next.replace('終日トラック利用可能', '利用不可'))).slice(2).every(r => r.status === 'unknown')).toBe(true);
   const rows = await check(html);
   expect(rows.map(row => row.status)).toEqual(['unavailable', 'unavailable', 'unavailable', 'available', 'unknown']);
   expect(rows[3].periods).toMatchObject([{ from: '07:00', to: '21:00' }]);

@@ -97,9 +97,8 @@
   },
   "koshigayaDec": {
     "trackId": "koshigaya-shirakobato-track",
-    "url": "https://kouen-kyougijyou.kosi-kanri.com/contents/wp-content/uploads/2026/09/5c8fe2551e6d7711ad4906bb76109f5a-12.pdf",
-    "sha256": "35b5b9119b7602e79c72104c77032338726889c4067a5b36b7d89f9dda0af72e",
-    "landing": "https://kouen-kyougijyou.kosi-kanri.com/event/202609309050"
+    "url": "https://kouen-kyougijyou.kosi-kanri.com/202612269380",
+    "sha256": "9d016234ba0cec6d78b94eade755042990242fa52bfb143db529d96cd820f2f3"
   },
   "urayasuDec": {
     "trackId": "urayasu-athletic-stadium",
@@ -127,8 +126,8 @@
   },
   "mizuhoDec": {
     "trackId": "paloma-mizuho-north-athletic-stadium",
-    "url": "https://mizuho-loop.jp/wp-content/uploads/2026/11/%E5%8C%97%E9%99%B8%E5%80%8B%E4%BA%BA%E8%B5%B0%E8%A1%8C%E5%8F%AF%E8%83%BD%E6%97%A5%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC12%E6%9C%88261225.pdf",
-    "sha256": "7af21d737691c212e9dfa44e4fe9f3b37c9a8faf2d498010007356af95533b8c",
+    "url": "https://mizuho-loop.jp/wp-content/uploads/2026/11/%E5%8C%97%E9%99%B8%E5%80%8B%E4%BA%BA%E8%B5%B0%E8%A1%8C%E5%8F%AF%E8%83%BD%E6%97%A5%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC12%E6%9C%88261228.pdf",
+    "sha256": "411d91991f159d98c8e9f6f7afca6d2d8322101b9b4406266b42efcb740e7620",
     "landing": "https://mizuho-loop.jp/news/2026/11/27/%E3%80%9011-25%E6%9B%B4%E6%96%B0%E3%80%91%E3%83%91%E3%83%AD%E3%83%9E%E7%91%9E%E7%A9%82%E3%82%B9%E3%83%9D%E3%83%BC%E3%83%84%E3%83%91%E3%83%BC%E3%82%AF-%E5%88%A9%E7%94%A8%E3%82%AB%E3%83%AC%E3%83%B3-2/"
   },
   "mihamaDec": {
@@ -279,9 +278,9 @@
   },
   "koshigayaJan": {
     "trackId": "koshigaya-shirakobato-track",
-    "url": "https://kouen-kyougijyou.kosi-kanri.com/contents/wp-content/uploads/2026/09/dc8affd450092e48f680e920f4e03ed7-5.pdf",
+    "url": "https://kouen-kyougijyou.kosi-kanri.com/contents/wp-content/uploads/2026/09/dc8affd450092e48f680e920f4e03ed7-6.pdf",
     "landing": "https://kouen-kyougijyou.kosi-kanri.com/event/202609189002",
-    "sha256": "55212ea905cb1c6f5bc70f941eb50dc4cb2963fbca6445837ae60a0cd71c6ebe"
+    "sha256": "2528ce31be7653c1abdb7cd5db5ec2b9636d67f02c6953db27bc98e6f0b0acb2"
   },
   "yanagishimaJan": {
     "trackId": "chigasaki-yanagishima-athletic-stadium",
@@ -297,7 +296,7 @@
   },
   "mizuhoJan": {
     "trackId": "paloma-mizuho-north-athletic-stadium",
-    "url": "https://mizuho-loop.jp/wp-content/uploads/2026/12/%E5%8C%97%E9%99%B8%E5%80%8B%E4%BA%BA%E8%B5%B0%E8%A1%8C%E5%8F%AF%E8%83%BD%E6%97%A5%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC1%E6%9C%88271225.pdf",
+    "url": "https://mizuho-loop.jp/wp-content/uploads/2026/12/%E5%8C%97%E9%99%B8%E5%80%8B%E4%BA%BA%E8%B5%B0%E8%A1%8C%E5%8F%AF%E8%83%BD%E6%97%A5%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC1%E6%9C%88271225-1.pdf",
     "sha256": "2505e85f90c12b20fb45266f60f49a51260a5f4f9994ea01ebb0992ed64d0d89",
     "landing": "https://mizuho-loop.jp/news/2026/12/25/%e3%80%9012-25%e6%9b%b4%e6%96%b0%e3%80%91%e3%83%91%e3%83%ad%e3%83%9e%e7%91%9e%e7%a9%82%e3%82%b9%e3%83%9d%e3%83%bc%e3%83%84%e3%83%91%e3%83%bc%e3%82%af-%e5%88%a9%e7%94%a8%e3%82%ab%e3%83%ac%e3%83%b3-2/"
   },

@@ -114,7 +114,6 @@ export function reviewedDates() {
   add('okudoDec', dec, [23, 31], [closed('休場日')]);
   add('okudoDec', jan, [1, 2, 3], [closed('休場日')]);
   add('okudoDec', dec, [24], [okudo('09:00', '13:30'), okudo('13:30', '15:30', true), okudo('15:30', '21:00')]);
-  add('koshigayaDec', dec, [20, 21, 22], [closed('競技場の占用利用日')]);
   add('koshigayaDec', dec, [29, 30, 31], [closed('年末休場')]);
 
   add('koshigayaJan', jan, [1, 2, 3], [closed('年始休場')]);
@@ -266,7 +265,7 @@ export function reviewedDates() {
   add('mizuhoDec', dec, [19], [north('13:30')]);
   add('mizuhoDec', dec, [20], [north('13:00')]);
   add('mizuhoDec', dec, [21, 26, 29, 30, 31], [closed()]);
-  add('mizuhoDec', dec, [28], [north('09:30', '12:30')]);
+  add('mizuhoDec', dec, [28], [north('09:30', '12:30'), north('17:00')]);
   add('mizuhoDec', dec, [25], [north('13:00')]);
   add('mizuhoDec', dec, [22, 27], [north('09:30')]);
   add('mizuhoDec', dec, [23], [north('09:30', '14:30'), north('19:00')]);
@@ -434,7 +433,7 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
     const hash = digest(entry.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ''));
     return hash === source.sha256 ? { hash } : undefined;
   }
-  if (key === 'ryuhokuNotice') {
+  if (key === 'ryuhokuNotice' || key === 'koshigayaDec') {
     return digest(html) === source.sha256 ? { hash: source.sha256 } : undefined;
   }
   if (key === 'hattori' || 'annualClosure' in source) {
@@ -541,7 +540,8 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         url: result?.url ?? source.url,
         landingPageUrl: extra && result ? sources.suitaDec.url : 'landing' in source ? source.landing : null,
         publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: (key === 'hiroshimaDec' || key === 'hiroshimaJan') && result ? '2026-12-27'
+        publishedAt: (key === 'mizuhoDec' || key === 'koshigayaJan') && result ? '2026-12-28'
+          : (key === 'hiroshimaDec' || key === 'hiroshimaJan') && result ? '2026-12-27'
           : (key === 'ryuhokuNotice' || key === 'koshigayaDec') && result ? '2026-12-26'
           : key === 'edogawaYearEnd' && result ? '2026-12-24'
           : key === 'yanagishimaYearEnd' && result ? '2026-12-04'

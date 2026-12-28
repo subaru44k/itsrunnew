@@ -426,3 +426,25 @@ describe('Misato January rollover', () => {
     }
   });
 });
+
+it('checks the live Misato December original after rollover, including closure and lane restrictions', async () => {
+  const config = pdfSourceConfigs.find(c => c.trackId === 'misato-senario-house-field')!;
+  const file = (name: string) => readFile(new URL('./fixtures/official-20261228/misato.' + name, import.meta.url));
+  const html = (await file('html')).toString();
+  const pdf = await file('pdf');
+  const build = (index = html, data = pdf) => createPdfCollector(async input =>
+    String(input) === config.landingPageUrl
+      ? new Response(index, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+      : new Response(new Uint8Array(data), { headers: { 'content-type': 'application/pdf' } }));
+  const now = new Date('2026-12-28T09:00Z');
+  const collector = build();
+  const day = await collector.collect(config, '2026-12-28', now);
+  expect(day.periods.map(p => p.status)).toEqual(['unavailable', 'unknown', 'available']);
+  expect(day.periods[2]).toMatchObject({from:'18:00', to:'21:00', scope:'lane_subset'});
+  expect(day.periods[2].conditions).toContain('misato_lane_one_closed');
+  for (const date of ['29','30','31'])
+    expect((await collector.collect(config, '2026-12-' + date, now)).status).toBe('unavailable');
+  await expect(collector.collect(config, '2026-12-27', now)).rejects.toThrow(/No PDF/);
+  await expect(build(html + '臨時休場').collect(config, '2026-12-28', now)).rejects.toThrow(/No PDF/);
+  await expect(build(html, Buffer.concat([pdf, Buffer.from('changed')])).collect(config, '2026-12-28', now)).rejects.toThrow(/schedule changed/);
+});

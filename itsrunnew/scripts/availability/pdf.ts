@@ -804,6 +804,9 @@ class PdfSourceClient {
   }
 }
 
+const misatoDecemberUrl = 'https://www.misato-hall.com/secure/4855/812-31.pdf';
+const misatoDecemberHash = 'sha256:0c97efc09e282062df06e39a5656b72dd2f3d87e0dca3b87f75deaa989efab8d';
+
 function misatoDocument(html: string, base: string, date: string) {
   const { year, month } = dateParts(date);
   // The index shows a school/fiscal year. The file prefix uses the calendar year.
@@ -811,6 +814,15 @@ function misatoDocument(html: string, base: string, date: string) {
   const guide = compact(body.replace(/<[^>]*>/g, ''));
   if (!guide.includes(`令和${reiwaYear(year) - (month < 4 ? 1 : 0)}年度`)) return undefined;
   const links = htmlLinks(body, base).filter(link => compact(link.text) === `${month}月分予約状況`);
+  // The December link rotated out before the final shared session. Require
+  // both the reviewed rollover notice and the still-served original PDF.
+  if (!links.length && /^2026-12-(28|29|30|31)$/.test(date)) {
+    const text = compact(body.replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, '').replace(/<[^>]*>/g, ''));
+    const january = htmlLinks(body, base).filter(link => compact(link.text) === '1月分予約状況');
+    if (january.length === 1 && january[0].url === 'https://www.misato-hall.com/secure/4855/91-9.pdf' &&
+        sha256(new TextEncoder().encode(text)) === 'sha256:933ce649aa425667c5ac8dbff6f2783cc1a214edb72bc83140bffbf0c5811d2c')
+      return misatoDecemberUrl;
+  }
   if (!links.length) return undefined;
   const target = new URL(links[0].url);
   const prefix = `/secure/4855/${reiwaYear(year)}${month}`;
@@ -921,6 +933,8 @@ export function createPdfCollector(fetchImpl: FetchLike = fetch, extractImpl: ty
       if (!pdfUrl) throw new PdfCollectorError('schedule_not_published', `No PDF published for ${date}`, config.landingPageUrl);
       const source = await client.pdf(pdfUrl);
       const sourceHash = sha256(source.bytes);
+      if (pdfUrl === misatoDecemberUrl && (source.finalUrl !== pdfUrl || sourceHash !== misatoDecemberHash))
+        throw new PdfCollectorError('source_changed', 'Misato December schedule changed', pdfUrl);
       const tableRules = ['misato-senario-house-field', 'toda-sports-center-track'].includes(config.trackId);
       const extractionKey = `${sourceHash}:${tableRules}`;
       const reviewedScan = config.trackId === 'ichikawa-kohnodai-athletic-stadium'

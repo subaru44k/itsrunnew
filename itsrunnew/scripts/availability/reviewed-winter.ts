@@ -466,6 +466,8 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
     : main;
   // The WordPress pager gains a next link when another notice is posted.
   const hash = digest(key === 'suitaExtra' ? reviewedMain.split('<ul id="pager"')[0].trimEnd() : reviewedMain);
+  if (key === 'suitaExtra' && now.getTime() >= Date.parse(sources.suitaExtra.updatedAt))
+    return hash === sources.suitaExtra.janHash ? { hash } : undefined;
   // The Dec 26 notice and chart add café hours only. Keep both reviewed revisions exact.
   if (key === 'hattoriYearEnd' && hash === sources.hattoriYearEnd.dec26MainHash) return { hash };
   if (key === 'ayase') {
@@ -504,8 +506,11 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
       if (key === 'hattori' && now.getTime() < Date.parse('2026-12-17T04:15:55Z')) continue;
       if (!checks.has(key)) checks.set(key, await verify(key, fetchImpl, now).catch(() => null));
       let result = checks.get(key);
-      const extra = key === 'suitaDec' && ['2026-12-27', '2026-12-28'].includes(date) &&
+      const januaryNotice = now.getTime() >= Date.parse(sources.suitaExtra.updatedAt);
+      const januaryExtra = januaryNotice && key === 'suitaJan' && ['2027-01-04', '2027-01-05', '2027-01-06'].includes(date);
+      const decemberExtra = !januaryNotice && key === 'suitaDec' && ['2026-12-27', '2026-12-28'].includes(date) &&
         now.getTime() >= Date.parse('2026-12-22T08:48:41Z');
+      const extra = januaryExtra || decemberExtra;
       const monthly = result;
       if (extra && result) {
         if (!checks.has('suitaExtra')) checks.set('suitaExtra', await verify('suitaExtra', fetchImpl, now).catch(() => null));
@@ -516,10 +521,12 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
       let slots = result ? (result.rows?.get(date) ?? periods) : [];
       if (extra && result) {
         const sunday = date === '2026-12-27';
-        const addition = slot(sunday ? '13:00' : '15:00', sunday ? '15:00' : '17:00',
+        const addition = (from: string, to: string) => slot(from, to,
           '1レーンは走行不可。雨天時は用具貸出なし', 'lane_subset');
-        // Monthly rows share their period arrays across dates.
-        slots = sunday ? [addition] : [addition, ...slots];
+        if (sunday) slots = [addition('13:00', '15:00')];
+        else if (date === '2027-01-05') slots = [...slots, addition('19:00', '21:00')];
+        else if (date === '2027-01-06') slots = [...slots, addition('11:00', '13:00'), addition('15:00', '17:00')];
+        else slots = [addition('15:00', '17:00'), ...slots];
       }
       const hattoriAddition = key === 'hattori' && date === '2026-12-27' &&
         now.getTime() >= Date.parse('2026-12-24T05:17:31Z');
@@ -538,9 +545,9 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         now,
         periods: slots,
         url: result?.url ?? source.url,
-        landingPageUrl: extra && result ? sources.suitaDec.url : 'landing' in source ? source.landing : null,
+        landingPageUrl: extra && result ? source.url : 'landing' in source ? source.landing : null,
         publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: (key === 'mizuhoDec' || key === 'koshigayaJan') && result ? '2026-12-28'
+        publishedAt: (januaryExtra || key === 'mizuhoDec' || key === 'koshigayaJan') && result ? '2026-12-28'
           : (key === 'hiroshimaDec' || key === 'hiroshimaJan') && result ? '2026-12-27'
           : (key === 'ryuhokuNotice' || key === 'koshigayaDec') && result ? '2026-12-26'
           : key === 'edogawaYearEnd' && result ? '2026-12-24'
@@ -568,9 +575,9 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
               ? 'source_changed'
               : 'outside_published_period',
       });
-      if (extra && monthly && result && date === '2026-12-28') {
-        record.regular = { ...record, periods, source:{...record.source,url:sources.suitaDec.url,
-          landingPageUrl:null,publishedAt:null}, evidence:{...record.evidence,sourceHash:monthly.hash} };
+      if (extra && monthly && result && date !== '2026-12-27') {
+        record.regular = { ...record, periods, source:{...record.source,url:source.url,publicationFormat:'pdf',
+          landingPageUrl:'landing' in source ? source.landing : null,publishedAt:null}, evidence:{...record.evidence,sourceHash:monthly.hash} };
       }
       if ((extra || hattoriAddition) && result) record.temporaryOpening = true;
       if (key === 'hattori' && slots.length) record.source.supplement = supplement;

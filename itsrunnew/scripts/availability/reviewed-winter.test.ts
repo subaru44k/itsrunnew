@@ -721,3 +721,22 @@ it('keeps the Hattori Dec 28 recheck separate from the January schedule', async 
   ]);
   expect(week.every(r => r.source.supplement?.url === h.jan4Supplement.url)).toBe(true);
 });
+
+it('keeps Suita monthly restrictions and scopes the replacement notice to January 4–6', async () => {
+  const notice = gunzipSync(read('../official-20261228/suita.html.gz')).toString();
+  const collect = async (html: string) => (await winterRecords(
+    ['2026-12-28', ...dateKeys('2027-01-04', 4)], new Date('2026-12-28T08:00Z'),
+    async url => String(url) === sources.suitaExtra.url ? new Response(html) : fetchFixture(url),
+  )).filter(row => row.trackId === sources.suitaJan.trackId);
+  const rows = await collect(notice);
+  expect(rows.map(row => row.periods.map(p => [p.from, p.to]))).toEqual([
+    [['20:00','21:00']], [['15:00','17:00'],['20:00','21:00']],
+    [['09:00','11:00'],['19:00','21:00']], [['09:00','11:00'],['11:00','13:00'],['15:00','17:00']],
+    [['09:00','11:00']],
+  ]);
+  expect(rows[3].periods[0].conditions.join()).toContain('ジョギング');
+  expect(rows[3].periods[1].conditions.join()).toContain('1レーンは走行不可。雨天時');
+  expect(rows[3].regular?.source.url).toBe(sources.suitaJan.url);
+  expect(rows[3].regular?.periods).toEqual(rows[4].periods);
+  expect((await collect(notice.replaceAll('19：00', '20：00')))[2].unknownReason).toBe('source_changed');
+});

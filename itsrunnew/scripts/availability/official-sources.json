@@ -139,8 +139,8 @@
   },
   "mihamaJan": {
     "trackId": "mihama-sports-park-athletic-stadium",
-    "url": "https://mihama-sportspark.aichi.jp/wp-content/uploads/2026/12/20261221%E7%8F%BE%E5%9C%A8_%E9%99%B8%E4%B8%8A%E7%AB%B6%E6%8A%80%E5%A0%B4%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E4%BA%88%E5%AE%9A%E3%80%901%E6%9C%88%E5%88%86%E3%80%91.pdf",
-    "sha256": "0f2261abbfbce7582573ef7035360076b94c1f24e74ae1414f593076014cfd26",
+    "url": "https://mihama-sportspark.aichi.jp/wp-content/uploads/2026/12/20261228%E7%8F%BE%E5%9C%A8_%E9%99%B8%E4%B8%8A%E7%AB%B6%E6%8A%80%E5%A0%B4%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E4%BA%88%E5%AE%9A%E3%80%901%E6%9C%88%E5%88%86%E3%80%91.pdf",
+    "sha256": "ef2b7868a1314a9dcee00b1cda1682d9ba555be0b6d753651d5bc5daa7f4a9a4",
     "landing": "https://mihama-sportspark.aichi.jp/news/%E3%80%908%E6%9C%88%E5%88%86%E3%80%91%E5%80%8B%E4%BA%BA%E5%88%A9%E7%94%A8%E5%B0%82%E7%94%A8%E6%97%A5%E3%83%BB%E6%99%82%E9%96%93%E5%B8%AF%E3%81%AE%E4%BA%88%E5%AE%9A/"
   },
   "heiwadaiDec": {
@@ -266,9 +266,9 @@
   },
   "komazawaYearEnd": {
     "trackId": "komazawa-olympic-park-track",
-    "url": "https://www.tef.or.jp/news/33c11dcbedaff81d9a9e0af6326eff92.pdf",
+    "url": "https://www.tef.or.jp/news/90d224228e9c14dc8a205b24f7b44ae5.pdf",
     "landing": "https://www.tef.or.jp/news/20262027.html",
-    "sha256": "48f1d0fd39868d7ed89eb2bfe0f1e69549b13853aed32315b18e6e847d7d390f"
+    "sha256": "c55a259f74c5fe9b0797d2c4cc1942d116603f5a79d218dc1eb651f327221b29"
   },
   "hattoriYearEnd": {
     "trackId": "hattori-ryokuchi-athletics-stadium",

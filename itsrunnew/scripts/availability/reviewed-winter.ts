@@ -281,8 +281,8 @@ export function reviewedDates() {
   add('mihamaDec', dec, [26, 27], [priority('20:00')]);
   add('mihamaClosure', dec, [28, 29, 30, 31], [closed('年末年始休業')]);
   add('mihamaJan', jan, [1, 2, 3, 4, 9, 10, 11, 12, 16, 17, 18, 23, 24, 25, 30, 31], [closed()]);
-  add('mihamaJan', jan, [5, 6, 7, 8, 13, 15, 19, 20, 22, 26, 27, 29], [evening()]);
-  add('mihamaJan', jan, [14, 21, 28], [evening('19:00')]);
+  add('mihamaJan', jan, [5, 6, 7, 8, 13, 15, 19, 20, 21, 22, 26, 27, 29], [evening()]);
+  add('mihamaJan', jan, [14, 28], [evening('19:00')]);
   for (const key of ['heiwadaiDec', 'kanaoka', 'yachiyo'] as const) {
     add(key, dec, [29, 30, 31], [closed('年末年始休業')]);
     add(key, jan, [1, 2, 3], [closed('年末年始休業')]);
@@ -315,7 +315,7 @@ export function reviewedDates() {
   add('komazawaYearEnd', jan, [1], [closed('official_closure')]);
   add('komazawaYearEnd', jan, [2], [closed('exclusive_use')]);
   add('komazawaYearEnd', jan, [3], [slot('09:00', '17:00')]);
-  add('komazawaYearEnd', jan, [4], [closed('maintenance')]);
+  add('komazawaYearEnd', jan, [4], [slot('13:00', '17:00')]);
   return schedule;
 }
 
@@ -477,6 +477,12 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
         rows.set(day, [{ ...closed('年末年始の休館日'), from: '07:00', to: '21:00' }]);
       rows.set('2027-01-05', [slot('07:00', '21:00', 'トラック利用')]);
     }
+    // December 27 lists both January 5 and 6 as full track days after the closure.
+    if (rows && hash === 'df052b069cb6a55d7032e5e0c78ef978e937315e6a42530008dde12fc10681c2') {
+      rows.set('2027-01-04', [{ ...closed('年末年始の休館日'), from: '07:00', to: '21:00' }]);
+      for (const day of ['2027-01-05', '2027-01-06'])
+        rows.set(day, [slot('07:00', '21:00', 'トラック利用')]);
+    }
     return rows ? { hash, rows, url } : undefined;
   }
   return hash === source.sha256 ? { hash } : undefined;
@@ -581,6 +587,9 @@ export function applyWinter(record: TrackAvailability, replacement: TrackAvailab
   if (replacement.evidence.collector.endsWith('YearEnd')) {
     if (record.status === 'unavailable' && replacement.status !== 'unavailable') return record;
     if (replacement.status === 'unknown') return replacement;
+    // The Jan 4 PDF conflicts with maintenance in both sessions of the dated calendar.
+    if (record.trackId === sources.komazawaYearEnd.trackId && record.date === '2027-01-04' &&
+        replacement.status === 'available') return record;
     if (replacement.status !== 'unavailable' && record.status !== 'unknown') return record;
     return replacement;
   }

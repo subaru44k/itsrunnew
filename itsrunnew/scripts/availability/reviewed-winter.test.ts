@@ -14,7 +14,7 @@ function read(name: string) {
 }
 for (const [key, source] of Object.entries(sources)) {
   if (!('url' in source)) continue;
-  if (key === 'setagayaYearEnd' || key === 'kanaokaJan' || key === 'mizuhoJan' || key === 'mizuhoDec' || key === 'todorokiJan') {
+  if (key === 'setagayaYearEnd' || key === 'kanaokaJan' || key === 'todorokiJan') {
     bodies.set(source.landing, gunzipSync(read('../official-20261225/' + key + '.html.gz')));
     bodies.set(source.url, read('../official-20261225/' + key + (key === 'setagayaYearEnd' ? '.png' : '.pdf')));
     continue;
@@ -28,8 +28,12 @@ for (const [key, source] of Object.entries(sources)) {
     continue;
   }
   if (key === 'koshigayaDec') {
-    bodies.set(source.landing, gunzipSync(read('../official-20261226/koshigayaDec.html.gz')));
-    bodies.set(source.url, read('../official-20261226/koshigayaDec.pdf'));
+    bodies.set(source.url, gunzipSync(read('../official-20261228/koshigayaDec.html.gz')));
+    continue;
+  }
+  if (key === 'koshigayaJan' || key === 'mizuhoDec' || key === 'mizuhoJan') {
+    bodies.set(source.landing, gunzipSync(read('../official-20261228/' + key + '.html.gz')));
+    bodies.set(source.url, read(key === 'mizuhoJan' ? '../official-20261225/mizuhoJan.pdf' : '../official-20261228/' + key + '.pdf'));
     continue;
   }
   if (key === 'urayasuJan') {
@@ -155,9 +159,9 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   expect(at('ryuhokuDec', '2026-12-19')?.status).toBe('unavailable');
   const north = (date: string) => reviewedDates().get(date)?.find(x => x.key === 'mizuhoDec')?.periods;
   expect(north('2026-12-23')?.map((p) => p.from)).toEqual(['09:30', '19:00']);
-  expect(north('2026-12-28')).toMatchObject([{from:'09:30',to:'12:30',status:'available'}]);
+  expect(north('2026-12-28')).toMatchObject([{from:'09:30',to:'12:30',status:'available'}, {from:'17:00',to:'21:00',status:'available'}]);
   expect(north('2026-12-29')?.[0].status).toBe('unavailable');
-  expect(sources.mizuhoDec.url).toMatch(/261225\.pdf$/);
+  expect(sources.mizuhoDec.url).toMatch(/261228\.pdf$/);
   expect(at('takatsukiJan', '2027-01-16')?.periods[0].from).toBe('09:00');
   expect(at('kashiwa', '2026-12-21')?.periods[0].conditions.join()).toContain('16時');
   // Blank on 27th and afternoon maintenance on 28th are not full-day closures.
@@ -716,4 +720,23 @@ it('keeps the Hattori Dec 28 recheck separate from the January schedule', async 
     ['2027-01-06', '13:00', '17:00'], ['2027-01-08', '09:00', '17:00'],
   ]);
   expect(week.every(r => r.source.supplement?.url === h.jan4Supplement.url)).toBe(true);
+});
+
+it('keeps Suita monthly restrictions and scopes the replacement notice to January 4–6', async () => {
+  const notice = gunzipSync(read('../official-20261228/suita.html.gz')).toString();
+  const collect = async (html: string) => (await winterRecords(
+    ['2026-12-28', ...dateKeys('2027-01-04', 4)], new Date('2026-12-28T08:00Z'),
+    async url => String(url) === sources.suitaExtra.url ? new Response(html) : fetchFixture(url),
+  )).filter(row => row.trackId === sources.suitaJan.trackId);
+  const rows = await collect(notice);
+  expect(rows.map(row => row.periods.map(p => [p.from, p.to]))).toEqual([
+    [['20:00','21:00']], [['15:00','17:00'],['20:00','21:00']],
+    [['09:00','11:00'],['19:00','21:00']], [['09:00','11:00'],['11:00','13:00'],['15:00','17:00']],
+    [['09:00','11:00']],
+  ]);
+  expect(rows[3].periods[0].conditions.join()).toContain('ジョギング');
+  expect(rows[3].periods[1].conditions.join()).toContain('1レーンは走行不可。雨天時');
+  expect(rows[3].regular?.source.url).toBe(sources.suitaJan.url);
+  expect(rows[3].regular?.periods).toEqual(rows[4].periods);
+  expect((await collect(notice.replaceAll('19：00', '20：00')))[2].unknownReason).toBe('source_changed');
 });

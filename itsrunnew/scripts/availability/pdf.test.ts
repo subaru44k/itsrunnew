@@ -437,6 +437,12 @@ it('checks the live Misato December original after rollover, including closure a
       ? new Response(index, { headers: { 'content-type': 'text/html; charset=utf-8' } })
       : new Response(new Uint8Array(data), { headers: { 'content-type': 'application/pdf' } }));
   const now = new Date('2026-12-28T09:00Z');
+  const revised = await readFile(new URL('./fixtures/official-20261229/misato.html', import.meta.url), 'utf8');
+  const holiday = build(revised);
+  for (const date of ['29', '30', '31'])
+    expect((await holiday.collect(config, '2026-12-' + date, now)).status).toBe('unavailable');
+  await expect(holiday.collect(config, '2026-12-28', now)).rejects.toThrow(/No PDF/);
+  await expect(build(revised + '訂正').collect(config, '2026-12-29', now)).rejects.toThrow(/No PDF/);
   const collector = build();
   const day = await collector.collect(config, '2026-12-28', now);
   expect(day.periods.map(p => p.status)).toEqual(['unavailable', 'unknown', 'available']);

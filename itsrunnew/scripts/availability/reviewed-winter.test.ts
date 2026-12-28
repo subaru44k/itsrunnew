@@ -60,9 +60,14 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, read('../official-20261223/' + key + '.pdf'));
     continue;
   }
-  if (key === 'okudoDec' || key === 'ryuhokuWinter') {
+  if (key === 'okudoDec') {
+    bodies.set(source.landing, gunzipSync(read('../official-20261229/okudoDec.html.gz')));
+    bodies.set(source.url, read('../official-20261229/okudoDec.pdf'));
+    continue;
+  }
+  if (key === 'ryuhokuWinter') {
     bodies.set(source.landing, gunzipSync(read('../official-20261222/' + key + '.html.gz')));
-    bodies.set(source.url, read('../official-20261222/' + key + (key === 'ryuhokuWinter' ? '.jpg' : '.pdf')));
+    bodies.set(source.url, read('../official-20261222/' + key + '.jpg'));
     continue;
   }
   if (key === 'komazawaYearEnd' || key === 'mihamaJan') {
@@ -147,8 +152,15 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   expect(applyWinter(daily, monthly, '2026-12-21')).toBe(daily);
   expect(applyWinter(daily, monthly, dates[0])).toBe(monthly);
   expect(applyWinter({ ...daily, unknownReason: 'fetch_failed' }, monthly, dates[0]).status).toBe('unknown');
-  expect(at('okudoDec', '2026-12-23')?.status).toBe('unavailable');
-  expect(at('okudoDec', '2026-12-24')?.periods[1]).toMatchObject({ from: '13:30', to: '15:30', scope: 'lane_subset' });
+  for (const date of dateKeys('2026-12-29', 6)) {
+    const closure = at('musashinoDec', date)!;
+    const missing = { ...daily, date };
+    expect(applyWinter(missing, closure, date).status).toBe('unavailable');
+    expect(applyWinter({ ...missing, unknownReason: 'fetch_failed' }, closure, date).status).toBe('unknown');
+    expect(applyWinter({ ...missing, ...monthly, date }, closure, date).status).toBe('available');
+  }
+  expect(at('okudoDec', '2026-12-27')).toBeUndefined();
+  expect(at('okudoDec', '2026-12-29')?.periods[1].conditions.join()).toContain('内側2レーン');
   expect(at('field', '2026-12-21')?.periods[0].to).toBe('12:30');
   expect(at('gionDec', '2026-12-21')?.periods[0].to).toBe('19:00');
   expect(at('suitaDec', '2026-12-23')?.periods[0].conditions.join()).toContain('ジョギング');

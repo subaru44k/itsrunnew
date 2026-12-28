@@ -108,12 +108,10 @@ export function reviewedDates() {
         '天然芝立入不可。受付20:10まで。貸切延長・大会中止・予備日等による変更は利用前に体育館へ確認',
       limited ? 'lane_subset' : 'full_track',
     );
-  add('okudoDec', dec, [26, 27], [okudo('09:00', '17:30', true), okudo('17:30', '21:00')]);
-  add('okudoDec', dec, [21, 25, 28, 30], [okudo('09:00', '21:00')]);
-  add('okudoDec', dec, [22, 29], [okudo('09:00', '18:00'), okudo('18:00', '21:00', true)]);
-  add('okudoDec', dec, [23, 31], [closed('休場日')]);
+  add('okudoDec', dec, [28, 30], [okudo('09:00', '21:00')]);
+  add('okudoDec', dec, [29], [okudo('09:00', '18:00'), okudo('18:00', '21:00', true)]);
+  add('okudoDec', dec, [31], [closed('休場日')]);
   add('okudoDec', jan, [1, 2, 3], [closed('休場日')]);
-  add('okudoDec', dec, [24], [okudo('09:00', '13:30'), okudo('13:30', '15:30', true), okudo('15:30', '21:00')]);
   add('koshigayaDec', dec, [29, 30, 31], [closed('年末休場')]);
 
   add('koshigayaJan', jan, [1, 2, 3], [closed('年始休場')]);
@@ -547,7 +545,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         url: result?.url ?? source.url,
         landingPageUrl: extra && result ? source.url : 'landing' in source ? source.landing : null,
         publicationFormat: extra && result ? 'structured_html' : source.url.endsWith('.pdf') || key === 'kashiwa' ? 'pdf' : 'structured_html',
-        publishedAt: (januaryExtra || key === 'mizuhoDec' || key === 'koshigayaJan') && result ? '2026-12-28'
+        publishedAt: (januaryExtra || key === 'okudoDec' || key === 'mizuhoDec' || key === 'koshigayaJan') && result ? '2026-12-28'
           : (key === 'hiroshimaDec' || key === 'hiroshimaJan') && result ? '2026-12-27'
           : (key === 'ryuhokuNotice' || key === 'koshigayaDec') && result ? '2026-12-26'
           : key === 'edogawaYearEnd' && result ? '2026-12-24'
@@ -606,6 +604,11 @@ export function applyWinter(record: TrackAvailability, replacement: TrackAvailab
     (record.status !== 'unknown' || record.unknownReason !== 'outside_published_period' || record.source.publishedAt)
   )
     return record;
+  // The daily page skips the entire year-end closure and jumps to Jan 4.
+  if (record.trackId === sources.musashinoDec.trackId && record.date === today &&
+      today >= '2026-12-29' && today <= '2027-01-03' &&
+      record.unknownReason === 'outside_published_period' && replacement.status === 'unavailable')
+    return replacement;
   if (
     [sources.musashinoDec.trackId, sources.koshigayaDec.trackId].includes(record.trackId) &&
     (record.date <= today || record.unknownReason !== 'outside_published_period')

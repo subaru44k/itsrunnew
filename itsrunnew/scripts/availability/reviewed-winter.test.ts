@@ -60,7 +60,12 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, read('../official-20261222/' + key + (key === 'ryuhokuWinter' ? '.jpg' : '.pdf')));
     continue;
   }
-  if (['mihamaJan', 'mihamaDec', 'ryuhokuDec', 'mihamaClosure'].includes(key)) {
+  if (key === 'mihamaJan') {
+    bodies.set(source.landing, gunzipSync(read('../official-20261228/mihamaJan.html.gz')));
+    bodies.set(source.url, read('../official-20261228/mihamaJan.pdf'));
+    continue;
+  }
+  if (['mihamaDec', 'ryuhokuDec', 'mihamaClosure'].includes(key)) {
     const page = gunzipSync(read('../official-20261222/' + key + '.html.gz'));
     if ('landing' in source) bodies.set(source.landing, page);
     bodies.set(source.url, key === 'mihamaClosure' ? page
@@ -399,8 +404,8 @@ it('uses the Mihama weekly slots, annual closure and January circles,', async ()
   expect(mihama.slice(6, 10).every(r => r.status === 'unavailable' && r.source.url === sources.mihamaClosure.url)).toBe(true);
   for (const row of mihama.slice(10)) {
     const day = Number(row.date.slice(-2));
-    const start = [14, 21, 28].includes(day) ? '19:00'
-      : [5, 6, 7, 8, 13, 15, 19, 20, 22, 26, 27, 29].includes(day) ? '17:00' : null;
+    const start = [14, 28].includes(day) ? '19:00'
+      : [5, 6, 7, 8, 13, 15, 19, 20, 21, 22, 26, 27, 29].includes(day) ? '17:00' : null;
     expect(times(row), row.date).toEqual(start ? [[start, '21:00']] : []);
     expect(row.status, row.date).toBe(start ? 'available' : 'unavailable');
   }

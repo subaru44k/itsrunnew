@@ -819,8 +819,11 @@ function misatoDocument(html: string, base: string, date: string) {
   if (!links.length && /^2026-12-(28|29|30|31)$/.test(date)) {
     const text = compact(body.replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, '').replace(/<[^>]*>/g, ''));
     const january = htmlLinks(body, base).filter(link => compact(link.text) === '1月分予約状況');
-    if (january.length === 1 && january[0].url === 'https://www.misato-hall.com/secure/4855/91-9.pdf' &&
-        sha256(new TextEncoder().encode(text)) === 'sha256:933ce649aa425667c5ac8dbff6f2783cc1a214edb72bc83140bffbf0c5811d2c')
+    const hash = sha256(new TextEncoder().encode(text));
+    // On Dec 29 an unrelated notice rotated out. Only the closure dates remain.
+    const reviewed = hash === 'sha256:933ce649aa425667c5ac8dbff6f2783cc1a214edb72bc83140bffbf0c5811d2c' ||
+      (date >= '2026-12-29' && hash === 'sha256:3f5e40347a264125316038beb7675eb1034f8d088b474727f117efa026cc05f1');
+    if (january.length === 1 && january[0].url === 'https://www.misato-hall.com/secure/4855/91-9.pdf' && reviewed)
       return misatoDecemberUrl;
   }
   if (!links.length) return undefined;

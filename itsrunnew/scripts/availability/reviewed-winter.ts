@@ -587,6 +587,9 @@ export function applyWinter(record: TrackAvailability, replacement: TrackAvailab
   if (replacement.evidence.collector.endsWith('YearEnd')) {
     if (record.status === 'unavailable' && replacement.status !== 'unavailable') return record;
     if (replacement.status === 'unknown') return replacement;
+    // The Jan 4 PDF conflicts with maintenance in both sessions of the dated calendar.
+    if (record.trackId === sources.komazawaYearEnd.trackId && record.date === '2027-01-04' &&
+        replacement.status === 'available') return record;
     if (replacement.status !== 'unavailable' && record.status !== 'unknown') return record;
     return replacement;
   }

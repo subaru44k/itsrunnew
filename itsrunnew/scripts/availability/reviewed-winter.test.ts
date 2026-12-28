@@ -1,3 +1,4 @@
+import { parseKomazawa } from './collectors';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
@@ -561,9 +562,12 @@ it('reads only the current Setagaya and Komazawa year-end track rows and exact d
   expect(applyWinter(unknown, jan3, '2026-12-25')).toBe(jan3);
   expect(applyWinter(detailed, jan3, '2026-12-25')).toBe(detailed);
   expect(jan4.periods).toMatchObject([{from:'13:00',to:'17:00',status:'available'}]);
-  expect(applyWinter({...unknown,date:jan4.date}, jan4, '2026-12-25')).toBe(jan4);
-  const closure = {...detailed,date:jan4.date};
-  expect(applyWinter(closure, jan4, '2026-12-25')).toBe(closure);
+  const missing = {...unknown,date:jan4.date};
+  expect(applyWinter(missing, jan4, '2026-12-28')).toBe(missing);
+  const closure = parseKomazawa(gunzipSync(read('../official-20261228/komazawaJan4.html.gz')).toString(),
+    {date:jan4.date, now:new Date('2026-12-28T01:00Z')});
+  expect(closure.status).toBe('unavailable');
+  expect(applyWinter(closure, jan4, '2026-12-28')).toBe(closure);
 });
 
 it('requires the current official links and byte-identical holiday documents', async () => {

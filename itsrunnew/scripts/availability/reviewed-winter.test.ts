@@ -159,6 +159,20 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
     expect(applyWinter({ ...missing, unknownReason: 'fetch_failed' }, closure, date).status).toBe('unknown');
     expect(applyWinter({ ...missing, ...monthly, date }, closure, date).status).toBe('available');
   }
+  // The homepage still carried Dec 28 while the holiday notice covered Dec 29–Jan 3.
+  for (const date of dateKeys('2026-12-29', 6)) {
+    const closure = at(date.startsWith('2026') ? 'koshigayaDec' : 'koshigayaJan', date)!;
+    const missing = { ...daily, trackId: sources.koshigayaDec.trackId, date };
+    expect(closure.status).toBe('unavailable');
+    expect(applyWinter(missing, closure, date)).toBe(closure);
+    const failed = { ...missing, unknownReason: 'fetch_failed' as const };
+    expect(applyWinter(failed, closure, date)).toBe(failed);
+    const explicit = { ...monthly, trackId: missing.trackId, date };
+    expect(applyWinter(explicit, closure, date)).toBe(explicit);
+  }
+  const exclusive = at('koshigayaJan', '2027-01-06')!;
+  const unlisted = { ...daily, trackId: exclusive.trackId, date: exclusive.date };
+  expect(applyWinter(unlisted, exclusive, exclusive.date)).toBe(unlisted);
   expect(at('okudoDec', '2026-12-27')).toBeUndefined();
   expect(at('okudoDec', '2026-12-29')?.periods[1].conditions.join()).toContain('内側2レーン');
   expect(at('field', '2026-12-21')?.periods[0].to).toBe('12:30');

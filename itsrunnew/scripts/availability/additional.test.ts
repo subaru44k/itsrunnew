@@ -144,6 +144,28 @@ describe('additional availability integration', () => {
       )?.unknownReason,
     ).toBe('outside_published_period');
   });
+  it('limits a missing Setagaya daily notice to the JST acquisition date', async () => {
+    const fixture = ['2026-12-29', '2027-01-04', '2027-01-28'];
+    const { buildAiPacket } = await vi.importActual<typeof import('./ai-sources')>('./ai-sources');
+    const sources = await import('./ai-sources');
+    const original = vi.mocked(sources.buildAiPacket).getMockImplementation()!;
+    vi.mocked(sources.buildAiPacket).mockImplementation((config, ...args) =>
+      config.key === 'setagaya' ? buildAiPacket(config, ...args) : original(config, ...args));
+    try {
+      const records = await collectAdditionalAvailability(fixture, {
+        now: new Date('2026-12-28T15:05:00Z'),
+        fetchImpl: async () => new Response('<main>総合運動場 年末年始開館時間のご案内 12月29日から1月3日まで</main>'),
+      });
+      expect(records.filter(r => r.trackId === 'setagaya-general-sports-track')
+        .map(r => [r.status, r.unknownReason])).toEqual([
+        ['unknown', 'extraction_failed'],
+        ['unknown', 'outside_published_period'],
+        ['unknown', 'outside_published_period'],
+      ]);
+    } finally {
+      vi.mocked(sources.buildAiPacket).mockImplementation(original);
+    }
+  });
   it('isolates reading failures and does not publish exception text', async () => {
     vi.mocked(readWithLuna).mockRejectedValue(
       new Error('credential-like-private-diagnostic'),

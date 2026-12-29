@@ -99,7 +99,7 @@ source bytesのSHA-256とparser versionを残すため、誤解析時に使っ�
 
 ### HTML・カレンダー・固定規則
 
-[collectors.ts](../itsrunnew/scripts/availability/collectors.ts)では見出し、対象施設の行、日付と時間の対応を確認します。定期ルールは曜日や第何週かを照合し、対象外の時間を不可と断定しません。時間指定の専用利用を終日不可へ拡大せず、当日告知を翌日以降に延長しません。HTML・JSON・固定規則の例は [collectors.test.ts](../itsrunnew/scripts/availability/collectors.test.ts) にあります。
+[collectors.ts](../itsrunnew/scripts/availability/collectors.ts)では見出し、対象施設の行、日付と時間の対応を確認します。定期ルールは曜日や第何週かを照合し、対象外の時間を不可と断定しません。時間指定の専用利用を終日不可へ拡大せず、当日告知を翌日以降に延長しません。世田谷の当日告知は取得・解析失敗も日本時間の当日だけに記録します。他の日は対象期間外とし、別途確認した休場日には公式休場を適用します。HTML・JSON・固定規則の例は [collectors.test.ts](../itsrunnew/scripts/availability/collectors.test.ts) にあります。
 
 ### PDF
 

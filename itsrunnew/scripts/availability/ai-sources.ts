@@ -77,18 +77,22 @@ export function fullMonths(dates: string[]) {
     );
   });
 }
+export function acquisitionDate(now: Date) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
 export async function buildAiPacket(
   config: AiFacility,
   dates: string[],
   now: Date,
   fetchImpl: typeof fetch = fetch,
 ): Promise<AiPacket> {
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Tokyo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  const today = acquisitionDate(now);
   const sources: AiSource[] = [];
   const seen = new Set<string>();
   let assetCount = 0;

@@ -604,13 +604,14 @@ export function applyWinter(record: TrackAvailability, replacement: TrackAvailab
     (record.status !== 'unknown' || record.unknownReason !== 'outside_published_period' || record.source.publishedAt)
   )
     return record;
-  // The daily page skips the entire year-end closure and jumps to Jan 4.
-  if (record.trackId === sources.musashinoDec.trackId && record.date === today &&
+  // During the holiday the daily page may still show Dec 28 or already show Jan 4.
+  const dailyFirst = [sources.musashinoDec.trackId, sources.koshigayaDec.trackId].includes(record.trackId);
+  if (dailyFirst && record.date === today && record.status === 'unknown' &&
       today >= '2026-12-29' && today <= '2027-01-03' &&
       record.unknownReason === 'outside_published_period' && replacement.status === 'unavailable')
     return replacement;
   if (
-    [sources.musashinoDec.trackId, sources.koshigayaDec.trackId].includes(record.trackId) &&
+    dailyFirst &&
     (record.date <= today || record.unknownReason !== 'outside_published_period')
   )
     return record;

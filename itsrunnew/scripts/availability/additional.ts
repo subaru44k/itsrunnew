@@ -1,6 +1,6 @@
 import { makeRecord, unknownRecord } from './collectors';
 import type { TrackAvailability } from '../../src/model/availability';
-import { aiFacilities, buildAiPacket } from './ai-sources';
+import { acquisitionDate, aiFacilities, buildAiPacket } from './ai-sources';
 import { aiReadingConfig, digest, readWithLuna } from './ai-runtime';
 import { officialFetch, htmlText, decodeEntities } from './ai-source-utils';
 import { parsePersonalIcs } from './personal-ics';
@@ -46,6 +46,7 @@ export async function collectAdditionalAvailability(
 ) {
   const now = options.now ?? new Date();
   const fetchImpl = options.fetchImpl ?? fetch;
+  const today = acquisitionDate(now);
   const aiRecords: Promise<TrackAvailability[]>[] = [];
   const activeReadings = new Set<Promise<TrackAvailability[]>>();
   for (const config of aiFacilities) {
@@ -72,14 +73,16 @@ export async function collectAdditionalAvailability(
         `AI availability ${config.key}: unavailable (${error instanceof Error && /^AI |^Official |^Too many |^.*not found$/.test(error.message) ? error.message : 'source or reading failed'})`,
       );
       return dates.map((date) =>
-        unknownRecord({
-          ...base,
-          date,
-          unknownReason: reason,
-          warnings: [
-            '公式資料から利用時間を確認できませんでした。公式情報をご確認ください。',
-          ],
-        }),
+        config.key === 'setagaya' && date !== today
+          ? unknownRecord({ ...base, date, unknownReason: 'outside_published_period' })
+          : unknownRecord({
+              ...base,
+              date,
+              unknownReason: reason,
+              warnings: [
+                '公式資料から利用時間を確認できませんでした。公式情報をご確認ください。',
+              ],
+            }),
       );
     };
     let packet: Awaited<ReturnType<typeof buildAiPacket>>;

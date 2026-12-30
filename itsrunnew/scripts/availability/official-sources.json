@@ -202,6 +202,12 @@
     "sha256": "d6a3dd70ea36e46c2677a6e9eb70743a8a624022ab6f9a649cff2b4f195ddee7",
     "annualClosure": true
   },
+  "odawaraWinter": {
+    "trackId": "odawara-shiroyama-athletic-stadium",
+    "landing": "https://odawaraarena.main.jp/odawara_shiroyama.htm",
+    "url": "https://odawaraarena.main.jp/pdf/shiroyama_list.pdf",
+    "sha256": "5b951605ba03f897d125048773362109559e1555dda47845f33790fa117b89da"
+  },
   "ono": {
     "trackId": "ono-kibou-no-oka-athletics-stadium",
     "url": "https://www.cityono.jp/index.php?pid=areo",
@@ -251,6 +257,12 @@
     "trackId": "edogawa-athletic-stadium",
     "url": "https://www.edogawa-3field.jp/athletics/%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B%E3%81%AE%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B/2026/12/24/",
     "sha256": "d3b0364486a2f3568925edeb712eaa9d42cb4f1b59cae42f8a4ce36d369861ff",
+    "format": "html"
+  },
+  "kobeYearEnd": {
+    "trackId": "kobe-sports-park-auxiliary-stadium",
+    "url": "https://www.kobe-park.or.jp/sougou/information/notice/2022-2023_yearend_fast_oshirase-2-3-2/",
+    "sha256": "5951c5847ec919c398ad99837488d41b08a3a6c55bcba26e4c28d56141464c7d",
     "format": "html"
   },
   "yanagishimaYearEnd": {

@@ -99,6 +99,10 @@ source bytesのSHA-256とparser versionを残すため、誤解析時に使っ�
 
 ### HTML・カレンダー・固定規則
 
+小田原市の城山陸上競技場は[施設案内](https://odawaraarena.main.jp/odawara_shiroyama.htm)からリンクされた[専用利用予定表](https://odawaraarena.main.jp/pdf/shiroyama_list.pdf)の2026年12月27日掲載版（表内更新日12月21日）で、2027年1月・2月の各11日9〜21時の一般利用と、2月15日9〜12時の電気設備点検中のトラック利用を確認しました。空欄や大会の前後は補完しません。
+
+神戸総合運動公園補助競技場は[公園の休業案内](https://www.kobe-park.or.jp/sougou/information/notice/2022-2023_yearend_fast_oshirase-2-3-2/)の本文が確認済みの版と一致する場合、2026年12月29日〜2027年1月3日を休場とします。個人利用カレンダーの空欄や✕だけから終日休場を推定しません。
+
 武蔵野と越谷しらこばとは当日欄を優先します。2026年12月29日〜2027年1月3日は、当日欄が対象日外の場合に限り、確認済みの年末年始休場を採用します。取得失敗や通常の占用日には適用しません。
 
 [collectors.ts](../itsrunnew/scripts/availability/collectors.ts)では見出し、対象施設の行、日付と時間の対応を確認します。定期ルールは曜日や第何週かを照合し、対象外の時間を不可と断定しません。時間指定の専用利用を終日不可へ拡大せず、当日告知を翌日以降に延長しません。世田谷の当日告知は取得・解析失敗も日本時間の当日だけに記録します。他の日は対象期間外とし、別途確認した休場日には公式休場を適用します。HTML・JSON・固定規則の例は [collectors.test.ts](../itsrunnew/scripts/availability/collectors.test.ts) にあります。

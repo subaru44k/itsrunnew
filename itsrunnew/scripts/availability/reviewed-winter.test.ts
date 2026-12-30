@@ -19,6 +19,11 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, read('../official-20261225/' + key + (key === 'setagayaYearEnd' ? '.png' : '.pdf')));
     continue;
   }
+  if (key === 'odawaraWinter') {
+    bodies.set(source.landing, gunzipSync(read('../official-20261230/odawara.html.gz')));
+    bodies.set(source.url, read('../official-20261230/odawara.pdf'));
+    continue;
+  }
   if (key === 'kobeYearEnd') {
     bodies.set(source.url, gunzipSync(read('../official-20261230/kobeYearEnd.html.gz')));
     continue;
@@ -785,5 +790,22 @@ it('limits the Kobe auxiliary stadium closure to the six dates in the park bulle
       evidence: { sourceHash: sources.kobeYearEnd.sha256 },
     });
     expect(applyWinter({ ...row, status: 'unknown' }, row, days[0])).toBe(row);
+  }
+});
+
+it('uses only explicit Shiroyama track openings from the linked January–February bulletin', async () => {
+  const source = sources.odawaraWinter;
+  const days = ['2027-01-04', '2027-01-06', '2027-01-11', '2027-02-11', '2027-02-15'];
+  const rows = (await winterRecords(days, now, fetchFixture)).filter(r => r.trackId === source.trackId);
+  expect(rows.map(r => r.date)).toEqual(days.slice(2));
+  for (const row of rows) {
+    expect(row.source).toMatchObject({url: source.url, landingPageUrl: source.landing, publishedAt: '2026-12-27'});
+    expect(row.periods).toMatchObject([{from: '09:00', to: row.date === '2027-02-15' ? '12:00' : '21:00', status: 'available'}]);
+  }
+  expect(rows[2].periods[0].conditions.join()).toContain('電気設備点検');
+  for (const changed of [source.landing, source.url]) {
+    const records = await winterRecords([days[2]], now, async url =>
+      String(url) === changed ? new Response('changed') : fetchFixture(url));
+    expect(records.find(r => r.trackId === source.trackId)).toMatchObject({ status: 'unknown', periods: [] });
   }
 });

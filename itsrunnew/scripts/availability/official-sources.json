@@ -202,6 +202,12 @@
     "sha256": "d6a3dd70ea36e46c2677a6e9eb70743a8a624022ab6f9a649cff2b4f195ddee7",
     "annualClosure": true
   },
+  "odawaraWinter": {
+    "trackId": "odawara-shiroyama-athletic-stadium",
+    "landing": "https://odawaraarena.main.jp/odawara_shiroyama.htm",
+    "url": "https://odawaraarena.main.jp/pdf/shiroyama_list.pdf",
+    "sha256": "5b951605ba03f897d125048773362109559e1555dda47845f33790fa117b89da"
+  },
   "ono": {
     "trackId": "ono-kibou-no-oka-athletics-stadium",
     "url": "https://www.cityono.jp/index.php?pid=areo",

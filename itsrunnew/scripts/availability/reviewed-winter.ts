@@ -284,6 +284,9 @@ export function reviewedDates() {
     add(key, dec, [29, 30, 31], [closed('年末年始休業')]);
     add(key, jan, [1, 2, 3], [closed('年末年始休業')]);
   }
+  for (const month of [jan, '2027-02'])
+    add('odawaraWinter', month, [11], [slot('09:00', '21:00', '一般利用日')]);
+  add('odawaraWinter', '2027-02', [15], [slot('09:00', '12:00', '電気設備点検中。トラックのみ使用可')]);
   for (const key of ['kawagoe', 'odawara'] as const) {
     add(key, dec, [28, 29, 30, 31], [closed('年末年始休業')]);
     add(key, jan, key === 'kawagoe' ? [1, 2, 3, 4, 5] : [1, 2, 3], [closed('年末年始休業')]);
@@ -556,6 +559,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         publishedAt: (januaryExtra || key === 'okudoDec' || key === 'mizuhoDec' || key === 'koshigayaJan') && result ? '2026-12-28'
           : (key === 'hiroshimaDec' || key === 'hiroshimaJan') && result ? '2026-12-27'
           : (key === 'ryuhokuNotice' || key === 'koshigayaDec') && result ? '2026-12-26'
+          : key === 'odawaraWinter' && result ? '2026-12-27'
           : key === 'kobeYearEnd' && result ? '2026-12-18'
           : key === 'edogawaYearEnd' && result ? '2026-12-24'
           : key === 'yanagishimaYearEnd' && result ? '2026-12-04'

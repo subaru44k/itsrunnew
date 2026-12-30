@@ -19,6 +19,10 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, read('../official-20261225/' + key + (key === 'setagayaYearEnd' ? '.png' : '.pdf')));
     continue;
   }
+  if (key === 'kobeYearEnd') {
+    bodies.set(source.url, gunzipSync(read('../official-20261230/kobeYearEnd.html.gz')));
+    continue;
+  }
   if (key === 'edogawaYearEnd' || key === 'yanagishimaYearEnd') {
     bodies.set(source.url, gunzipSync(read('../official-20261227/' + key + '.html.gz')));
     continue;
@@ -118,7 +122,7 @@ it('matches the reviewed publication window, dates, exceptions and venue boundar
   expect(at('mizuhoDec', '2026-12-26')?.status).toBe('unavailable');
   expect(at('mizuhoDec', '2026-12-27')?.periods).toMatchObject([{from:'09:30',to:'21:00'}]);
   expect(records.filter(r => r.unknownReason && r.unknownReason !== 'outside_published_period')).toEqual([]);
-  expect(new Set(records.map((r) => r.trackId)).size).toBe(31);
+  expect(new Set(records.map((r) => r.trackId)).size).toBe(32);
   expect(at('kawagoe', '2027-01-05')?.status).toBe('unavailable');
   expect(at('kawagoe', '2027-01-06')).toBeUndefined();
   expect(at('ono', '2026-12-27')).toBeUndefined();
@@ -667,6 +671,8 @@ it('supplements only explicitly closed Edogawa and Yanagishima stadium dates', a
 it('does not reopen a potential closure when its holiday notice cannot be verified', async () => {
   const date = ['2026-12-30'];
   for (const [key, original, changed] of [
+    ['kobeYearEnd','補助競技場、',''],
+    ['kobeYearEnd','2027年1月3日','2027年1月2日'],
     ['edogawaYearEnd','12月28日','12月29日'],
     ['yanagishimaYearEnd','総合競技場・庭球場・クラブハウスのご利用は休止','庭球場・クラブハウスのご利用は休止'],
   ] as const) {
@@ -765,4 +771,19 @@ it('keeps Suita monthly restrictions and scopes the replacement notice to Januar
   expect(rows[3].regular?.source.url).toBe(sources.suitaJan.url);
   expect(rows[3].regular?.periods).toEqual(rows[4].periods);
   expect((await collect(notice.replaceAll('19：00', '20：00')))[2].unknownReason).toBe('source_changed');
+});
+
+it('limits the Kobe auxiliary stadium closure to the six dates in the park bulletin', async () => {
+  const days = dateKeys('2026-12-28', 8);
+  const rows = (await winterRecords(days, now, fetchFixture))
+    .filter(row => row.trackId === sources.kobeYearEnd.trackId);
+  expect(rows.map(row => row.date)).toEqual(days.slice(1, 7));
+  for (const row of rows) {
+    expect(row).toMatchObject({
+      status: 'unavailable',
+      source: { url: sources.kobeYearEnd.url, publishedAt: '2026-12-18' },
+      evidence: { sourceHash: sources.kobeYearEnd.sha256 },
+    });
+    expect(applyWinter({ ...row, status: 'unknown' }, row, days[0])).toBe(row);
+  }
 });

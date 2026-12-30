@@ -301,6 +301,8 @@ export function reviewedDates() {
   // Holiday documents supplement day-of notices/monthly tables only within the explicit dates.
   add('edogawaYearEnd', dec, [28, 29, 30, 31], [closed('年末年始休場')]);
   add('edogawaYearEnd', jan, [1, 2, 3, 4], [closed('年末年始休場')]);
+  add('kobeYearEnd', dec, [29, 30, 31], [closed('年末年始休場')]);
+  add('kobeYearEnd', jan, [1, 2, 3], [closed('年末年始休場')]);
   // January 1–3 are already covered by the reviewed monthly schedule.
   // The separate holiday notice explicitly closes the stadium, not the jogging course.
   add('yanagishimaYearEnd', dec, [30, 31], [closed('年末年始休場')]);
@@ -424,6 +426,12 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
   }
   const html = await response.text();
   assertOfficialPageAvailable(html);
+  if (key === 'kobeYearEnd') {
+    const body = html.match(/<div id='content' class='mce-content-body'>([\s\S]*?)<\/div><!-- \.mce-content-body -->/)?.[1];
+    if (!body) return;
+    const hash = digest(body.replace(/\s+/g, ''));
+    return hash === source.sha256 ? { hash } : undefined;
+  }
   if (key === 'edogawaYearEnd' || key === 'yanagishimaYearEnd') {
     // Hash the complete notice body, not navigation or unrelated WP widgets.
     const entry = html.match(/<div class="entry-content(?: post-content)?">([\s\S]*?)<\/div><!-- \.entry-content -->/)?.[1];
@@ -548,6 +556,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
         publishedAt: (januaryExtra || key === 'okudoDec' || key === 'mizuhoDec' || key === 'koshigayaJan') && result ? '2026-12-28'
           : (key === 'hiroshimaDec' || key === 'hiroshimaJan') && result ? '2026-12-27'
           : (key === 'ryuhokuNotice' || key === 'koshigayaDec') && result ? '2026-12-26'
+          : key === 'kobeYearEnd' && result ? '2026-12-18'
           : key === 'edogawaYearEnd' && result ? '2026-12-24'
           : key === 'yanagishimaYearEnd' && result ? '2026-12-04'
           : key === 'setagayaYearEnd' && result ? '2026-12-04'

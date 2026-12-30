@@ -253,6 +253,12 @@
     "sha256": "d3b0364486a2f3568925edeb712eaa9d42cb4f1b59cae42f8a4ce36d369861ff",
     "format": "html"
   },
+  "kobeYearEnd": {
+    "trackId": "kobe-sports-park-auxiliary-stadium",
+    "url": "https://www.kobe-park.or.jp/sougou/information/notice/2022-2023_yearend_fast_oshirase-2-3-2/",
+    "sha256": "5951c5847ec919c398ad99837488d41b08a3a6c55bcba26e4c28d56141464c7d",
+    "format": "html"
+  },
   "yanagishimaYearEnd": {
     "trackId": "chigasaki-yanagishima-athletic-stadium",
     "url": "https://www.ys-park.jp/2026/12/04/18409/",

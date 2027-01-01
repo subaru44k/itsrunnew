@@ -809,3 +809,20 @@ it('uses only explicit Shiroyama track openings from the linked January–Februa
     expect(records.find(r => r.trackId === source.trackId)).toMatchObject({ status: 'unknown', periods: [] });
   }
 });
+
+it('checks the January Hattori guide separately from the reviewed week', async () => {
+  const h = sources.hattori;
+  const html = gunzipSync(read('../official-20270101/hattori.html.gz')).toString();
+  const collect = async (guide: string) => (await winterRecords(
+    dateKeys('2027-01-01', 8), new Date(h.jan4Recheck.checkedAt),
+    async url => String(url) === h.url ? new Response(guide) : fetchFixture(url),
+  )).filter(r => r.trackId === h.trackId);
+  const rows = await collect(html);
+  expect(rows.slice(0, 3).every(r => r.status === 'unavailable')).toBe(true);
+  expect(rows.slice(3).map(r => r.date)).toEqual(['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-08']);
+  for (const row of rows.slice(3)) {
+    expect(row.evidence.sourceHash).toBe(h.janGuideHash);
+    expect(row.source.supplement).toEqual(h.jan4Recheck);
+  }
+  expect((await collect(html.replace('160円', '変更'))).slice(3).every(r => r.unknownReason === 'source_changed')).toBe(true);
+});

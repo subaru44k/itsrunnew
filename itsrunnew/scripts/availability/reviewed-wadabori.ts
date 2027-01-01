@@ -12,14 +12,14 @@ const januaryHashes = {
   second: 'sha256:06740a813cd0e08e6b5552ee5dc49ed003d31ec073ad62b7a0271a5a3ea7f80a',
 };
 
-function reviewedJanuary(date: string, facility: 'first' | 'second'): PdfParseResult | null {
+function reviewedJanuary(date: string, facility: 'first' | 'second', revised = false): PdfParseResult | null {
   if (!/^2027-01-(?:0[1-9]|[12]\d|3[01])$/.test(date)) return null;
   const day = Number(date.slice(8));
   const first = facility === 'first';
   const holiday = day <= 3;
   const maintenance = (first ? [8, 15, 22, 29] : [4, 12, 18, 25]).includes(day);
   const bookedBoth = (first ? [9, 10, 11, 17, 23, 24, 30, 31] : [10, 24]).includes(day);
-  const bookedAfternoon = (first ? [7, 14, 21, 28] : [17, 23, 30, 31]).includes(day);
+  const bookedAfternoon = (first ? (revised ? [5, 7, 12, 14, 19, 21, 26, 28] : [7, 14, 21, 28]) : [17, 23, 30, 31]).includes(day);
   const fieldOpen = first || [6, 13, 16, 20, 27].includes(day);
   const periods = [['09:00', '12:00'], ['13:00', '17:00']].map(([from, to], index) => {
     const blocked = holiday || bookedBoth || (maintenance && (!first || index === 0)) ||
@@ -35,7 +35,7 @@ function reviewedJanuary(date: string, facility: 'first' | 'second'): PdfParseRe
   return {
     status: periods.every(period => period.status === 'unavailable') ? 'unavailable'
       : periods.every(period => period.status === 'available') ? 'available' : 'partially_available',
-    periods, confidence: 'high', publishedAt: '2026-11-25',
+    periods, confidence: 'high', publishedAt: revised ? '2027-01-01' : '2026-11-25',
     warnings: ['夜間のご利用はお控えください。', '予定変更の可能性あり', 'ミニゴール・コーン等の使用はお控えください。',
       lunchClosed ? '12:00〜13:00も含め利用不可。' : '12:00〜13:00は判定対象外'],
   };
@@ -43,6 +43,8 @@ function reviewedJanuary(date: string, facility: 'first' | 'second'): PdfParseRe
 
 /** Reviewed December A3 PDFs, including the revised first stadium schedule. */
 export function reviewedWadaboriPdf(hash: string, date: string, facility: 'first' | 'second'): PdfParseResult | null {
+  if (facility === 'first' && hash === 'sha256:0a0c2d8a9b0534bbb904035fe73296d261a4b4b47b56e405930b3b4566a3b04b')
+    return reviewedJanuary(date, facility, true);
   if (hash === januaryHashes[facility]) return reviewedJanuary(date, facility);
   const revised = facility === 'first' && hash === revisedFirstHash;
   if ((!revised && hash !== hashes[facility]) || !/^2026-12-(?:0[1-9]|[12]\d|3[01])$/.test(date)) return null;

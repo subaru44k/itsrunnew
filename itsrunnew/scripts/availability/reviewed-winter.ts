@@ -465,7 +465,9 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
       .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
       .replace(/<[^>]*>/g, '')
       .replace(/\s+/g, '');
-    return digest(text) === source.sha256 ? { hash: source.sha256 } : undefined;
+    const hash = digest(text);
+    if (key === 'hattori' && hash === sources.hattori.janGuideHash) return { hash };
+    return hash === source.sha256 ? { hash } : undefined;
   }
   const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0].replace(/\r/g, '');
   if (!main) return;
@@ -542,7 +544,9 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
       if (hattoriAddition && result) slots = [slot('13:00', '17:00', trackOnly)];
       const januaryWeek = key === 'hattori' && date >= '2027-01-04';
       if (januaryWeek && now.getTime() < Date.parse(sources.hattori.jan4Supplement.checkedAt)) continue;
-      const supplement = januaryWeek ? sources.hattori.jan4Supplement
+      const supplement = januaryWeek && now.getTime() >= Date.parse(sources.hattori.jan4Recheck.checkedAt)
+        ? sources.hattori.jan4Recheck
+        : januaryWeek ? sources.hattori.jan4Supplement
         : hattoriAddition ? sources.hattori.dec27Supplement
         : date === '2026-12-28' && now.getTime() >= Date.parse(sources.hattori.dec28CheckedAt)
           ? { ...sources.hattori.supplement, checkedAt: sources.hattori.dec28CheckedAt }

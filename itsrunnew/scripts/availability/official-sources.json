@@ -225,6 +225,16 @@
     "url": "https://hattori-ryokuchi.com/guide/sports/",
     "sha256": "13bd39ce7f58c90a8a9eb87215f09b177293fae6c5e628adeab9c580e6b86d71",
     "dec28CheckedAt": "2026-12-27T23:07:09Z",
+    "janGuideHash": "0b354f3ff98695661a788fb662bd360653d94738a48a5ae84643622fb5bfa946",
+    "jan4Recheck": {
+      "url": "https://www.instagram.com/hattori.sports.ws/p/DhZJrSGHUr8/",
+      "checkedAt": "2027-01-01T02:06:34Z",
+      "publishedAt": "2026-12-26",
+      "imageHashes": [
+        "sha256:f2a7ceb013c5b69aae21291c0c38fb3dfbd743f690f828e6a8b33e7c9b0f6076",
+        "sha256:d4e94955c459fceb296b4717c0e6ae4eff0c4104e76ec0a3837f860963207201"
+      ]
+    },
     "jan4Supplement": {
       "url": "https://www.instagram.com/hattori.sports.ws/p/DhZJrSGHUr8/",
       "checkedAt": "2026-12-27T23:07:09Z",

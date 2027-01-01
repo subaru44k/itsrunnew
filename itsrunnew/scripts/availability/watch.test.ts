@@ -74,3 +74,8 @@ it('requires a current same-origin PDF link and validates its bytes', async () =
   await expect(readCandidate(index, 'https://bad.invalid/t.pdf', entry, mock)).rejects.toThrow('Unlisted');
   await expect(readCandidate(index, url, entry, mock)).rejects.toThrow('Expected PDF');
 });
+
+it('keeps the Gion index and current PDFs under surveillance after December was withdrawn', () => {
+  expect(targets).toEqual(expect.arrayContaining([sources.gionFeb.landing, sources.gionJan.url, sources.gionFeb.url]));
+  expect(targets).not.toContain(sources.gionDec.url);
+});

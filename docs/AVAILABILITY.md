@@ -137,6 +137,8 @@ MacにインストールされたChromeで、最初の1回だけ `npm run captur
 
 ## 公式日程の追加照合
 
+相模原ギオンは公式月表のスタジアムとフィールドを別々に照合します。2027年2月表は予定のない時間を個人利用とする凡例に従い、投てき専用・専用終了次第の枠を除外します。公式掲載が終了した12月表は旧版テスト用に残し、巡回では掲載ページと現行表を調べます。
+
 [追加判定](../itsrunnew/scripts/availability/reviewed-winter.ts)では[取得先とハッシュ](../itsrunnew/scripts/availability/official-sources.json)を照合します。月替わりや訂正時は対象期間の重複・新しい告知・同一URLの差し替えを確認し、原本、設定、転記、[回帰テスト](../itsrunnew/scripts/availability/reviewed-winter.test.ts)を揃えます。
 
 `node --import tsx scripts/availability/discover-official-schedules.ts` は公式一覧などから未登録の候補リンクを探します。動的な一覧や別記事も確認し、候補をそのまま採用しません。

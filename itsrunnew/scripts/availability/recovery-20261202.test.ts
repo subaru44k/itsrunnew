@@ -85,3 +85,19 @@ it.each([
   const path = id.includes('seibiyama') ? '/second.pdf' : '/first.pdf';
   await expect(collector(parks + path).collect(config, '2027-01-01', now)).rejects.toMatchObject({ reason: 'source_changed' });
 });
+
+it('applies the January first-track revision only to Tuesday afternoons', async () => {
+  const config = pdfSourceConfigs.find(item => item.trackId === 'wadabori-park-first-track')!;
+  const revised = createPdfCollector(async input => {
+    const url = String(input);
+    if (url === parks + '/first.pdf') return new Response(new Uint8Array(fixture('wadabori-first-202701-revised.pdf')));
+    return new Response(String(sources.get(url.replace('2027/wada_sch_27_1_2', '2026/wada_sch_11_13')) ?? '').replace('2026/wada_sch_11_13', '2027/wada_sch_27_1_2'));
+  });
+  const old = collector();
+  for (const date of monthDates('2027-01')) {
+    const previous = await old.collect(config, date, now);
+    const current = await revised.collect(config, date, new Date('2027-01-01T03:00:00Z'));
+    expect(current.periods.map(p => p.status), date).toEqual([5, 12, 19, 26].includes(Number(date.slice(-2)))
+      ? ['available', 'unavailable'] : previous.periods.map(p => p.status));
+  }
+});

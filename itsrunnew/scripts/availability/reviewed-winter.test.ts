@@ -809,3 +809,11 @@ it('uses only explicit Shiroyama track openings from the linked January–Februa
     expect(records.find(r => r.trackId === source.trackId)).toMatchObject({ status: 'unknown', periods: [] });
   }
 });
+
+it('accepts the January Hattori sidebar without renewing the Instagram check', async () => {
+  const html = gunzipSync(read('../hattori-20270101.html.gz')).toString();
+  const h = sources.hattori;
+  const rows = await winterRecords(['2027-01-04'], new Date('2027-01-01T01:00Z'),
+    url => url === h.url ? Promise.resolve(new Response(html)) : fetchFixture(url));
+  expect(rows.find(r => r.trackId === h.trackId)?.source.supplement).toEqual(h.jan4Supplement);
+});

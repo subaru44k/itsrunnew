@@ -6,6 +6,7 @@ const reviewedHash = '225478a5a00d22f2aeba985add74d59d0adc556d3363c5c757d8cde821
 const decemberHash = 'd0595231534c7f6d8c307d37e6c73510d85bcbf23bf64ad16b56ca37d4e74111';
 const decemberRolloverHash = '470fc3202af54b956812cd57222f94f5be4b8e8b282bccf502fba6ea5d197199';
 const januaryPublishedHash = 'c9370d46a3485d0fd4215dbd25e67a4f0b94a6440c8c9370dc674f04f1d28a59';
+const januaryRolloverHash = 'b453ec63432c7601e903deb02dede961c5302d203d6b900151eaa348fdce2e82';
 const evening = ['17:00', '21:00'] as const;
 const winterMorning = ['09:00', '12:00'] as const;
 const winterAfternoon = ['13:00', '16:00'] as const;
@@ -13,9 +14,10 @@ const winterAfternoon = ['13:00', '16:00'] as const;
 export function reviewedNissanTable(html: string, date: string, trackId: string) {
   const hash = createHash('sha256').update(html).digest('hex');
   const november = hash === reviewedHash || hash === decemberHash;
-  const january = hash === januaryPublishedHash;
-  const december = hash === decemberHash || hash === decemberRolloverHash || january;
-  if (!november && !december) return null;
+  const rollover = hash === januaryRolloverHash;
+  const january = hash === januaryPublishedHash || rollover;
+  const december = hash === decemberHash || hash === decemberRolloverHash || hash === januaryPublishedHash;
+  if (!november && !december && !january) return null;
   const stadium = trackId === 'nissan-stadium-track';
   if (!stadium && trackId !== 'nissan-field-kozukue') return null;
   const novemberDates = stadium ? ['2026-11-09', '2026-11-27'] : ['2026-11-23', '2026-11-28'];
@@ -33,7 +35,8 @@ export function reviewedNissanTable(html: string, date: string, trackId: string)
   const inMonth = (november && /^2026-11-(?:0[1-9]|[12]\d|30)$/.test(date))
     || (december && /^2026-12-(?:0[1-9]|[12]\d|3[01])$/.test(date))
     || (january && /^2027-01-(?:0[1-9]|[12]\d|3[01])$/.test(date));
-  const parserVersion = january ? 'nissan-reviewed-20261208'
+  const parserVersion = rollover ? 'nissan-reviewed-20270101'
+    : january ? 'nissan-reviewed-20261208'
     : hash === decemberRolloverHash ? 'nissan-reviewed-20261201'
     : december ? 'nissan-reviewed-20261121' : 'nissan-reviewed-20261113';
   return {

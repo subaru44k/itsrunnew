@@ -6,9 +6,7 @@
 
 | 判断したいこと | 確認する場所 |
 |---|---|
-| どの資料を採用するか | [収集の順序](../itsrunnew/scripts/availability/range.ts)・相模原ギオンは公式月表のスタジアムとフィールドを別々に照合します。2027年2月表は予定のない時間を個人利用とする凡例に従い、投てき専用・専用終了次第の枠を除外します。公式掲載が終了した12月表は旧版テスト用に残し、巡回では掲載ページと現行表を調べます。
-
-[追加判定](../itsrunnew/scripts/availability/additional.ts)・[公式日程の追加照合](#公式日程の追加照合) |
+| どの資料を採用するか | [収集の順序](../itsrunnew/scripts/availability/range.ts)・[追加判定](../itsrunnew/scripts/availability/additional.ts)・[公式日程の追加照合](#公式日程の追加照合) |
 | ある日の表示が変わった理由 | 該当世代の日別レコード、対象施設の出典・取得日時・期限・判定理由、[画面側の判定](../itsrunnew/src/model/availability.ts) |
 | 原本が変わったときの手順 | [変更時の確認](#変更時の確認)・[資料の巡回](AVAILABILITY_MONITORING.md#資料の更新と自動復旧) |
 | 公開が止まった場合 | [日次検証](DAILY_VERIFICATION.md)・[本番配信](PRODUCTION_DEPLOYMENT.md) |
@@ -138,6 +136,8 @@ MacにインストールされたChromeで、最初の1回だけ `npm run captur
 取得時の下書きは原画像・投稿本文と照合し、空欄や確定待ちを開放として登録しません。旧来の確認済み月と承認記録で管理する月を分けます。承認の対象、原本の非公開、取消、通常配信と差分配信の照合は[織田の審査・配信手順](ODA_APPROVAL_RELEASE.md)を参照してください。
 
 ## 公式日程の追加照合
+
+相模原ギオンは公式月表のスタジアムとフィールドを別々に照合します。2027年2月表は予定のない時間を個人利用とする凡例に従い、投てき専用・専用終了次第の枠を除外します。公式掲載が終了した12月表は旧版テスト用に残し、巡回では掲載ページと現行表を調べます。
 
 [追加判定](../itsrunnew/scripts/availability/reviewed-winter.ts)では[取得先とハッシュ](../itsrunnew/scripts/availability/official-sources.json)を照合します。月替わりや訂正時は対象期間の重複・新しい告知・同一URLの差し替えを確認し、原本、設定、転記、[回帰テスト](../itsrunnew/scripts/availability/reviewed-winter.test.ts)を揃えます。
 

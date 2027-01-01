@@ -163,9 +163,19 @@ export function reviewedDates() {
   add('gionJan', jan, [2, 3, 4, 5, 7, 11, 14, 19, 21, 23, 24, 25, 26, 28], [stadium('19:00')]);
   add('gionJan', jan, [6, 8, 13, 15, 20, 22, 27, 29], [stadium('21:00')]);
   add('gionJan', jan, [16, 17, 18], [closed()]);
+  const feb = '2027-02';
+  add('gionFeb', feb, [1, 2, 7, 8, 11, 15, 16, 18, 22, 25], [stadium('19:00')]);
+  add('gionFeb', feb, [3, 5, 10, 12, 17, 19, 24, 26], [stadium('21:00')]);
+  add('gionFeb', feb, [6, 14, 20, 21, 27, 28], [closed('終日、陸上個人利用不可')]);
   const field = sources.field.trackId;
   const morning = slot('08:30', '12:30', 'フィールド。午後の投てき枠は対象外');
   const afternoon = slot('12:30', '19:00', 'フィールド。日没後は短・中・長距離のみ。日没後に閉場する場合あり。専用延長時は利用不可');
+  // Only fixed running hours. Throwing and event-dependent openings are excluded.
+  add('gionFeb', feb, [1, 2, 8, 9, 15, 16, 22], [morning], field);
+  add('gionFeb', feb, [4], [slot('08:30', '16:30', 'フィールド。以降は専用利用')], field);
+  add('gionFeb', feb, [5, 12, 19, 26], [afternoon], field);
+  add('gionFeb', feb, [18, 25], [slot('12:30', '16:30', 'フィールド。午前は投てきのみ、夕方は専用利用')], field);
+  add('gionFeb', feb, [23], [slot('08:30', '12:30', 'フィールド。午後は専用利用')], field);
   add('gionDec', dec, [21, 22, 28], [morning], field);
   add('gionDec', dec, [23, 24, 30, 31], [afternoon], field);
   add('gionJan', jan, [4, 5, 12, 19, 25, 26], [morning], field);
@@ -569,6 +579,7 @@ export async function winterRecords(dates: string[], now: Date, fetchImpl: typeo
           : key === 'yanagishimaYearEnd' && result ? '2026-12-04'
           : key === 'setagayaYearEnd' && result ? '2026-12-04'
           : (key === 'hattoriYearEnd' || key === 'kashiwa') && result ? '2026-12-24'
+          : key === 'gionFeb' && result ? '2027-01-01'
           : (key === 'gionDec' || key === 'gionJan') && result ? '2026-12-23' : extra && result ? '2026-12-22' : key === 'yanagishimaJan' ? '2026-12-14' : key === 'todorokiJan' ? '2026-12-20' : undefined,
         collector: 'official-schedule-' + key,
         sourceHash: result?.hash,

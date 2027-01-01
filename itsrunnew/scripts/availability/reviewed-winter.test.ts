@@ -63,6 +63,10 @@ for (const [key, source] of Object.entries(sources)) {
     bodies.set(source.url, gunzipSync(read('../suita-20261222.html.gz')));
     continue;
   }
+  if (key === 'gionFeb') {
+    bodies.set(source.url, read('../gion-202702.pdf'));
+    continue;
+  }
   if (key === 'gionDec' || key === 'gionJan' || key === 'heiwadaiDec') {
     const page = key === 'gionJan' ? 'gionDec' : key;
     bodies.set(source.landing, gunzipSync(read('../official-20261223/' + page + '.html.gz')));
@@ -825,4 +829,27 @@ it('checks the January Hattori guide separately from the reviewed week', async (
     expect(row.source.supplement).toEqual(h.jan4Recheck);
   }
   expect((await collect(html.replace('160円', '変更'))).slice(3).every(r => r.unknownReason === 'source_changed')).toBe(true);
+});
+
+it('separates February Gion running hours from throwing, exclusive use and uncertain finishes', async () => {
+  const landing = gunzipSync(read('../gion-20270101.html.gz'));
+  const source = sources.gionFeb;
+  const collect = (changed: boolean) => winterRecords(dateKeys('2027-02-01', 28), new Date('2027-01-02T00:00Z'),
+    async (url) => String(url) === source.landing ? new Response(new Uint8Array(landing))
+      : changed && String(url) === source.url ? new Response('%PDF-changed') : fetchFixture(url));
+  const rows = await collect(false);
+  const at = (day: string, id = source.trackId) => rows.find(r => r.trackId === id && r.date === '2027-02-' + day);
+  const field = sources.field.trackId;
+  expect(at('01')?.periods[0].to).toBe('19:00');
+  expect(at('03')?.periods[0].to).toBe('21:00');
+  expect(at('06')?.status).toBe('unavailable');
+  expect(at('04')).toBeUndefined();
+  expect(at('03', field)).toBeUndefined();
+  expect(at('04', field)?.periods[0]).toMatchObject({ from: '08:30', to: '16:30' });
+  expect(at('18', field)?.periods[0]).toMatchObject({ from: '12:30', to: '16:30' });
+  expect(at('22', field)?.periods[0].to).toBe('12:30');
+  expect(at('26', field)?.periods[0].to).toBe('19:00');
+  const invalid = (await collect(true)).filter(r => r.trackId === field || r.trackId === source.trackId);
+  expect(invalid).toHaveLength(39);
+  expect(invalid.every(r => r.status === 'unknown')).toBe(true);
 });

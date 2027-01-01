@@ -64,7 +64,7 @@ export const targets = [
       ...personalCalendarFacilities.map((f) => f.landing),
       ...pdfSourceConfigs.map((f) => f.landingPageUrl),
       ...Object.values(social).flatMap((f) => (Array.isArray(f) ? f.map((post) => post.guide) : [f.guide])),
-      ...Object.values(sources).flatMap((f) => ('url' in f ? [f.url] : [])),
+      ...Object.values(sources).flatMap((f) => ('url' in f && !('archived' in f && f.archived) ? [f.url] : [])),
     ].map((url) => url.split('#')[0]),
   ),
 ].sort();

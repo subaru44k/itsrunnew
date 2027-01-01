@@ -114,7 +114,14 @@
     "sha256": "b8895677a9cbe03dc2d424e934227bbd33f311f26c4d26aa4f081f723c50614c",
     "landing": "https://www.urayasu-zaidan.or.jp/rikujyo/1002148/index.html"
   },
+  "gionFeb": {
+    "trackId": "sagamihara-gion-stadium-track",
+    "url": "https://a-stadium.jpn.org/0902-riyouyotei0101.pdf",
+    "sha256": "709ffdb88bbb6444471b2749c51c61f42916d9245ce20a14aa51cd7d274732ce",
+    "landing": "https://a-stadium.jpn.org/"
+  },
   "gionDec": {
+    "archived": true,
     "trackId": "sagamihara-gion-stadium-track",
     "url": "https://a-stadium.jpn.org/0812-riyouyotei1223.pdf",
     "sha256": "7b39d42e8a829f2d7bbccfe054d61b78c592639f1118eec602b30ae6d3f4dfeb",

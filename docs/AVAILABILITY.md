@@ -6,7 +6,9 @@
 
 | 判断したいこと | 確認する場所 |
 |---|---|
-| どの資料を採用するか | [収集の順序](../itsrunnew/scripts/availability/range.ts)・[追加判定](../itsrunnew/scripts/availability/additional.ts)・[公式日程の追加照合](#公式日程の追加照合) |
+| どの資料を採用するか | [収集の順序](../itsrunnew/scripts/availability/range.ts)・相模原ギオンは公式月表のスタジアムとフィールドを別々に照合します。2027年2月表は予定のない時間を個人利用とする凡例に従い、投てき専用・専用終了次第の枠を除外します。公式掲載が終了した12月表は旧版テスト用に残し、巡回では掲載ページと現行表を調べます。
+
+[追加判定](../itsrunnew/scripts/availability/additional.ts)・[公式日程の追加照合](#公式日程の追加照合) |
 | ある日の表示が変わった理由 | 該当世代の日別レコード、対象施設の出典・取得日時・期限・判定理由、[画面側の判定](../itsrunnew/src/model/availability.ts) |
 | 原本が変わったときの手順 | [変更時の確認](#変更時の確認)・[資料の巡回](AVAILABILITY_MONITORING.md#資料の更新と自動復旧) |
 | 公開が止まった場合 | [日次検証](DAILY_VERIFICATION.md)・[本番配信](PRODUCTION_DEPLOYMENT.md) |

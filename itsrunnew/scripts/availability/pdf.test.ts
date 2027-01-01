@@ -306,7 +306,7 @@ describe('PDF source discovery and failures', () => {
     expect(result.pdfUrl).toBe('https://www.parks.or.jp/sep.pdf');
     expect(result.documentId).toBe('sep.pdf');
     expect(result.sourceHash).toMatch(/^sha256:/);
-    expect(result.parserVersion).toBe('1.2.0');
+    expect(result.parserVersion).toBe('1.3.0');
   });
 
   it('discovers current Kanagawa and Expo 70 monthly PDFs from stable official pages', async () => {
@@ -453,4 +453,37 @@ it('checks the live Misato December original after rollover, including closure a
   await expect(collector.collect(config, '2026-12-27', now)).rejects.toThrow(/No PDF/);
   await expect(build(html + '臨時休場').collect(config, '2026-12-28', now)).rejects.toThrow(/No PDF/);
   await expect(build(html, Buffer.concat([pdf, Buffer.from('changed')])).collect(config, '2026-12-28', now)).rejects.toThrow(/schedule changed/);
+});
+
+it('does not read December as February at Ageo', async () => {
+  const config = pdfSourceConfigs.find(c => c.trackId === 'ageo-athletic-stadium')!;
+  const request = vi.fn(async () => new Response('<a href="/dec.pdf">12月「個人利用日」予定表</a><a href="/jan.pdf">1月「個人利用日」予定表</a>',
+    { headers: { 'content-type': 'text/html; charset=utf-8' } }));
+  await expect(createPdfCollector(request).collect(config, '2027-02-01', new Date())).rejects.toThrow(/No PDF published/);
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it('checks the Misato February merged cells, blank slots, event and lighting closure against the reviewed PDF', async () => {
+  const config = pdfSourceConfigs.find(c => c.trackId === 'misato-senario-house-field')!;
+  const pdf = await readFile(new URL('./fixtures/official-20270102/misato.pdf', import.meta.url));
+  const html = '令和8年度 1レーンはトラック保護のため、共用利用時の使用を禁止 令和9年2月16日(火曜日)～令和9年3月26日(金曜日)<a href="/secure/4855/92-3.pdf">2月分予約状況</a>';
+  const build = (index = html, data = pdf) => createPdfCollector(async input =>
+    String(input) === config.landingPageUrl
+      ? new Response(index, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+      : new Response(new Uint8Array(data), { headers: { 'content-type': 'application/pdf' } }));
+  const collector = build();
+  const day = (d: number, client = collector) => client.collect(config, '2027-02-' + String(d).padStart(2, '0'), new Date());
+  expect((await day(1)).periods).toMatchObject([
+    { from: '09:00', to: '12:00', status: 'unavailable' },
+    { from: '13:00', to: '17:00', status: 'unavailable' },
+    { from: '18:00', to: '21:00', status: 'available', scope: 'lane_subset', conditions: expect.arrayContaining(['misato_lane_one_closed']) },
+  ]);
+  expect((await day(2)).periods.map(p => p.status)).toEqual(['available', 'unknown', 'unavailable']);
+  expect((await day(5)).periods[1]).toMatchObject({ status: 'available', to: '18:00' });
+  for (let d = 11; d <= 28; d++) {
+    expect(await day(d)).toMatchObject({ status: 'unavailable', periods: [{ from: null, to: null, conditions: [d < 16 ? 'exclusive_use' : 'explicit_facility_suspension'] }] });
+  }
+  await expect(day(29)).rejects.toThrow(/schedule changed/);
+  await expect(day(1, build(html, Buffer.concat([pdf, Buffer.from('x')])))).rejects.toThrow(/schedule changed/);
+  await expect(day(1, build(html.replace('16日', '1日')))).rejects.toThrow(/notice changed/);
 });

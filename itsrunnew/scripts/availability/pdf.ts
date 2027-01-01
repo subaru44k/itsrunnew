@@ -745,8 +745,8 @@ export const pdfSourceConfigs: PdfSourceConfig[] = [
   { trackId: 'fuchu-citizen-athletic-track', name: '府中市民陸上競技場', landingPageUrl: 'https://www.city.fuchu.tokyo.jp/shisetu/supotu/kyogi/shimin.html', discovery: 'annual_pdf_discovery', parser: 'fuchu-vector-calendar-guard', parserVersion: '1.0.0' },
   { trackId: 'wadabori-park-first-track', name: '和田堀公園 第一競技場', landingPageUrl: 'https://www.tokyo-park.or.jp/park/wadabori/news/index.html', discovery: 'monthly_pdf_discovery', parser: 'wadabori-half-day-first', parserVersion: '1.1.0' },
   { trackId: 'wadabori-park-seibiyama-track', name: '和田堀公園 第二競技場（済美山運動場）', landingPageUrl: 'https://www.tokyo-park.or.jp/park/wadabori/news/index.html', discovery: 'monthly_pdf_discovery', parser: 'wadabori-half-day-second', parserVersion: '1.1.0' },
-  { trackId: 'misato-senario-house-field', name: 'セナリオハウスフィールド三郷', landingPageUrl: 'https://www.misato-hall.com/module/3299.htm', discovery: 'monthly_pdf_discovery', parser: 'misato-three-slot-reservation', parserVersion: '1.2.0' },
-  { trackId: 'ageo-athletic-stadium', name: '上尾運動公園 陸上競技場', landingPageUrl: 'https://www.parks.or.jp/saitamasuijo/guide/006/006231.html', discovery: 'monthly_pdf_discovery', parser: 'ageo-individual-use-list', parserVersion: '1.2.0' },
+  { trackId: 'misato-senario-house-field', name: 'セナリオハウスフィールド三郷', landingPageUrl: 'https://www.misato-hall.com/module/3299.htm', discovery: 'monthly_pdf_discovery', parser: 'misato-three-slot-reservation', parserVersion: '1.3.0' },
+  { trackId: 'ageo-athletic-stadium', name: '上尾運動公園 陸上競技場', landingPageUrl: 'https://www.parks.or.jp/saitamasuijo/guide/006/006231.html', discovery: 'monthly_pdf_discovery', parser: 'ageo-individual-use-list', parserVersion: '1.3.0' },
   { trackId: 'hachioji-fujimori-athletic-stadium', name: '東京フットボールセンター八王子富士森競技場', landingPageUrl: 'https://www.city.hachioji.tokyo.jp/life/010/002/003/004/p012068.html', discovery: 'latest_pdf_discovery', parser: 'fujimori-multi-month-matrix', parserVersion: '1.0.0' },
   { trackId: 'kamiyugi-park-athletic-stadium', name: '上柚木公園陸上競技場', landingPageUrl: 'https://kamiyugi-park.jp/facility/athletics-stadium/', discovery: 'latest_pdf_discovery', parser: 'kamiyugi-multi-month-matrix', parserVersion: '1.1.0' },
   { trackId: 'kanagawa-prefectural-sports-center-track', name: '神奈川県立スポーツセンター陸上競技場', landingPageUrl: 'https://www.pref.kanagawa.jp/docs/ui6/kojineiyou.html', discovery: 'monthly_pdf_discovery', parser: 'kanagawa-sports-center-monthly', parserVersion: '1.1.0' },
@@ -834,7 +834,40 @@ function misatoDocument(html: string, base: string, date: string) {
       !guide.includes('1レーンはトラック保護のため、共用利用時の使用を禁止')) {
     throw new PdfCollectorError('source_changed', 'Misato calendar or shared-use policy changed');
   }
+  if (date.startsWith('2027-02-') && !guide.includes('令和9年2月16日(火曜日)~令和9年3月26日(金曜日)'))
+    throw new PdfCollectorError('source_changed', 'Misato lighting work notice changed');
   return target.href;
+}
+
+// 92-3.pdf uses merged blue daytime cells on Feb 1 and 3. Yellow is shared,
+// white is reservable only. The printed Feb 29 is not a calendar date in 2027.
+function reviewedMisatoFebruary(url: string, hash: string, date: string): PdfParseResult {
+  const { day } = dateParts(date);
+  if (url !== 'https://www.misato-hall.com/secure/4855/92-3.pdf' ||
+      hash !== 'sha256:48525ba1dd33c31e30f2e53476556ad5ddb554d23074a26b5006d3b09da638f1' || day < 1 || day > 28)
+    throw new PdfCollectorError('source_changed', 'Misato February schedule changed', url);
+  if (day >= 11) {
+    const work = day >= 16;
+    return {
+      status: 'unavailable', periods: [period(null, null, 'unavailable', [work ? 'explicit_facility_suspension' : 'exclusive_use'])],
+      warnings: [work ? '夜間照明塔工事により休場' : 'みさとシティハーフマラソン2027（準備・片付けを含む）'], confidence: 'high',
+    };
+  }
+  const row = ['専専共', '共空専', '専専共', '専空専', '空共専', '専専専', '専専専', '空空共', '共空専', '空空共'][day - 1];
+  const periods = [...row].map((cell, i) => {
+    const from = ['09:00', '13:00', '18:00'][i];
+    if (cell === '専') return period(from, ['12:00', '17:00', '21:00'][i], 'unavailable', ['exclusive_use']);
+    const to = ['13:00', '18:00', '21:00'][i];
+    if (cell === '空') return period(from, to, 'unknown', ['blank_is_reservable_not_individual_availability']);
+    const slot = period(from, to, 'available', ['shared_use_explicit', 'misato_lane_one_closed']);
+    slot.scope = 'lane_subset';
+    return slot;
+  });
+  return {
+    status: aggregate(periods), periods, confidence: 'high',
+    unknownReason: aggregate(periods) === 'unknown' ? 'insufficient_information' : undefined,
+    warnings: ['空欄は予約可能日であり個人利用可とは判定しない', '専用申請は10日前まで変更可能'],
+  };
 }
 
 async function discoverPdf(config: PdfSourceConfig, date: string, client: PdfSourceClient) {
@@ -853,7 +886,11 @@ async function discoverPdf(config: PdfSourceConfig, date: string, client: PdfSou
   if (config.trackId === 'misato-senario-house-field') {
     return misatoDocument(landing.html, landing.finalUrl, date);
   }
-  if (config.trackId === 'ageo-athletic-stadium') return links.find(link => text(link).includes(`${month}月「個人利用日」予定表`))?.url;
+  if (config.trackId === 'ageo-athletic-stadium') {
+    const matches = links.filter(link => new RegExp(`(?:^|[^0-9])${month}月「個人利用日」予定表`).test(text(link)));
+    if (matches.length > 1) throw new PdfCollectorError('source_changed', 'Ambiguous Ageo schedule');
+    return matches[0]?.url;
+  }
   if (config.trackId === 'hachioji-fujimori-athletic-stadium') return links.find(link => text(link).includes('一般開放予定表'))?.url;
   if (config.trackId === 'kamiyugi-park-athletic-stadium') {
     const paragraph = [...landing.html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
@@ -940,7 +977,9 @@ export function createPdfCollector(fetchImpl: FetchLike = fetch, extractImpl: ty
         throw new PdfCollectorError('source_changed', 'Misato December schedule changed', pdfUrl);
       const tableRules = ['misato-senario-house-field', 'toda-sports-center-track'].includes(config.trackId);
       const extractionKey = `${sourceHash}:${tableRules}`;
-      const reviewedScan = config.trackId === 'ichikawa-kohnodai-athletic-stadium'
+      const reviewedScan = config.trackId === 'misato-senario-house-field' && date.startsWith('2027-02-')
+        ? reviewedMisatoFebruary(source.finalUrl, sourceHash, date)
+        : config.trackId === 'ichikawa-kohnodai-athletic-stadium'
         ? reviewedKohnodaiPdf(sourceHash, date)
         : config.trackId === 'kamiyugi-park-athletic-stadium'
           ? reviewedKamiyugiPdf(sourceHash, date)

@@ -465,9 +465,6 @@ async function verify(key: Key, fetchImpl: typeof fetch, now: Date) {
       .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
       .replace(/<[^>]*>/g, '')
       .replace(/\s+/g, '');
-    // Only the sidebar calendar rolled over. Keep the actual guide digest and SNS check separate.
-    if (key === 'hattori' && digest(text) === '0b354f3ff98695661a788fb662bd360653d94738a48a5ae84643622fb5bfa946')
-      return { hash: digest(text) };
     return digest(text) === source.sha256 ? { hash: source.sha256 } : undefined;
   }
   const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0].replace(/\r/g, '');

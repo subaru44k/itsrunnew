@@ -24,11 +24,12 @@ const schedules = [
     hash: '56bd282782bf57b748a720a21af07cfe746355c738a85a47ec1af16a2977ae21',
     publishedAt: '2026-12-20',
     parserVersion: 'reviewed-ogino-20261220',
+    closedDate: '2027-01-30',
     dates: [...decemberSpecialDates, '2027-01-01', '2027-01-02', '2027-01-03'],
   },
 ];
 
-export function reviewedOginoYearEnd(packet: AiPacket, now: Date) {
+export function reviewedOginoSchedule(packet: AiPacket, now: Date) {
   const records = new Map<string, TrackAvailability>();
   if (packet.key !== 'ogino' || packet.trackId !== 'ogino-sports-park-track' || packet.landingPageUrl !== landing)
     return records;
@@ -39,22 +40,31 @@ export function reviewedOginoYearEnd(packet: AiPacket, now: Date) {
   const schedule = schedules.find(item => item.url === document.url && item.hash === document.originalPdfHash);
   if (!schedule) return records;
 
-  for (const date of schedule.dates.filter(date => packet.dates.includes(date))) {
+  for (const date of packet.dates) {
+    const closed = date === schedule.closedDate;
+    if (!closed && !schedule.dates.includes(date)) continue;
     records.set(date, makeRecord({
       trackId: packet.trackId,
       date,
       now,
-      status: 'partially_available',
+      status: closed ? 'unavailable' : 'partially_available',
       url: schedule.url,
       landingPageUrl: landing,
       publicationFormat: 'pdf',
       publishedAt: schedule.publishedAt,
       fetchedAt: now.toISOString(),
       sourceHash: `sha256:${schedule.hash}`,
-      collector: 'reviewed-ogino-year-end',
+      collector: closed ? 'reviewed-ogino-track' : 'reviewed-ogino-year-end',
       parserVersion: schedule.parserVersion,
       confidence: 'high',
-      periods: [{
+      periods: closed ? [{
+        from: null,
+        to: null,
+        status: 'unavailable',
+        scope: 'full_track',
+        eligibility: 'public',
+        conditions: ['あつぎ駅伝競走大会の前日準備のため走路使用不可'],
+      }] : [{
         from: '09:00',
         to: null,
         status: 'available',

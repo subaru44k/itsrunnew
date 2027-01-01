@@ -47,14 +47,32 @@ describe.each(fixtures)('荻野の確認済み特別開場 $version', ({ version
   const pdf = readFileSync(new URL(`./fixtures/ogino-${version}.pdf`, import.meta.url));
   const dates = ['2026-12-28', ...specialDates, followingDate];
 
-  async function collect(document = pdf) {
+  async function collect(document = pdf, requested = dates) {
     const fetchImpl: typeof fetch = async url => {
       if (String(url) === config.landing) return new Response(new Uint8Array(landing));
       if (String(url) === schedule) return new Response(new Uint8Array(document));
       return new Response(null, { status: 404 });
     };
-    return (await collectAdditionalAvailability(dates, { now, fetchImpl })).filter(record => record.trackId === config.trackId);
+    return (await collectAdditionalAvailability(requested, { now, fetchImpl })).filter(record => record.trackId === config.trackId);
   }
+
+  it('uses the explicit track cross only on Jan 30 in the verified Dec 20 edition', async () => {
+    const read = vi.mocked(readWithLuna);
+    read.mockReset().mockRejectedValue(new Error('reading unavailable'));
+    const days = ['2027-01-29', '2027-01-30', '2027-01-31'];
+    const records = await collect(pdf, days);
+    expect(records.map(r => r.status)).toEqual([
+      'unknown', version === '20261220' ? 'unavailable' : 'unknown', 'unknown',
+    ]);
+    if (version !== '20261220') return;
+    expect(records[1]).toMatchObject({
+      evidence: { sourceHash: 'sha256:' + digest(pdf) },
+      periods: [{ from: null, to: null, status: 'unavailable', scope: 'full_track' }],
+    });
+    expect(read.mock.calls[0][0].dates).toContain(days[1]);
+    const revised = await collect(Buffer.concat([pdf, Buffer.from('\n% revised')]), days);
+    expect(revised[1].status).toBe('unknown');
+  });
 
   it('keeps every verified sunset period and sends only the other dates to Luna', async () => {
     const read = vi.mocked(readWithLuna);

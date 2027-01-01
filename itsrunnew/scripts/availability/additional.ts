@@ -7,7 +7,7 @@ import { parsePersonalIcs } from './personal-ics';
 import { reviewedHiroshimaReading } from './reviewed-hiroshima';
 import { reviewedHakataReading } from './reviewed-hakata';
 import { reviewedIshinReading } from './reviewed-ishin';
-import { reviewedOginoYearEnd } from './reviewed-ogino';
+import { reviewedOginoSchedule } from './reviewed-ogino';
 import { reviewedChitaReading } from './reviewed-chita';
 import { reviewedSetagayaReading } from './reviewed-setagaya';
 import { readHiratsukaTable } from './hiratsuka-table';
@@ -97,7 +97,7 @@ export async function collectAdditionalAvailability(
     if (activeReadings.size >= MAX_CONCURRENT_AI_READINGS)
       await Promise.race(activeReadings);
     const task = (async (): Promise<TrackAvailability[]> => {
-      const oginoYearEnd = reviewedOginoYearEnd(packet, now);
+      const oginoSchedule = reviewedOginoSchedule(packet, now);
       const sourceHash = `sha256:${digest(JSON.stringify(packet.sources.map((s) => ({ url: s.url, hash: s.hash }))))}`;
       try {
         const reviewed = readHiratsukaTable(packet) ?? reviewedHakataReading(packet) ?? reviewedIshinReading(packet) ??
@@ -108,11 +108,12 @@ export async function collectAdditionalAvailability(
             new Error('Official schedule requires human review'),
             'source_changed',
           );
-        const readingPacket = oginoYearEnd.size
-          ? { ...packet, dates: packet.dates.filter(date => !oginoYearEnd.has(date)) }
+        // Preserve the cached monthly input. Only the special sunset days were excluded.
+        const readingPacket = oginoSchedule.size
+          ? { ...packet, dates: packet.dates.filter(date => oginoSchedule.get(date)?.status !== 'partially_available') }
           : packet;
-        if (oginoYearEnd.size)
-          console.log(`Availability ogino: verified year-end schedule for ${[...oginoYearEnd.keys()].join(', ')}`);
+        if (oginoSchedule.size)
+          console.log(`Availability ogino: verified schedule for ${[...oginoSchedule.keys()].join(', ')}`);
         const result =
           reviewed ??
           (await readWithLuna(readingPacket, {
@@ -129,9 +130,9 @@ export async function collectAdditionalAvailability(
         );
         const facilityRecords: TrackAvailability[] = [];
         for (const date of dates) {
-          const officialYearEnd = oginoYearEnd.get(date);
-          if (officialYearEnd) {
-            facilityRecords.push(officialYearEnd);
+          const officialOgino = oginoSchedule.get(date);
+          if (officialOgino) {
+            facilityRecords.push(officialOgino);
             continue;
           }
           const row = result.rows.get(date);
@@ -200,7 +201,7 @@ export async function collectAdditionalAvailability(
         }
         return facilityRecords;
       } catch (error) {
-        return unavailable(error).map(record => oginoYearEnd.get(record.date) ?? {...record,evidence:{...record.evidence,sourceHash}});
+        return unavailable(error).map(record => oginoSchedule.get(record.date) ?? {...record,evidence:{...record.evidence,sourceHash}});
       }
     })();
     activeReadings.add(task);

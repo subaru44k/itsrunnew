@@ -1024,5 +1024,300 @@
         "team": "平岡中学校"
       }
     }
+  ],
+  "rui-suzuki": [
+    {
+      "date": "2027-01-02",
+      "competition": "第103回東京箱根間往復大学駅伝競走",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "1:06:46",
+      "venue": "鶴見〜戸塚",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.hakone-ekiden.jp/_assets/2027/103hakone_ourokoisiki.pdf#page=1",
+      "ekiden": {
+        "section": 2,
+        "distanceKm": 23.1,
+        "rank": 1,
+        "team": "早稲田大学"
+      }
+    },
+    {
+      "date": "2026-11-01",
+      "competition": "第58回全日本大学駅伝対校選手権大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "34:31",
+      "venue": "熱田神宮〜伊勢神宮",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://daigaku-ekiden.com/files/2026_result.pdf#page=7",
+      "ekiden": {
+        "section": 5,
+        "distanceKm": 12.4,
+        "rank": 1,
+        "team": "早稲田大学",
+        "record": "区間新記録"
+      }
+    },
+    {
+      "date": "2026-10-12",
+      "competition": "第38回出雲全日本大学選抜駅伝競走",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "23:31",
+      "venue": "出雲市",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://waseda-ac.jp/competition/detail/1039",
+      "ekiden": {
+        "section": 3,
+        "distanceKm": 8.5,
+        "rank": 3,
+        "team": "早稲田大学",
+        "record": "区間新記録"
+      }
+    },
+    {
+      "date": "2026-01-18",
+      "competition": "第31回全国都道府県対抗男子駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "24:00",
+      "venue": "広島市",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.hiroshima-ekiden.com/archive/runner/4620/",
+      "ekiden": {
+        "section": 3,
+        "distanceKm": 8.5,
+        "rank": 7,
+        "team": "千葉県"
+      }
+    },
+    {
+      "date": "2026-01-02",
+      "competition": "第102回東京箱根間往復大学駅伝競走",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "1:00:01",
+      "venue": "平塚〜小田原",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.hakone-ekiden.jp/record/tournament-section.php?section=4&tn=106",
+      "ekiden": {
+        "section": 4,
+        "distanceKm": 20.9,
+        "rank": 1,
+        "team": "早稲田大学"
+      }
+    },
+    {
+      "date": "2025-11-02",
+      "competition": "第57回全日本大学駅伝対校選手権大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "31:15",
+      "venue": "熱田神宮〜伊勢神宮",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://daigaku-ekiden.com/files/2025_result.pdf#page=2",
+      "ekiden": {
+        "section": 2,
+        "distanceKm": 11.1,
+        "rank": 4,
+        "team": "早稲田大学"
+      }
+    },
+    {
+      "date": "2025-10-13",
+      "competition": "第37回出雲全日本大学選抜駅伝競走",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "24:16",
+      "venue": "出雲市",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://waseda-ac.jp/competition/detail/721",
+      "ekiden": {
+        "section": 3,
+        "distanceKm": 8.5,
+        "rank": 5,
+        "team": "早稲田大学"
+      }
+    },
+    {
+      "date": "2025-01-19",
+      "competition": "第30回全国都道府県対抗男子駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "23:46",
+      "venue": "広島市",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.hiroshima-ekiden.com/archive/runner/4620/",
+      "ekiden": {
+        "section": 5,
+        "distanceKm": 8.5,
+        "rank": 2,
+        "team": "千葉県",
+        "record": "区間新記録"
+      }
+    },
+    {
+      "date": "2024-12-22",
+      "competition": "第75回全国高等学校駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "28:43",
+      "venue": "京都市",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://koukouekiden-record.mainichi.jp/record/archive/m_75/all_record.html",
+      "ekiden": {
+        "section": 1,
+        "distanceKm": 10,
+        "rank": 1,
+        "team": "八千代松陰"
+      }
+    },
+    {
+      "date": "2024-10-26",
+      "competition": "第79回千葉県高等学校駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "28:51",
+      "venue": "千葉県総合スポーツセンター東総運動場",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www5c.biglobe.ne.jp/~iwa-m/kako/2024-ekiden-sougou.pdf#page=1",
+      "ekiden": {
+        "section": 1,
+        "distanceKm": 10,
+        "rank": 1,
+        "team": "八千代松陰",
+        "record": "区間新記録"
+      }
+    },
+    {
+      "date": "2024-01-21",
+      "competition": "第29回全国都道府県対抗男子駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "24:54",
+      "venue": "広島市",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.hiroshima-ekiden.com/archive/runner/4620/",
+      "ekiden": {
+        "section": 5,
+        "distanceKm": 8.5,
+        "rank": 2,
+        "team": "千葉県"
+      }
+    },
+    {
+      "date": "2023-12-24",
+      "competition": "第74回全国高等学校駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "29:19",
+      "venue": "京都市",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://koukouekiden-record.mainichi.jp/record/archive/m_74/all_record.html",
+      "ekiden": {
+        "section": 1,
+        "distanceKm": 10,
+        "rank": 7,
+        "team": "八千代松陰"
+      }
+    },
+    {
+      "date": "2023-10-28",
+      "competition": "第78回千葉県高等学校駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "24:22",
+      "venue": "千葉県総合スポーツセンター東総運動場",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www5c.biglobe.ne.jp/~iwa-m/kako/2023sougou-kukan.pdf#page=1",
+      "ekiden": {
+        "section": 3,
+        "distanceKm": 8.1075,
+        "rank": 1,
+        "team": "八千代松陰"
+      }
+    },
+    {
+      "date": "2023-01-22",
+      "competition": "第28回全国都道府県対抗男子駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "14:17",
+      "venue": "広島市",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.hiroshima-ekiden.com/archive/runner/4620/",
+      "ekiden": {
+        "section": 4,
+        "distanceKm": 5,
+        "rank": 3,
+        "team": "千葉県"
+      }
+    },
+    {
+      "date": "2022-12-25",
+      "competition": "第73回全国高等学校駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "23:12",
+      "venue": "京都市",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://koukouekiden-record.mainichi.jp/record/archive/m_73/all_record.html",
+      "ekiden": {
+        "section": 4,
+        "distanceKm": 8.0875,
+        "rank": 3,
+        "team": "八千代松陰"
+      }
+    },
+    {
+      "date": "2022-10-29",
+      "competition": "第77回千葉県高等学校駅伝競走大会",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "8:19",
+      "venue": "千葉県総合スポーツセンター東総運動場",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www5c.biglobe.ne.jp/~iwa-m/results/2022/ekiden/2022-ekiden-sougou.pdf#page=1",
+      "ekiden": {
+        "section": 2,
+        "distanceKm": 3,
+        "rank": 1,
+        "team": "八千代松陰",
+        "record": "区間新記録"
+      }
+    }
   ]
 }

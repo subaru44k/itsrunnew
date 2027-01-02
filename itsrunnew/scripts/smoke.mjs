@@ -352,6 +352,8 @@ try {
       ['/ryuji-miura/index', '三浦龍司選手の記録集'],
       ['/ojiro-honda/index', '本田桜二郎選手の記録集'],
       ['/en/ojiro-honda/index', '本田桜二郎選手の記録集'],
+      ['/rui-suzuki/index', '鈴木琉胤選手の記録集'],
+      ['/en/rui-suzuki/index', '鈴木琉胤選手の記録集'],
       ['/yota-mashiko/index', '増子陽太選手の記録集'],
       ['/en/yota-mashiko/index', '増子陽太選手の記録集'],
       ['/haruki-niizuma/index', '新妻遼己選手の記録集'],

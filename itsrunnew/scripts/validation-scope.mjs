@@ -15,7 +15,7 @@ export function validationScope(paths, structuralChange = false) {
   for (const path of paths) {
     if (path.endsWith('.md')) continue;
     if (/^itsrunnew\/src\/(?:components\/laptime\/[^/]+\.(?:vue|ts)|model\/(?:marathon(?:\.test)?|LapTimeCalculator)\.ts|views\/LapTime\.vue)$/.test(path)) suites.add('pace');
-    else if (/^itsrunnew\/src\/(?:views\/(?:NozomiAntena|RyujiMiura|OjiroHonda|YotaMashiko|HarukiNiizuma)\.vue|components\/AthleteArchive\.vue|data\/(?:(?:nozomi|ryuji|ojiro-honda|yota-mashiko|haruki-niizuma|ekiden|regional)-results\.json|athlete-archives(?:\.test)?\.ts|competition-label(?:\.test)?\.ts|competition-names-ja\.json))$/.test(path)) suites.add('archives');
+    else if (/^itsrunnew\/src\/(?:views\/(?:NozomiAntena|RyujiMiura|OjiroHonda|YotaMashiko|HarukiNiizuma|RuiSuzuki)\.vue|components\/AthleteArchive\.vue|data\/(?:(?:nozomi|ryuji|ojiro-honda|yota-mashiko|haruki-niizuma|rui-suzuki|ekiden|regional)-results\.json|athlete-archives(?:\.test)?\.ts|competition-label(?:\.test)?\.ts|competition-names-ja\.json))$/.test(path)) suites.add('archives');
     else if (/^itsrunnew\/(?:src\/(?:components\/FieldReports\.vue|services\/field-reports(?:\.test)?\.ts)|backend\/field-reports\/[^/]+)$/.test(path)) suites.add('reports');
     else return full;
   }

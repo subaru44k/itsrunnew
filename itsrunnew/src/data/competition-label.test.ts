@@ -3,12 +3,13 @@ import { competitionLabel } from './competition-label';
 import honda from './ojiro-honda-results.json';
 import mashiko from './yota-mashiko-results.json';
 import niizuma from './haruki-niizuma-results.json';
+import suzuki from './rui-suzuki-results.json';
 import nozomi from './nozomi-results.json';
 import ryuji from './ryuji-results.json';
 
 describe('Japanese archive competition names', () => {
-  it('translates all English competition names in the five published datasets', () => {
-    for (const race of [...honda, ...mashiko, ...niizuma, ...nozomi, ...ryuji]) {
+  it('translates all English competition names in the published datasets', () => {
+    for (const race of [...honda, ...mashiko, ...niizuma, ...suzuki, ...nozomi, ...ryuji]) {
       const label = competitionLabel(race.competition);
       expect(label, race.competition).toMatch(/[ぁ-んァ-ヶ一-龯]/);
       expect(label, race.competition).not.toMatch(/Championships|Athletics|School|University|Stadium|Meeting|(?:st|nd|rd|th) /);

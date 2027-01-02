@@ -40,13 +40,15 @@ describe('public launch readiness', () => {
   it('exposes an absolute sitemap without alias or date-query duplication', () => {
     expect(robots).toContain('Sitemap: https://itsrun.info/sitemap.xml');
     const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-    expect(locations).toHaveLength(20 + (tracks.length + courses.length) * 2);
+    expect(locations).toHaveLength(22 + (tracks.length + courses.length) * 2);
     expect(new Set(locations).size).toBe(locations.length);
     for (const course of courses) for (const prefix of ['', '/en']) expect(locations).toContain(`https://itsrun.info${prefix}/courses/${course.id}`);
     expect(locations).toContain('https://itsrun.info/');
     expect(locations).toContain('https://itsrun.info/en/privacy');
     expect(locations).toContain('https://itsrun.info/ojiro-honda/index');
     expect(locations).toContain('https://itsrun.info/en/ojiro-honda/index');
+    expect(locations).toContain('https://itsrun.info/rui-suzuki/index');
+    expect(locations).toContain('https://itsrun.info/en/rui-suzuki/index');
     expect(locations).toContain('https://itsrun.info/yota-mashiko/index');
     expect(locations).toContain('https://itsrun.info/en/yota-mashiko/index');
     expect(locations).toContain('https://itsrun.info/haruki-niizuma/index');

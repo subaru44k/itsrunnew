@@ -1,3 +1,4 @@
+import { xImages } from './x-image.mjs';
 import { chromium } from 'playwright-core';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile, rename } from 'node:fs/promises';
@@ -69,7 +70,7 @@ async function capture(page, account) {
         text,
         images: [],
       };
-      for (const [idx, url] of [...new Set(images)].entries()) {
+      for (const [idx, url] of xImages(images).entries()) {
         try {
           const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(12000) });
           const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[

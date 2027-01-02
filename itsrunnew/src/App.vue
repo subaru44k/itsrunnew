@@ -100,6 +100,7 @@ const menuGroups = computed(() => [
     { title: t('menu.ojiro-honda'), path: 'ojiro-honda/index' },
     { title: t('menu.yota-mashiko'), path: 'yota-mashiko/index' },
     { title: t('menu.haruki-niizuma'), path: 'haruki-niizuma/index' },
+    { title: t('menu.rui-suzuki'), path: 'rui-suzuki/index' },
   ] },
 ]);
 

@@ -64,3 +64,27 @@ describe('athlete archive source data', () => {
     expect(athletes['yota-mashiko'].results).toContainEqual(expect.objectContaining({ date: '2026-09-19', event: '5 Kilometres Road', mark: '13:50', place: '40.' }));
   });
 });
+
+describe('Rui Suzuki archive', () => {
+  it('uses the Waseda long-distance runner’s identity and official outward Hakone result', () => {
+    const suzuki = athletes['rui-suzuki'];
+    expect(suzuki.worldAthleticsId).toBe(15005772);
+    expect(suzuki.results[0]).toMatchObject({
+      date: '2027-01-02', mark: '1:06:46',
+      ekiden: { section: 2, distanceKm: 23.1, rank: 1, team: '早稲田大学' },
+      sourceUrl: 'https://www.hakone-ekiden.jp/_assets/2027/103hakone_ourokoisiki.pdf#page=1',
+    });
+    expect(suzuki.results.find(r => r.date === '2026-04-11')).toMatchObject({
+      event: '5000 Metres', mark: '13:20.64', round: 'F4', place: '6.',
+    });
+    expect(suzuki.results.find(r => r.date === '2026-09-19')).toMatchObject({
+      event: '5 Kilometres Road', mark: '13:38', place: '28.',
+    });
+    expect(suzuki.results.find(r => r.date === '2026-11-01')).toMatchObject({
+      mark: '34:31', ekiden: { section: 5, distanceKm: 12.4, rank: 1, record: '区間新記録' },
+    });
+    expect(suzuki.results.filter(r => r.date === '2023-05-11').map(r => r.mark).sort()).toEqual(['3:52.07', '4:00.19']);
+    expect(suzuki.results.find(r => r.date === '2021-08-19')).toMatchObject({ mark: '8:35.54', place: '1' });
+    expect(suzuki.results.at(-1)).toMatchObject({ date: '2020-11-23', mark: '8:57.93', place: '2' });
+  });
+});

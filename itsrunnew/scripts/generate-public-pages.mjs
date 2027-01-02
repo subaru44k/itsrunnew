@@ -10,6 +10,7 @@ const staticPairs = [
   ['ojiro-honda/index', 'ojiro-honda/index'],
   ['yota-mashiko/index', 'yota-mashiko/index'],
   ['haruki-niizuma/index', 'haruki-niizuma/index'],
+  ['rui-suzuki/index', 'rui-suzuki/index'],
   ['nozomiantena/index', 'nozomiantena/index'], ['ryuji-miura/index', 'ryuji-miura/index'], ['about', 'about'], ['tracks/guide', 'tracks/guide'], ['privacy', 'privacy'],
 ];
 

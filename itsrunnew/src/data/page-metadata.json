@@ -78,5 +78,13 @@
     "enTitle": "Race results of Haruki Niizuma",
     "jaDescription": "新妻遼己選手のトラック、ロード、クロスカントリー、駅伝の公開大会結果を年度別にまとめた非公式記録集。大会出場日、種目、駅伝の区間・距離・区間記録・区間順位と公式結果へのリンクを掲載。",
     "enDescription": "An unofficial race archive of Haruki Niizuma, with track, road, cross-country and ekiden results, with relay stages, distances, stage times, stage ranks and links to official results."
+  },
+  "rui-suzuki": {
+    "path": "rui-suzuki/index",
+    "component": "RuiSuzuki",
+    "jaTitle": "陸上 鈴木琉胤選手の記録集 - 大会出場日、種目、タイム等の結果まとめ",
+    "enTitle": "Race results of Rui Suzuki",
+    "jaDescription": "鈴木琉胤選手のトラック、ロード、駅伝の公開大会結果を年度別にまとめた非公式記録集。箱根駅伝などの区間・距離・区間記録・区間順位と公式結果へのリンクを掲載。",
+    "enDescription": "An unofficial race archive of Rui Suzuki, with track, road and ekiden results, relay stages, distances, stage times, stage ranks and links to official results."
   }
 }

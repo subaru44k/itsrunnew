@@ -905,5 +905,274 @@
         "page": 4
       }
     ]
+  },
+  {
+    "sourceId": "rui-hakone27",
+    "url": "https://www.hakone-ekiden.jp/_assets/2027/103hakone_ourokoisiki.pdf",
+    "verifiedAt": "2027-01-02",
+    "sha256": "1d4f88580866c8de720633a029d8be397d5373ab360a48bfe39165a703af741a",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2027-01-02",
+        "section": 2,
+        "distanceKm": 23.1,
+        "mark": "1:06:46",
+        "sectionRank": 1,
+        "team": "早稲田大学",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-hakone26",
+    "url": "https://www.hakone-ekiden.jp/record/tournament-section.php?section=4&tn=106",
+    "verifiedAt": "2027-01-02",
+    "sha256": "efc2d02ee90b09632f1fb984e41b88da11756522291b866e646b73b9317e8fe2",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2026-01-02",
+        "section": 4,
+        "distanceKm": 20.9,
+        "mark": "1:00:01",
+        "sectionRank": 1,
+        "team": "早稲田大学",
+        "page": null
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-hiroshima",
+    "url": "https://www.hiroshima-ekiden.com/archive/runner/4620/",
+    "verifiedAt": "2027-01-02",
+    "sha256": "10aec1db8f7ad11783ab224ba21424906f0bad7b7d44be2cd1524fbc381bb0c6",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2023-01-22",
+        "section": 4,
+        "distanceKm": 5,
+        "mark": "14:17",
+        "sectionRank": 3,
+        "team": "千葉県",
+        "page": null
+      },
+      {
+        "athlete": "rui-suzuki",
+        "date": "2024-01-21",
+        "section": 5,
+        "distanceKm": 8.5,
+        "mark": "24:54",
+        "sectionRank": 2,
+        "team": "千葉県",
+        "page": null
+      },
+      {
+        "athlete": "rui-suzuki",
+        "date": "2025-01-19",
+        "section": 5,
+        "distanceKm": 8.5,
+        "mark": "23:46",
+        "sectionRank": 2,
+        "team": "千葉県",
+        "page": null,
+        "record": "区間新記録"
+      },
+      {
+        "athlete": "rui-suzuki",
+        "date": "2026-01-18",
+        "section": 3,
+        "distanceKm": 8.5,
+        "mark": "24:00",
+        "sectionRank": 7,
+        "team": "千葉県",
+        "page": null
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-hs73",
+    "url": "https://koukouekiden-record.mainichi.jp/record/archive/m_73/all_record.html",
+    "verifiedAt": "2027-01-02",
+    "sha256": "b15c1dec951a95e2a7ae12e4c1e87e26c66a215129f2d235f8b73f16cb99df5e",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2022-12-25",
+        "section": 4,
+        "distanceKm": 8.0875,
+        "mark": "23:12",
+        "sectionRank": 3,
+        "team": "八千代松陰",
+        "page": null
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-hs74",
+    "url": "https://koukouekiden-record.mainichi.jp/record/archive/m_74/all_record.html",
+    "verifiedAt": "2027-01-02",
+    "sha256": "5f04ec947038f45c6dab1314d72c207d46375a2f565c60be59d2e97fbc2585b6",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2023-12-24",
+        "section": 1,
+        "distanceKm": 10,
+        "mark": "29:19",
+        "sectionRank": 7,
+        "team": "八千代松陰",
+        "page": null
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-hs75",
+    "url": "https://koukouekiden-record.mainichi.jp/record/archive/m_75/all_record.html",
+    "verifiedAt": "2027-01-02",
+    "sha256": "1e1a5b2bae57d8407a2e7680317057f1c2ad0b0dbc7adb5f96637941cf0c8fa2",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2024-12-22",
+        "section": 1,
+        "distanceKm": 10,
+        "mark": "28:43",
+        "sectionRank": 1,
+        "team": "八千代松陰",
+        "page": null
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-izumo25",
+    "url": "https://waseda-ac.jp/competition/detail/721",
+    "verifiedAt": "2027-01-02",
+    "sha256": "9e24231d46949ac101b3e7fcc9937bec3ad9d69c1077ba0b17356d467ff853e2",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2025-10-13",
+        "section": 3,
+        "distanceKm": 8.5,
+        "mark": "24:16",
+        "sectionRank": 5,
+        "team": "早稲田大学",
+        "page": null
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-izumo26",
+    "url": "https://waseda-ac.jp/competition/detail/1039",
+    "verifiedAt": "2027-01-02",
+    "sha256": "ab7d1453f7758e49f812f4a881ec6ac0f7a15e7abc44431352700392c06aa9b1",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2026-10-12",
+        "section": 3,
+        "distanceKm": 8.5,
+        "mark": "23:31",
+        "sectionRank": 3,
+        "team": "早稲田大学",
+        "page": null,
+        "record": "区間新記録"
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-alljapan25",
+    "url": "https://daigaku-ekiden.com/files/2025_result.pdf",
+    "verifiedAt": "2027-01-02",
+    "sha256": "6bd9e9237b9d83c911f5ecc2855bbf4e545525261330ec8304f2a8ce9dfa961f",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2025-11-02",
+        "section": 2,
+        "distanceKm": 11.1,
+        "mark": "31:15",
+        "sectionRank": 4,
+        "team": "早稲田大学",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-alljapan26",
+    "url": "https://daigaku-ekiden.com/files/2026_result.pdf",
+    "verifiedAt": "2027-01-02",
+    "sha256": "d9606b0655732a5e2195573f939ee1f433b36f36aee57f7b95679d9d4c8d46f3",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2026-11-01",
+        "section": 5,
+        "distanceKm": 12.4,
+        "mark": "34:31",
+        "sectionRank": 1,
+        "team": "早稲田大学",
+        "page": 7,
+        "record": "区間新記録"
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-chibaek22",
+    "url": "https://www5c.biglobe.ne.jp/~iwa-m/results/2022/ekiden/2022-ekiden-sougou.pdf",
+    "verifiedAt": "2027-01-02",
+    "sha256": "e38a26cbea1ade1337286cb5f408a6939f8873650ab5674ce06cef97bde54ca4",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2022-10-29",
+        "section": 2,
+        "distanceKm": 3,
+        "mark": "8:19",
+        "sectionRank": 1,
+        "team": "八千代松陰",
+        "page": 1,
+        "record": "区間新記録"
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-chibaek23",
+    "url": "https://www5c.biglobe.ne.jp/~iwa-m/kako/2023sougou-kukan.pdf",
+    "verifiedAt": "2027-01-02",
+    "sha256": "4dd7f2f3cb89d76b9c1a62ea6a27bb9a86feeaeb0b90e95d48d46bcc8890aca2",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2023-10-28",
+        "section": 3,
+        "distanceKm": 8.1075,
+        "mark": "24:22",
+        "sectionRank": 1,
+        "team": "八千代松陰",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "sourceId": "rui-chibaek24",
+    "url": "https://www5c.biglobe.ne.jp/~iwa-m/kako/2024-ekiden-sougou.pdf",
+    "verifiedAt": "2027-01-02",
+    "sha256": "ce4129900e5b4cc6b06cfb1ac52ef7149d2e3506b24f26ebca04b566749309ea",
+    "records": [
+      {
+        "athlete": "rui-suzuki",
+        "date": "2024-10-26",
+        "section": 1,
+        "distanceKm": 10,
+        "mark": "28:51",
+        "sectionRank": 1,
+        "team": "八千代松陰",
+        "page": 1,
+        "record": "区間新記録"
+      }
+    ]
   }
 ]

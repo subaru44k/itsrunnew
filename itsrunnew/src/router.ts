@@ -26,6 +26,7 @@ const pageComponents = {
   OjiroHonda: () => import('./views/OjiroHonda.vue'),
   YotaMashiko: () => import('./views/YotaMashiko.vue'),
   HarukiNiizuma: () => import('./views/HarukiNiizuma.vue'),
+  RuiSuzuki: () => import('./views/RuiSuzuki.vue'),
   TrackSearch: () => import('./views/TrackSearch.vue'),
   About,
   TrackGuide,

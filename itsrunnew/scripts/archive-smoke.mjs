@@ -30,10 +30,11 @@ export async function verifyArchives(page, baseUrl) {
       ['ojiro-honda', '本田桜二郎', '2022'],
       ['yota-mashiko', '増子陽太', '2020'],
       ['haruki-niizuma', '新妻遼己', '2021'],
+      ['rui-suzuki', '鈴木琉胤', '2020'],
     ]) {
       await page.goto(`${baseUrl}/${slug}/index`, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: `${name}選手の記録集`, exact: true }).waitFor();
-      const addedMarks = { 'ojiro-honda': '3:43.23', 'yota-mashiko': '8:18.49', 'haruki-niizuma': '8:20.60' };
+      const addedMarks = { 'ojiro-honda': '3:43.23', 'yota-mashiko': '8:18.49', 'haruki-niizuma': '8:20.60', 'rui-suzuki': '13:20.64' };
       await page.locator('tbody').getByText(addedMarks[slug], { exact: true }).waitFor();
       if ((await page.locator('link[rel="canonical"]').getAttribute('href')) !== `https://itsrun.info/${slug}/index`) throw new Error(`${slug}: incorrect canonical`);
       await page.getByRole('link', { name: firstYear, exact: true }).click();
@@ -56,12 +57,20 @@ export async function verifyArchives(page, baseUrl) {
         'ojiro-honda': ['駅伝 1区（9.5km）', '27:47', '区間2位'],
         'yota-mashiko': ['駅伝 2区（11.1km）', '30:51', '区間1位（同順位）'],
         'haruki-niizuma': ['駅伝 3区（11.9km）', '32:45', '区間1位'],
+        'rui-suzuki': ['駅伝 5区（12.4km）', '34:31', '区間1位'],
       };
       const [stage, mark, rank] = ekidenExpectations[slug];
       const latestEkiden = page.locator('tbody tr').filter({ hasText: '第58回全日本大学駅伝対校選手権大会' });
       await latestEkiden.getByText(stage, { exact: true }).waitFor();
       await latestEkiden.getByText(rank, { exact: true }).waitFor();
       if (!(await latestEkiden.locator('.mark').innerText()).startsWith(mark)) throw new Error(`${slug}: wrong stage time`);
+      if (slug === 'rui-suzuki') {
+        const hakone = page.locator('tbody tr').filter({ hasText: '第103回東京箱根間往復大学駅伝競走' });
+        await hakone.getByText('駅伝 2区（23.1km）', { exact: true }).waitFor();
+        await hakone.getByText('区間1位', { exact: true }).waitFor();
+        await hakone.getByText('1:06:46', { exact: true }).waitFor();
+        if (!(await hakone.getByRole('link').getAttribute('href')).endsWith('103hakone_ourokoisiki.pdf#page=1')) throw new Error('Suzuki: official outward result source missing');
+      }
       if (slug === 'yota-mashiko') {
         await page.getByLabel('年度', { exact: true }).selectOption('2025');
         await page.getByLabel('大会名・種目', { exact: true }).fill('伊那');
@@ -74,6 +83,7 @@ export async function verifyArchives(page, baseUrl) {
         'ojiro-honda': ['福岡県南部ブロック', '4:26.38'],
         'yota-mashiko': ['第71回福島県高等学校体育大会陸上競技大会', '14:13.88'],
         'haruki-niizuma': ['第78回兵庫県高等学校陸上競技対校選手権大会', '3:49.45'],
+        'rui-suzuki': ['第76回千葉県高等学校総合体育大会', '14:13.48'],
       };
       const [regionalQuery, regionalMark] = regionalChecks[slug];
       await page.getByLabel('大会名・種目', { exact: true }).fill(regionalQuery);

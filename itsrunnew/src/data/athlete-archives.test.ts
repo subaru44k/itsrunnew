@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { athletes } from './athlete-archives';
+import nozomi from './nozomi-results.json';
+import ryuji from './ryuji-results.json';
 import regionalEvidence from '../../../research/athlete-archives/regional-source-evidence.json';
 import ekidenEvidence from '../../../research/athlete-archives/ekiden-source-evidence.json';
 
@@ -86,5 +88,32 @@ describe('Rui Suzuki archive', () => {
     expect(suzuki.results.filter(r => r.date === '2023-05-11').map(r => r.mark).sort()).toEqual(['3:52.07', '4:00.19']);
     expect(suzuki.results.find(r => r.date === '2021-08-19')).toMatchObject({ mark: '8:35.54', place: '1' });
     expect(suzuki.results.at(-1)).toMatchObject({ date: '2020-11-23', mark: '8:57.93', place: '2' });
+  });
+});
+
+
+describe('2026 year-end and 2027 New Year results', () => {
+  it('uses the official women’s division and unadjusted road mile time for Tanaka', () => {
+    const results = nozomi.filter(race => race.date === '2026-12-12');
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ event: '1MR', mark: '4:30.13', place: 7, sourceUrl: 'https://2026media.honolulumarathon.org/pro-races' });
+  });
+  it('uses Miura’s official section rank rather than the tied displayed second-place time or team place', () => {
+    const results = ryuji.filter(race => race.date === '2027-01-01');
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ event: '1区 12.3km', mark: '34:30', place: 3, sourceUrl: 'https://gold.jaic.org/jaic/res2027/nyeki/pcsp/rel00101.html' });
+  });
+  it('uses each runner’s section rank and time from the final outward official sheet', () => {
+    const expected = [
+      ['ojiro-honda', 1, 21.3, '1:04:49', 14],
+      ['rui-suzuki', 2, 23.1, '1:06:46', 1],
+      ['haruki-niizuma', 3, 21.4, '1:02:08', 4],
+      ['yota-mashiko', 4, 20.9, '1:05:23', 11],
+    ] as const;
+    for (const [id, section, distanceKm, mark, rank] of expected) {
+      const results = athletes[id].results.filter(race => race.date === '2027-01-02');
+      expect(results).toHaveLength(1);
+      expect(results[0]).toMatchObject({ mark, place: '', sourceUrl: 'https://www.hakone-ekiden.jp/_assets/2027/103hakone_ourokoisiki.pdf#page=1', ekiden: { section, distanceKm, rank, team: '早稲田大学' } });
+    }
   });
 });

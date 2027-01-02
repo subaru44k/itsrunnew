@@ -1,5 +1,17 @@
 [
   {
+    "date": "2027-01-01",
+    "competition": "第71回ニューイヤー駅伝",
+    "event": "1区 12.3km",
+    "round": "F",
+    "place": 3,
+    "mark": "34:30",
+    "city": "群馬",
+    "country": "JPN",
+    "indoor": false,
+    "sourceUrl": "https://gold.jaic.org/jaic/res2027/nyeki/pcsp/rel00101.html"
+  },
+  {
     "date": "2026-12-05",
     "competition": "第110回日本陸上競技選手権大会・10000m",
     "event": "10K",

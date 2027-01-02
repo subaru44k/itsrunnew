@@ -1,6 +1,24 @@
 {
   "ojiro-honda": [
     {
+      "date": "2027-01-02",
+      "competition": "第103回東京箱根間往復大学駅伝競走",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "1:04:49",
+      "venue": "大手町〜鶴見",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.hakone-ekiden.jp/_assets/2027/103hakone_ourokoisiki.pdf#page=1",
+      "ekiden": {
+        "section": 1,
+        "distanceKm": 21.3,
+        "rank": 14,
+        "team": "早稲田大学"
+      }
+    },
+    {
       "date": "2026-11-01",
       "competition": "第58回全日本大学駅伝対校選手権大会",
       "event": "Ekiden",
@@ -310,6 +328,24 @@
     }
   ],
   "yota-mashiko": [
+    {
+      "date": "2027-01-02",
+      "competition": "第103回東京箱根間往復大学駅伝競走",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "1:05:23",
+      "venue": "平塚〜小田原",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.hakone-ekiden.jp/_assets/2027/103hakone_ourokoisiki.pdf#page=1",
+      "ekiden": {
+        "section": 4,
+        "distanceKm": 20.9,
+        "rank": 11,
+        "team": "早稲田大学"
+      }
+    },
     {
       "date": "2026-11-01",
       "competition": "第58回全日本大学駅伝対校選手権大会",
@@ -659,6 +695,24 @@
     }
   ],
   "haruki-niizuma": [
+    {
+      "date": "2027-01-02",
+      "competition": "第103回東京箱根間往復大学駅伝競走",
+      "event": "Ekiden",
+      "round": "",
+      "place": "",
+      "mark": "1:02:08",
+      "venue": "戸塚〜平塚",
+      "country": "JPN",
+      "indoor": false,
+      "sourceUrl": "https://www.hakone-ekiden.jp/_assets/2027/103hakone_ourokoisiki.pdf#page=1",
+      "ekiden": {
+        "section": 3,
+        "distanceKm": 21.4,
+        "rank": 4,
+        "team": "早稲田大学"
+      }
+    },
     {
       "date": "2026-11-01",
       "competition": "第58回全日本大学駅伝対校選手権大会",

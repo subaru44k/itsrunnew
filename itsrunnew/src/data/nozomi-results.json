@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-12",
+    "competition": "Kalakaua Merrie Mile",
+    "discipline": "Mile Road",
+    "event": "1MR",
+    "round": "F",
+    "place": 7,
+    "mark": "4:30.13",
+    "city": "Honolulu",
+    "country": "USA",
+    "indoor": false,
+    "competitionId": 7246123,
+    "sourceUrl": "https://2026media.honolulumarathon.org/pro-races"
+  },
+  {
     "date": "2026-12-05",
     "competition": "第110回日本陸上競技選手権大会・10000m",
     "event": "10K",

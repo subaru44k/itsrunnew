@@ -5,6 +5,9 @@ export async function verifyArchives(page, baseUrl) {
     await page.getByText('32:41.54', { exact: true }).waitFor();
     await page.getByText('30:38.82', { exact: true }).waitFor();
     await page.getByText('15:11.65', { exact: true }).waitFor();
+    const honolulu = page.locator('tbody tr').filter({ has: page.getByText('4:30.13', { exact: true }) });
+    await honolulu.getByText('7位', { exact: true }).waitFor();
+    if ((await honolulu.getByRole('link').getAttribute('href')) !== 'https://2026media.honolulumarathon.org/pro-races') throw new Error('Tanaka: incorrect official road mile source');
     await page.getByRole('link', { name: '2020', exact: true }).first().click();
     await page.waitForFunction(() => {
       const target = document.getElementById('2020');
@@ -15,6 +18,10 @@ export async function verifyArchives(page, baseUrl) {
     await page.goto(`${baseUrl}/ryuji-miura/index`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: '三浦龍司選手の記録集', exact: true }).waitFor();
     await page.getByText('8:17.36', { exact: true }).waitFor();
+    const newYear = page.locator('tbody tr').filter({ hasText: '第71回ニューイヤー駅伝' });
+    await newYear.getByText('区間3位', { exact: true }).waitFor();
+    await newYear.getByText('34:30', { exact: true }).waitFor();
+    if ((await newYear.getByRole('link').getAttribute('href')) !== 'https://gold.jaic.org/jaic/res2027/nyeki/pcsp/rel00101.html') throw new Error('Miura: incorrect official New Year Ekiden source');
     const championship = page.locator('tbody tr').filter({ has: page.getByText('28:05.49', { exact: true }) });
     await championship.getByText('10位', { exact: true }).waitFor();
     if (!(await championship.getByRole('link').getAttribute('href')).endsWith('2031-7.pdf#page=3')) throw new Error('Miura: incorrect official final source');
@@ -64,13 +71,18 @@ export async function verifyArchives(page, baseUrl) {
       await latestEkiden.getByText(stage, { exact: true }).waitFor();
       await latestEkiden.getByText(rank, { exact: true }).waitFor();
       if (!(await latestEkiden.locator('.mark').innerText()).startsWith(mark)) throw new Error(`${slug}: wrong stage time`);
-      if (slug === 'rui-suzuki') {
-        const hakone = page.locator('tbody tr').filter({ hasText: '第103回東京箱根間往復大学駅伝競走' });
-        await hakone.getByText('駅伝 2区（23.1km）', { exact: true }).waitFor();
-        await hakone.getByText('区間1位', { exact: true }).waitFor();
-        await hakone.getByText('1:06:46', { exact: true }).waitFor();
-        if (!(await hakone.getByRole('link').getAttribute('href')).endsWith('103hakone_ourokoisiki.pdf#page=1')) throw new Error('Suzuki: official outward result source missing');
-      }
+      const hakoneExpected = {
+        'ojiro-honda': ['駅伝 1区（21.3km）', '1:04:49', '区間14位'],
+        'rui-suzuki': ['駅伝 2区（23.1km）', '1:06:46', '区間1位'],
+        'haruki-niizuma': ['駅伝 3区（21.4km）', '1:02:08', '区間4位'],
+        'yota-mashiko': ['駅伝 4区（20.9km）', '1:05:23', '区間11位'],
+      };
+      const [hakoneStage, hakoneMark, hakoneRank] = hakoneExpected[slug];
+      const hakone = page.locator('tbody tr').filter({ hasText: '第103回東京箱根間往復大学駅伝競走' });
+      await hakone.getByText(hakoneStage, { exact: true }).waitFor();
+      await hakone.getByText(hakoneRank, { exact: true }).waitFor();
+      await hakone.getByText(hakoneMark, { exact: true }).waitFor();
+      if (!(await hakone.getByRole('link').getAttribute('href')).endsWith('103hakone_ourokoisiki.pdf#page=1')) throw new Error(`${slug}: official outward result source missing`);
       if (slug === 'yota-mashiko') {
         await page.getByLabel('年度', { exact: true }).selectOption('2025');
         await page.getByLabel('大会名・種目', { exact: true }).fill('伊那');

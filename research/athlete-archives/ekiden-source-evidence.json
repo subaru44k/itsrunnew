@@ -913,12 +913,42 @@
     "sha256": "1d4f88580866c8de720633a029d8be397d5373ab360a48bfe39165a703af741a",
     "records": [
       {
+        "athlete": "ojiro-honda",
+        "date": "2027-01-02",
+        "section": 1,
+        "distanceKm": 21.3,
+        "mark": "1:04:49",
+        "sectionRank": 14,
+        "team": "早稲田大学",
+        "page": 1
+      },
+      {
         "athlete": "rui-suzuki",
         "date": "2027-01-02",
         "section": 2,
         "distanceKm": 23.1,
         "mark": "1:06:46",
         "sectionRank": 1,
+        "team": "早稲田大学",
+        "page": 1
+      },
+      {
+        "athlete": "haruki-niizuma",
+        "date": "2027-01-02",
+        "section": 3,
+        "distanceKm": 21.4,
+        "mark": "1:02:08",
+        "sectionRank": 4,
+        "team": "早稲田大学",
+        "page": 1
+      },
+      {
+        "athlete": "yota-mashiko",
+        "date": "2027-01-02",
+        "section": 4,
+        "distanceKm": 20.9,
+        "mark": "1:05:23",
+        "sectionRank": 11,
         "team": "早稲田大学",
         "page": 1
       }
